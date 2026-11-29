@@ -19,6 +19,7 @@ where question_type = 'pre_screening'
 update public.agam_questionnaire_questions
 set section_number = 4,
     section_name = 'שירות',
+    question_text = 'מה התפקיד שלך?',
     sort_order = 6,
     updated_at = now()
 where question_type = 'pre_screening'
