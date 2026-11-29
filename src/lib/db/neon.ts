@@ -13,6 +13,15 @@ function normalizeDatabaseUrl(raw: string): string {
   ) {
     url = url.slice(1, -1).trim();
   }
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.endsWith(".pooler.supabase.com") && (parsed.port === "5432" || parsed.port === "")) {
+      parsed.port = "6543";
+      return parsed.toString();
+    }
+  } catch {
+    // Keep raw URL if not parseable as standard URL
+  }
   return url;
 }
 
@@ -29,6 +38,9 @@ export class NeonDatabase {
         ssl: "require",
         max: 1,
         prepare: false,
+        idle_timeout: 5,
+        max_lifetime: 60,
+        connect_timeout: 10,
       });
     }
     const sql = sqlClient;
