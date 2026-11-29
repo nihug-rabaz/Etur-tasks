@@ -1,7 +1,20 @@
-import postgres from "postgres";
+import { execSync } from "child_process";
 import { readFileSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
+
+// The CI workflow only installs @neondatabase/serverless; this script needs the
+// Postgres driver used by the app (Supabase production). Install it on demand.
+async function loadPostgres() {
+  try {
+    return (await import("postgres")).default;
+  } catch {
+    execSync("npm install --no-save --no-audit --no-fund postgres@4.1.1", { stdio: "inherit" });
+    return (await import("postgres")).default;
+  }
+}
+
+const postgres = await loadPostgres();
 
 function loadEnvLocal() {
   try {
