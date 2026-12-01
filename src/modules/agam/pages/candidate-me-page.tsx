@@ -536,9 +536,9 @@ export function AgamCandidateMePage() {
           העלו את המסמכים הנדרשים. קבצים עד 4MB · PDF, Word, Excel או תמונה.
         </p>
 
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-2 gap-2.5">
           {documents.required.map((doc) => (
-            <li key={doc.key} className="rounded-2xl bg-surface-2/70 px-3 py-3">
+            <li key={doc.key} className="flex flex-col justify-between rounded-2xl bg-surface-2/70 px-3 py-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-extrabold text-text-primary">{doc.type}</p>
