@@ -322,15 +322,41 @@ export function CandidateKnowledgeExams({
   );
   const progress = total > 0 ? Math.round((doneIds.size / total) * 100) : 0;
 
+  const answersRef = useRef<CandidateExamAnswers>({});
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+
   const autoAdvanceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quietSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearAutoAdvance = useCallback(() => {
     if (autoAdvanceRef.current) {
       clearTimeout(autoAdvanceRef.current);
       autoAdvanceRef.current = null;
     }
   }, []);
+  const clearQuietSave = useCallback(() => {
+    if (quietSaveRef.current) {
+      clearTimeout(quietSaveRef.current);
+      quietSaveRef.current = null;
+    }
+  }, []);
 
-  useEffect(() => clearAutoAdvance, [clearAutoAdvance]);
+  useEffect(() => {
+    return () => {
+      clearAutoAdvance();
+      clearQuietSave();
+    };
+  }, [clearAutoAdvance, clearQuietSave]);
+
+  const scheduleQuietSave = () => {
+    if (readOnly || !detail) return;
+    clearQuietSave();
+    quietSaveRef.current = setTimeout(() => {
+      quietSaveRef.current = null;
+      void persist("in_progress", { quiet: true, overrideAnswers: answersRef.current });
+    }, 450);
+  };
 
   const toggleOption = (question: CandidateExamQuestion, optionId: string) => {
     if (readOnly) return;
@@ -341,19 +367,21 @@ export function CandidateKnowledgeExams({
         const next = current.includes(optionId)
           ? current.filter((id) => id !== optionId)
           : [...current, optionId];
-        return { ...prev, [question.id]: next };
+        const nextAnswers = { ...prev, [question.id]: next };
+        answersRef.current = nextAnswers;
+        return nextAnswers;
       });
+      scheduleQuietSave();
       return;
     }
-    const nextAnswers: CandidateExamAnswers = { ...answers, [question.id]: [optionId] };
+    const nextAnswers: CandidateExamAnswers = { ...answersRef.current, [question.id]: [optionId] };
+    answersRef.current = nextAnswers;
     setAnswers(nextAnswers);
+    scheduleQuietSave();
     if (index < total - 1) {
       const nextIndex = index + 1;
       autoAdvanceRef.current = setTimeout(() => {
         autoAdvanceRef.current = null;
-        if (detail) {
-          void persist("in_progress", { quiet: true, overrideAnswers: nextAnswers });
-        }
         setIndex(nextIndex);
       }, 220);
     }
@@ -370,9 +398,10 @@ export function CandidateKnowledgeExams({
     if (!detail) return;
     const restart = Boolean(options?.restart);
     const quiet = Boolean(options?.quiet);
+    if (!quiet) clearQuietSave();
     setSaving(true);
     try {
-      const payloadAnswers = options?.overrideAnswers ?? answers;
+      const payloadAnswers = options?.overrideAnswers ?? answersRef.current;
       const data = await agamFetch<{
         attempt: CandidateExamAttempt;
         exams: CandidateExamBoardItem[];
@@ -382,7 +411,11 @@ export function CandidateKnowledgeExams({
         body: JSON.stringify({ answers: payloadAnswers, status, restart }),
       });
       setExams(data.exams);
-      setAnswers(data.attempt.answers ?? payloadAnswers);
+      if (status === "submitted" || restart) {
+        const next = data.attempt.answers ?? payloadAnswers;
+        answersRef.current = next;
+        setAnswers(next);
+      }
       setReview(data.review ?? null);
       if (status === "submitted") {
         setReadOnly(true);
@@ -404,9 +437,7 @@ export function CandidateKnowledgeExams({
 
   const goToQuestion = (nextIndex: number) => {
     clearAutoAdvance();
-    if (!readOnly && detail) {
-      void persist("in_progress", { quiet: true });
-    }
+    scheduleQuietSave();
     setIndex(nextIndex);
   };
 
