@@ -32,9 +32,9 @@ export function yearbookTabLabel(name: string, cycleDate: string | null | undefi
 }
 
 /**
- * The yearbook (שנתון) that is "current" for the staff UI.
- * It rolls over to the new cohort year on February 1st, so Dec–Jan still show the previous year.
+ * The yearbook (שנתון) that is "current" for the staff UI: the upcoming cohort.
+ * Dec 2026 → 2027 (recruiting for next year), and it rolls to the following cohort on February 1st.
  */
 export function currentCohortYear(now: Date = new Date()): number {
-  return now.getMonth() >= 1 ? now.getFullYear() : now.getFullYear() - 1;
+  return now.getMonth() >= 1 ? now.getFullYear() + 1 : now.getFullYear();
 }
