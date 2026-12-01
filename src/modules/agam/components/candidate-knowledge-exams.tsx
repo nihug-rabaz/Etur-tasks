@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   CalendarClock,
@@ -322,18 +322,41 @@ export function CandidateKnowledgeExams({
   );
   const progress = total > 0 ? Math.round((doneIds.size / total) * 100) : 0;
 
+  const autoAdvanceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearAutoAdvance = useCallback(() => {
+    if (autoAdvanceRef.current) {
+      clearTimeout(autoAdvanceRef.current);
+      autoAdvanceRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearAutoAdvance, [clearAutoAdvance]);
+
   const toggleOption = (question: CandidateExamQuestion, optionId: string) => {
     if (readOnly) return;
-    setAnswers((prev) => {
-      const current = prev[question.id] ?? [];
-      if (question.multi) {
+    clearAutoAdvance();
+    if (question.multi) {
+      setAnswers((prev) => {
+        const current = prev[question.id] ?? [];
         const next = current.includes(optionId)
           ? current.filter((id) => id !== optionId)
           : [...current, optionId];
         return { ...prev, [question.id]: next };
-      }
-      return { ...prev, [question.id]: [optionId] };
-    });
+      });
+      return;
+    }
+    const nextAnswers: CandidateExamAnswers = { ...answers, [question.id]: [optionId] };
+    setAnswers(nextAnswers);
+    if (index < total - 1) {
+      const nextIndex = index + 1;
+      autoAdvanceRef.current = setTimeout(() => {
+        autoAdvanceRef.current = null;
+        if (detail) {
+          void persist("in_progress", { quiet: true, overrideAnswers: nextAnswers });
+        }
+        setIndex(nextIndex);
+      }, 220);
+    }
   };
 
   const persist = async (
@@ -380,6 +403,7 @@ export function CandidateKnowledgeExams({
   };
 
   const goToQuestion = (nextIndex: number) => {
+    clearAutoAdvance();
     if (!readOnly && detail) {
       void persist("in_progress", { quiet: true });
     }
