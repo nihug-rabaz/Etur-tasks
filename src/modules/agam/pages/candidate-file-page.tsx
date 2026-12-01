@@ -1537,7 +1537,7 @@ function CandidateProfileCard({
       ) : null}
 
       <>
-      <div className="columns-1 shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:columns-2 xl:columns-3">
+      <div className="columns-1 shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:columns-2 lg:columns-3">
         {questionSections.map((section) => {
           const meta = PROFILE_SECTION_META[section.name] ?? { icon: ClipboardCheck, tone: "slate" as const };
           return (
@@ -1594,7 +1594,7 @@ function CandidateProfileCard({
         </div>
       </div>
 
-      <div className="columns-1 shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:columns-3">
+      <div className="columns-1 shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:columns-3">
         <div className="break-inside-avoid">
           <CaseSectionHead icon={AlertTriangle} title="פערים" tone="amber" centered />
           <div className="space-y-2.5 px-4 py-3">
