@@ -54,6 +54,7 @@ import { InterviewSummaryCard } from "@/modules/agam/components/interview-summar
 import { isSportsResultsDocument } from "@/modules/agam/lib/document-types";
 import {
   CaseRow,
+  CaseRows,
   CaseSectionHead,
   HeroAction,
   caseCardClass,
@@ -1463,33 +1464,25 @@ function CandidateProfileCard({
       ) : null}
 
       <>
-      <div className="shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+      <div className="grid shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:grid-cols-2 xl:grid-cols-3">
         {questionSections.map((section) => {
           const meta = PROFILE_SECTION_META[section.name] ?? { icon: ClipboardCheck, tone: "slate" as const };
           return (
-            <div key={section.name}>
+            <div key={section.name} className={blockDividerClass}>
               <CaseSectionHead icon={meta.icon} title={section.name} tone={meta.tone} centered />
-              <div className="grid lg:grid-cols-2 xl:grid-cols-3">
+              <CaseRows>
                 {section.items.map((question) => (
-                  <div
-                    key={question.field_key}
-                    className={`min-w-0 px-4 ${question.field_type === "textarea" ? "lg:col-span-2 xl:col-span-3" : ""}`}
-                  >
-                    {renderEditableQuestion(question)}
-                  </div>
+                  <div key={question.field_key}>{renderEditableQuestion(question)}</div>
                 ))}
-              </div>
+              </CaseRows>
             </div>
           );
         })}
 
-        <div>
+        <div className={blockDividerClass}>
           <CaseSectionHead icon={Gauge} title="נתוני צוות" tone="emerald" centered />
-          <div className="grid lg:grid-cols-2 xl:grid-cols-3">
-            <div className="min-w-0 px-4">
+          <CaseRows>
               {selectRow("קה״ס", kahas, setKahas, ["40", "41", "42", "43"], kahas)}
-            </div>
-            <div className="min-w-0 px-4">
               {selectRow(
                 "צבע דירוג",
                 rankColor,
@@ -1501,8 +1494,6 @@ function CandidateProfileCard({
                 ],
                 rankColor ? (RANK_COLORS[rankColor]?.label ?? rankColor) : "",
               )}
-            </div>
-            <div className="min-w-0 px-4">
               <CaseRow label="הכנות לבה״ד 1">
                 <dd className="flex min-w-0 items-center gap-2">
                   <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
@@ -1526,8 +1517,7 @@ function CandidateProfileCard({
                   )}
                 </dd>
               </CaseRow>
-            </div>
-          </div>
+          </CaseRows>
         </div>
       </div>
 
