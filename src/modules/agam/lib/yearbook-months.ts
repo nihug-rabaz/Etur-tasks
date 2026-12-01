@@ -30,3 +30,11 @@ export function yearbookMonthForDate(cycleDate: string | null | undefined): Year
 export function yearbookTabLabel(name: string, cycleDate: string | null | undefined): string {
   return yearbookMonthForDate(cycleDate)?.name ?? name;
 }
+
+/**
+ * The yearbook (שנתון) that is "current" for the staff UI.
+ * It rolls over to the new cohort year on February 1st, so Dec–Jan still show the previous year.
+ */
+export function currentCohortYear(now: Date = new Date()): number {
+  return now.getMonth() >= 1 ? now.getFullYear() : now.getFullYear() - 1;
+}

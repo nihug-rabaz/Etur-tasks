@@ -16,6 +16,7 @@ import { panelClass } from "@/modules/agam/lib/ui";
 import {
   YEARBOOK_MONTHS,
   cycleMonthNumber,
+  currentCohortYear,
   yearbookTabLabel,
 } from "@/modules/agam/lib/yearbook-months";
 import type { AgamCandidate, AgamCycle, AgamCycleStageBoard, AgamStageKey } from "@/modules/agam/types";
@@ -76,7 +77,7 @@ export function CohortSpotlight({
   const [createOpen, setCreateOpen] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
   const today = useMemo(() => toDateInputValue(new Date()), []);
-  const currentYear = String(new Date().getFullYear());
+  const currentYear = String(currentCohortYear());
 
   const years = useMemo(() => {
     const set = new Set(cycles.map(yearOf));
