@@ -1109,6 +1109,8 @@ function CandidateProfileCard({
   onSaved: () => void;
   embedded?: boolean;
 }) {
+  const [fullName, setFullName] = useState(candidate.full_name ?? "");
+  const [phone, setPhone] = useState(candidate.phone ?? "");
   const [command, setCommand] = useState(candidate.command ?? "");
   const [directCommanderName, setDirectCommanderName] = useState(candidate.direct_commander_name ?? "");
   const [directCommanderRole, setDirectCommanderRole] = useState(candidate.direct_commander_role ?? "");
@@ -1131,11 +1133,16 @@ function CandidateProfileCard({
     candidate.medical_issue == null ? "" : candidate.medical_issue ? "yes" : "no",
   );
   const [checklist, setChecklist] = useState<Record<string, boolean>>(candidate.pre_bahad1_checklist ?? {});
+  const [questionnaireDraft, setQuestionnaireDraft] = useState<Record<string, unknown>>(
+    () => ({ ...(candidate.questionnaire_data ?? {}) }),
+  );
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showCancelPopup, setShowCancelPopup] = useState(false);
 
   const resetFromCandidate = () => {
+    setFullName(candidate.full_name ?? "");
+    setPhone(candidate.phone ?? "");
     setCommand(candidate.command ?? "");
     setDirectCommanderName(candidate.direct_commander_name ?? "");
     setDirectCommanderRole(candidate.direct_commander_role ?? "");
@@ -1152,6 +1159,7 @@ function CandidateProfileCard({
     setMabdakApproval(candidate.mabdak_approval == null ? "" : candidate.mabdak_approval ? "yes" : "no");
     setMedicalIssue(candidate.medical_issue == null ? "" : candidate.medical_issue ? "yes" : "no");
     setChecklist(candidate.pre_bahad1_checklist ?? {});
+    setQuestionnaireDraft({ ...(candidate.questionnaire_data ?? {}) });
   };
 
   useEffect(() => {
@@ -1161,9 +1169,21 @@ function CandidateProfileCard({
   const save = async () => {
     setSaving(true);
     try {
+      const nextQuestionnaire: Record<string, unknown> = {
+        ...questionnaireDraft,
+        full_name: fullName.trim() || candidate.full_name,
+        phone: phone.trim() || "",
+        command: command || "",
+        direct_commander_name: directCommanderName || "",
+        direct_commander_role: directCommanderRole || "",
+        release_date: releaseDate || "",
+        tash: tash || "",
+      };
       await agamFetch(`/api/agam/candidates/${candidate.id}`, {
         method: "PATCH",
         body: JSON.stringify({
+          full_name: fullName.trim().length >= 2 ? fullName.trim() : undefined,
+          phone: phone.trim() || null,
           command: command || null,
           direct_commander_name: directCommanderName || null,
           direct_commander_role: directCommanderRole || null,
@@ -1180,6 +1200,7 @@ function CandidateProfileCard({
           mabdak_approval: mabdakApproval ? mabdakApproval === "yes" : null,
           medical_issue: medicalIssue ? medicalIssue === "yes" : null,
           pre_bahad1_checklist: checklist,
+          questionnaire_data: nextQuestionnaire,
         }),
       });
       toast.success("פרטי המועמד נשמרו");
@@ -1256,7 +1277,10 @@ function CandidateProfileCard({
   });
   const typedGaps = manualGaps({ gaps: gapsText }).filter((gap) => !autoGaps.includes(gap));
 
-  const questionnaire = (candidate.questionnaire_data ?? {}) as Record<string, unknown>;
+  const questionnaire = (isEditing ? questionnaireDraft : (candidate.questionnaire_data ?? {})) as Record<string, unknown>;
+  const setQuestionnaireField = (key: string, value: string) => {
+    setQuestionnaireDraft((prev) => ({ ...prev, [key]: value }));
+  };
   const answerText = (key: string) => {
     const value = questionnaire[key];
     if (typeof value === "boolean") return value ? "כן" : "לא";
@@ -1335,6 +1359,10 @@ function CandidateProfileCard({
     const label = question.question_text;
     const options = parseQuestionOptions(question.options);
     switch (question.field_key) {
+      case "full_name":
+        return textRow(label, fullName, setFullName);
+      case "phone":
+        return textRow(label, phone, setPhone);
       case "command":
         return textRow(label, command, setCommand);
       case "direct_commander_name":
@@ -1374,15 +1402,63 @@ function CandidateProfileCard({
         return selectRow(label, mabdakApproval, setMabdakApproval, yesNoOptions, yesNoDisplay(mabdakApproval), "לא סומן");
       case "medical_issue":
         return selectRow(label, medicalIssue, setMedicalIssue, yesNoOptions, yesNoDisplay(medicalIssue), "לא סומן");
-      default:
+      default: {
+        const value = resolveQuestionValue(question.field_key);
+        const wide = question.field_type === "textarea" || label.length > 28;
+        if (!isEditing) {
+          return <CaseRow key={question.field_key} label={label} value={value} wide={wide} />;
+        }
+        if (question.field_type === "select" && options.length > 0) {
+          return selectRow(
+            label,
+            value,
+            (next) => setQuestionnaireField(question.field_key, next),
+            options,
+            value,
+            "בחר…",
+          );
+        }
+        if (question.field_type === "textarea") {
+          return (
+            <CaseRow key={question.field_key} label={label} value={value} wide>
+              <dd className="min-w-0">
+                <textarea
+                  rows={2}
+                  className="ui-field w-full rounded-lg bg-surface-1 px-2.5 py-1.5 text-sm font-semibold text-text-primary outline-none"
+                  value={value}
+                  onChange={(event) => setQuestionnaireField(question.field_key, event.target.value)}
+                />
+              </dd>
+            </CaseRow>
+          );
+        }
+        if (question.field_type === "date") {
+          return (
+            <CaseRow key={question.field_key} label={label} value={value} wide={wide}>
+              <dd className="min-w-0">
+                <input
+                  type="date"
+                  className={editInputClass}
+                  value={value}
+                  onChange={(event) => setQuestionnaireField(question.field_key, event.target.value)}
+                />
+              </dd>
+            </CaseRow>
+          );
+        }
         return (
-          <CaseRow
-            key={question.field_key}
-            label={label}
-            value={resolveQuestionValue(question.field_key)}
-            wide={question.field_type === "textarea" || label.length > 28}
-          />
+          <CaseRow key={question.field_key} label={label} value={value} wide={wide}>
+            <dd className="min-w-0">
+              <input
+                type={question.field_type === "number" ? "number" : "text"}
+                className={wide ? "ui-field h-8 w-full rounded-lg bg-surface-1 px-2.5 text-sm font-bold text-text-primary outline-none" : editInputClass}
+                value={value}
+                onChange={(event) => setQuestionnaireField(question.field_key, event.target.value)}
+              />
+            </dd>
+          </CaseRow>
         );
+      }
     }
   };
 

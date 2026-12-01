@@ -71,6 +71,8 @@ const patchSchema = z.object({
   archived: z.boolean().optional(),
   status: z.enum(["pending", "passed", "not_passed"]).optional(),
   ramad_notes: z.string().optional(),
+  full_name: z.string().min(2).optional(),
+  phone: z.string().nullable().optional(),
   command: z.string().nullable().optional(),
   direct_commander_name: z.string().nullable().optional(),
   direct_commander_role: z.string().nullable().optional(),
@@ -139,6 +141,8 @@ export async function PATCH(
     await service.updateNotes(id, parsed.data.ramad_notes);
   }
   const profilePayload = {
+    full_name: parsed.data.full_name,
+    phone: parsed.data.phone,
     command: parsed.data.command,
     direct_commander_name: parsed.data.direct_commander_name,
     direct_commander_role: parsed.data.direct_commander_role,
