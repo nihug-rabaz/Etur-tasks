@@ -1331,9 +1331,6 @@ function CandidateProfileCard({
     }),
   ).filter((section) => section.items.length > 0);
 
-  const blockDividerClass =
-    "lg:[&:not(:first-child)]:shadow-[inset_-1px_0_0_rgba(22,24,29,0.06)] dark:lg:[&:not(:first-child)]:shadow-[inset_-1px_0_0_rgba(255,255,255,0.08)]";
-
   const renderEditableQuestion = (question: AgamQuestion) => {
     const label = question.question_text;
     const options = parseQuestionOptions(question.options);
@@ -1464,11 +1461,11 @@ function CandidateProfileCard({
       ) : null}
 
       <>
-      <div className="grid shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:grid-cols-2 xl:grid-cols-3">
+      <div className="columns-1 shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:columns-2 xl:columns-3">
         {questionSections.map((section) => {
           const meta = PROFILE_SECTION_META[section.name] ?? { icon: ClipboardCheck, tone: "slate" as const };
           return (
-            <div key={section.name} className={blockDividerClass}>
+            <div key={section.name} className="break-inside-avoid">
               <CaseSectionHead icon={meta.icon} title={section.name} tone={meta.tone} centered />
               <CaseRows>
                 {section.items.map((question) => (
@@ -1479,7 +1476,7 @@ function CandidateProfileCard({
           );
         })}
 
-        <div className={blockDividerClass}>
+        <div className="break-inside-avoid">
           <CaseSectionHead icon={Gauge} title="נתוני צוות" tone="emerald" centered />
           <CaseRows>
               {selectRow("קה״ס", kahas, setKahas, ["40", "41", "42", "43"], kahas)}
@@ -1521,8 +1518,8 @@ function CandidateProfileCard({
         </div>
       </div>
 
-      <div className="grid shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:grid-cols-3">
-        <div className={blockDividerClass}>
+      <div className="columns-1 shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:columns-3">
+        <div className="break-inside-avoid">
           <CaseSectionHead icon={AlertTriangle} title="פערים" tone="amber" centered />
           <div className="space-y-2.5 px-4 py-3">
             {autoGaps.length > 0 ? (
@@ -1562,7 +1559,7 @@ function CandidateProfileCard({
           </div>
         </div>
         {notes.map((note) => (
-          <div key={note.key} className={blockDividerClass}>
+          <div key={note.key} className="break-inside-avoid">
             <CaseSectionHead icon={note.icon} title={note.label} tone={note.tone} centered />
             <div className="px-4 py-3">
               {isEditing ? (
