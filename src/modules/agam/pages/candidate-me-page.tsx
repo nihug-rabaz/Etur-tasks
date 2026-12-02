@@ -323,8 +323,6 @@ export function AgamCandidateMePage() {
         </div>
       </section>
 
-      <CandidateFeedbackCard feedback={payload.feedback} />
-
       <FileAccordion
         icon={UserRound}
         title="פרטים אישיים"
@@ -358,6 +356,8 @@ export function AgamCandidateMePage() {
           </div>
         )}
       </FileAccordion>
+
+      <CandidateFeedbackCard feedback={payload.feedback} />
 
       <CandidateKnowledgeExams initialExams={payload.knowledgeExams} />
 

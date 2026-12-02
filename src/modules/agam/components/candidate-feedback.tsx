@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Check, MessageSquareText, Quote, X } from "lucide-react";
-import { CaseSectionHead, caseCardClass } from "@/modules/agam/components/case-file-kit";
+import { useState, type ComponentType, type ReactNode } from "react";
+import { Check, ChevronLeft, ClipboardCheck, GraduationCap, MessageSquareText, Quote, X } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
+import { caseCardClass } from "@/modules/agam/components/case-file-kit";
 import { formatAgamDate } from "@/modules/agam/lib/date-format";
 import type {
   CandidateFeedback,
@@ -255,48 +256,101 @@ function PrepDay({ rows }: { rows: CandidateFeedback["prepDay"] }) {
   );
 }
 
+function FeedbackTile({
+  icon: Icon,
+  title,
+  count,
+  emptyText,
+  tone,
+  onClick,
+}: {
+  icon: ComponentType<{ size?: number; className?: string }>;
+  title: string;
+  count: number;
+  emptyText: string;
+  tone: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${caseCardClass} group flex w-full items-center gap-3.5 px-4 py-3.5 text-start transition active:scale-[0.99] hover:brightness-[0.99]`}
+    >
+      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone}`}>
+        <Icon size={22} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-extrabold text-text-primary">{title}</span>
+        <span className="block truncate text-xs font-semibold text-text-muted">
+          {count > 0 ? (count === 1 ? "משוב אחד זמין לצפייה" : `${count} משובים זמינים לצפייה`) : emptyText}
+        </span>
+      </span>
+      {count > 0 ? (
+        <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-extrabold tabular-nums text-violet-700 dark:text-violet-200">
+          {count}
+        </span>
+      ) : null}
+      <ChevronLeft size={18} className="shrink-0 text-text-muted transition group-hover:-translate-x-0.5" />
+    </button>
+  );
+}
+
+/** Two entry buttons ("יום מיונים" / "יום מכין"), each opening the written feedback in a modal. */
 export function CandidateFeedbackCard({ feedback }: { feedback: CandidateFeedback }) {
+  const [open, setOpen] = useState<TabKey | null>(null);
   const selectionCount = feedback.selectionDay.evaluations.length + feedback.selectionDay.interviews.length;
   const prepCount = feedback.prepDay.length;
-  const [tab, setTab] = useState<TabKey>(selectionCount === 0 && prepCount > 0 ? "prep" : "selection");
-
-  const tabs: Array<{ key: TabKey; label: string; count: number }> = [
-    { key: "selection", label: "יום מיונים", count: selectionCount },
-    { key: "prep", label: "יום מכין", count: prepCount },
-  ];
 
   return (
-    <section className={caseCardClass}>
-      <CaseSectionHead icon={MessageSquareText} title="המשוב שלי" tone="violet" />
-      <div className="space-y-4 px-3.5 py-3.5 sm:px-4">
-        <p className="text-[13px] leading-relaxed text-text-secondary">
-          כאן מופיע מה שהמעריכים כתבו עליכם ביום המיונים וביום המכין. קראו בנחת — זו הזדמנות ללמוד ולהשתפר.
-        </p>
-        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1">
-          {tabs.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.key}
-              onClick={() => setTab(item.key)}
-              className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-extrabold transition ${
-                tab === item.key
-                  ? "bg-surface-1 text-text-primary shadow-sm"
-                  : "text-text-muted hover:text-text-secondary"
-              }`}
-            >
-              {item.label}
-              {item.count > 0 ? (
-                <span className="rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums text-violet-700 dark:text-violet-200">
-                  {item.count}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-        {tab === "selection" ? <SelectionDay data={feedback.selectionDay} /> : <PrepDay rows={feedback.prepDay} />}
+    <>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FeedbackTile
+          icon={ClipboardCheck}
+          title="יום מיונים"
+          count={selectionCount}
+          emptyText="עדיין אין משוב"
+          tone="bg-violet-500/15 text-violet-700 dark:text-violet-200"
+          onClick={() => setOpen("selection")}
+        />
+        <FeedbackTile
+          icon={GraduationCap}
+          title="יום מכין"
+          count={prepCount}
+          emptyText="עדיין אין משוב"
+          tone="bg-sky-500/15 text-sky-700 dark:text-sky-200"
+          onClick={() => setOpen("prep")}
+        />
       </div>
-    </section>
+
+      <Modal
+        open={open === "selection"}
+        onClose={() => setOpen(null)}
+        title="יום מיונים"
+        subtitle="מה שהמעריכים כתבו עליכם"
+        size="md"
+        icon={
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-700 dark:text-violet-200">
+            <ClipboardCheck size={20} />
+          </span>
+        }
+      >
+        <SelectionDay data={feedback.selectionDay} />
+      </Modal>
+      <Modal
+        open={open === "prep"}
+        onClose={() => setOpen(null)}
+        title="יום מכין"
+        subtitle="מה שהמעריכים כתבו עליכם"
+        size="md"
+        icon={
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-200">
+            <GraduationCap size={20} />
+          </span>
+        }
+      >
+        <PrepDay rows={feedback.prepDay} />
+      </Modal>
+    </>
   );
 }
