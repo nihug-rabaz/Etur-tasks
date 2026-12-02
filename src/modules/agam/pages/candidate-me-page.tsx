@@ -12,7 +12,6 @@ import {
   Route,
   Upload,
   UserRound,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -49,13 +48,12 @@ function PassPill({ value }: { value: boolean | null | undefined }) {
   }
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${
         value
-          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200"
-          : "bg-rose-500/15 text-rose-700 dark:text-rose-200"
+          ? "border-emerald-700/40 text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-300"
+          : "border-rose-700/40 text-rose-800 dark:border-rose-400/40 dark:text-rose-300"
       }`}
     >
-      {value ? <Check size={11} strokeWidth={3} /> : <X size={11} strokeWidth={3} />}
       {value ? "עבר" : "לא עבר"}
     </span>
   );
@@ -82,7 +80,7 @@ function FieldChip({
   ltr?: boolean;
 }) {
   return (
-    <div className={`rounded-2xl bg-surface-2/80 px-3 py-2.5 ${wide ? "col-span-full" : ""}`}>
+    <div className={`rounded-lg bg-surface-2/80 px-3 py-2.5 ${wide ? "col-span-full" : ""}`}>
       <p className="text-[11px] font-semibold text-text-muted">{label}</p>
       <p className="mt-0.5 break-words text-[14px] font-extrabold text-text-primary" dir={ltr ? "ltr" : undefined}>
         {value || "—"}
@@ -291,7 +289,7 @@ export function AgamCandidateMePage() {
               </p>
             ) : null}
           </div>
-          <span className="shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-xs font-extrabold text-text-primary">
+          <span className="shrink-0 rounded-md border border-border-weak/70 bg-surface-2/60 px-2.5 py-1 text-xs font-bold text-text-primary">
             {candidate.status_label}
           </span>
         </div>
@@ -305,16 +303,17 @@ export function AgamCandidateMePage() {
             {stages.map((stage) => (
               <li
                 key={stage.key}
-                className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-sm ${
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm ${
                   stage.state === "current"
-                    ? "bg-violet-500/12 font-extrabold text-text-primary"
+                    ? "border-text-primary/50 bg-surface-2/70 font-extrabold text-text-primary"
                     : stage.state === "done"
-                      ? "bg-emerald-500/10 font-bold text-text-primary"
-                      : "bg-surface-2/70 font-semibold text-text-muted"
+                      ? "border-border-weak/60 font-bold text-text-primary"
+                      : "border-border-weak/40 font-semibold text-text-muted"
                 }`}
               >
                 <span className="truncate">{stage.name}</span>
-                <span className="shrink-0 text-[10px] font-bold opacity-75">
+                <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-text-muted">
+                  {stage.state === "done" ? <Check size={12} strokeWidth={3} className="text-emerald-700 dark:text-emerald-300" /> : null}
                   {stage.state === "done" ? "הושלם" : stage.state === "current" ? "נוכחי" : "ממתין"}
                 </span>
               </li>
@@ -326,9 +325,9 @@ export function AgamCandidateMePage() {
       <FileAccordion
         icon={UserRound}
         title="פרטים אישיים"
-        tone="sky"
+        tone="slate"
         badge={
-          <span className="rounded-full bg-surface-1/80 px-2 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
+          <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
             {personalDetails.reduce((sum, section) => sum + section.fields.length, 0)}
           </span>
         }
@@ -366,9 +365,9 @@ export function AgamCandidateMePage() {
       <FileAccordion
         icon={GraduationCap}
         title="ציונים והערכות"
-        tone="violet"
+        tone="slate"
         badge={
-          <span className="rounded-full bg-surface-1/80 px-2 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
+          <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
             {sportsResults.length > 0 ? `${sportsResults.length} תמונות` : "ספורט"}
           </span>
         }
@@ -380,7 +379,7 @@ export function AgamCandidateMePage() {
             <div className="space-y-2">
               <p className="text-[11px] font-extrabold text-text-muted">סמ״ח</p>
               {scores.smach.map((row, index) => (
-                <div key={`smach-${index}`} className="space-y-2 rounded-2xl bg-surface-2/70 px-3 py-3">
+                <div key={`smach-${index}`} className="space-y-2 rounded-lg bg-surface-2/70 px-3 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-extrabold text-text-primary">{row.evaluator_name ?? "מעריך"}</span>
                     <PassPill value={row.passed} />
@@ -406,7 +405,7 @@ export function AgamCandidateMePage() {
             </div>
           ) : null}
 
-          <div className="rounded-2xl bg-emerald-500/[0.07] px-3 py-3 dark:bg-emerald-500/10">
+          <div className="rounded-lg border border-border-weak/60 bg-surface-2/40 px-3 py-3">
             <p className="mb-1 flex items-center gap-1.5 text-[11px] font-extrabold text-text-primary">
               <Activity size={13} />
               תמונות תוצאות ספורט
@@ -422,7 +421,7 @@ export function AgamCandidateMePage() {
                     href={item.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="overflow-hidden rounded-xl bg-surface-1 shadow-sm"
+                    className="overflow-hidden rounded-lg bg-surface-1 shadow-sm"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.href} alt={item.name} className="aspect-[3/4] w-full object-cover" />
@@ -449,19 +448,19 @@ export function AgamCandidateMePage() {
       <FileAccordion
         icon={FileUp}
         title="מסמכים"
-        tone="amber"
+        tone="slate"
         badge={
           <span className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setDocsGuideOpen(true)}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-surface-1 text-amber-700 shadow-sm transition hover:bg-amber-500/15 hover:text-amber-800 dark:text-amber-200"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-secondary transition hover:bg-surface-1 hover:text-text-primary"
               title="הסבר על המסמכים הנדרשים"
               aria-label="הסבר על המסמכים הנדרשים"
             >
               <Info size={15} strokeWidth={2.5} />
             </button>
-            <span className="rounded-full bg-surface-1/80 px-2 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
+            <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
               {requiredDone}/{documents.required.length}
             </span>
           </span>
@@ -473,7 +472,7 @@ export function AgamCandidateMePage() {
 
         <ul className="grid grid-cols-2 gap-2.5">
           {documents.required.map((doc) => (
-            <li key={doc.key} className="flex flex-col justify-between rounded-2xl bg-surface-2/70 px-3 py-3">
+            <li key={doc.key} className="flex flex-col justify-between rounded-lg bg-surface-2/70 px-3 py-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-extrabold text-text-primary">{doc.type}</p>
@@ -506,14 +505,14 @@ export function AgamCandidateMePage() {
           ))}
         </ul>
 
-        <div className="mt-4 rounded-2xl bg-surface-2/50 px-3 py-3">
+        <div className="mt-4 rounded-lg bg-surface-2/50 px-3 py-3">
           <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-text-primary">
             <ClipboardList size={13} />
             מסמך נוסף
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <select
-              className="ui-field h-11 w-full flex-1 rounded-xl bg-surface-1 px-3 text-sm font-semibold text-text-primary outline-none"
+              className="ui-field h-11 w-full flex-1 rounded-lg bg-surface-1 px-3 text-sm font-semibold text-text-primary outline-none"
               value={extraType}
               onChange={(event) => setExtraType(event.target.value)}
             >
@@ -542,7 +541,7 @@ export function AgamCandidateMePage() {
               {documents.uploaded.map((doc) => (
                 <li
                   key={doc.id}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-surface-2/50 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg bg-surface-2/50 px-3 py-2 text-xs"
                 >
                   <span className="min-w-0 truncate font-semibold text-text-primary">
                     {doc.document_type ?? "מסמך"} · {doc.name}
@@ -570,7 +569,7 @@ export function AgamCandidateMePage() {
             href={DOCS_GUIDE_PDF}
             target="_blank"
             rel="noreferrer"
-            className="block overflow-hidden rounded-2xl bg-surface-2"
+            className="block overflow-hidden rounded-lg bg-surface-2"
           >
             {/* plain img: public static asset, avoid /_next/image + auth middleware on /agam */}
             {/* eslint-disable-next-line @next/next/no-img-element */}

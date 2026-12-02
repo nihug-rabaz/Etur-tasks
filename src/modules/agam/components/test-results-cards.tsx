@@ -69,14 +69,14 @@ const ATTEMPTS = [1, 2, 3, 4];
 
 const GROUP_TONE: Record<ExamGroup["id"], { icon: string; ring: string; soft: string }> = {
   fitness: {
-    icon: "text-emerald-600 dark:text-emerald-300",
-    ring: "ring-emerald-500/50 text-emerald-700 dark:text-emerald-200",
-    soft: "bg-emerald-500/[0.06]",
+    icon: "text-text-secondary",
+    ring: "ring-text-primary/30 text-text-primary",
+    soft: "bg-surface-2/40",
   },
   theory: {
-    icon: "text-violet-600 dark:text-violet-300",
-    ring: "ring-violet-500/50 text-violet-700 dark:text-violet-200",
-    soft: "bg-violet-500/[0.06]",
+    icon: "text-text-secondary",
+    ring: "ring-text-primary/30 text-text-primary",
+    soft: "bg-surface-2/40",
   },
 };
 
@@ -138,7 +138,7 @@ function ExamGroupPanel({
   const Icon = group.icon;
 
   return (
-    <div className={`overflow-hidden rounded-2xl ${tone.soft} ring-1 ring-black/[0.04] dark:ring-white/[0.06]`}>
+    <div className={`overflow-hidden rounded-lg ${tone.soft} ring-1 ring-black/[0.06] dark:ring-white/[0.08]`}>
       <div className="flex items-center gap-1.5 px-3.5 py-3">
         <button
           type="button"
@@ -174,7 +174,7 @@ function ExamGroupPanel({
 
       {open ? (
         <div className="px-1.5 pb-1.5">
-          <table className="w-full table-fixed overflow-hidden rounded-xl bg-surface-1 text-center">
+          <table className="w-full table-fixed overflow-hidden rounded-md bg-surface-1 text-center">
             <thead>
               <tr className="text-[11px] font-extrabold text-text-muted">
                 <th className="w-[3.25rem] px-1.5 py-2 text-start font-extrabold">ניסיון</th>
@@ -268,7 +268,7 @@ export function ExamsBoard({
       <CaseSectionHead
         icon={ClipboardCheck}
         title="מבחנים"
-        tone="sky"
+        tone="slate"
         open={open}
         onToggle={() => setOpen((current) => !current)}
         action={action}

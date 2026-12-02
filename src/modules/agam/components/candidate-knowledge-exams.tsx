@@ -15,9 +15,7 @@ import {
   RotateCcw,
   Send,
   ShieldCheck,
-  Sparkles,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
@@ -58,7 +56,7 @@ function isAnswerCorrect(review: ReviewKey, questionId: string, answers: Candida
 
 const HEBREW_LETTERS = ["א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י"];
 
-const pillClass = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold";
+const pillClass = "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold";
 
 function ExamIcon({ examId, size }: { examId: string; size: number }) {
   return examId.startsWith("weapon") ? <Crosshair size={size} /> : <BookOpen size={size} />;
@@ -67,73 +65,58 @@ function ExamIcon({ examId, size }: { examId: string; size: number }) {
 function StatusPill({ exam }: { exam: CandidateExamBoardItem }) {
   if (exam.locked) {
     return (
-      <span className={`${pillClass} bg-surface-1 text-text-muted`}>
-        <Lock size={10} strokeWidth={2.75} />
+      <span className={`${pillClass} border-border-weak/70 text-text-muted`}>
+        <Lock size={10} strokeWidth={2.5} />
         נעול
       </span>
     );
   }
   if (exam.status === "submitted") {
     return (
-      <span className={`${pillClass} bg-emerald-500/15 text-emerald-800 dark:text-emerald-200`}>
+      <span className={`${pillClass} border-emerald-700/40 text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-300`}>
         <Check size={10} strokeWidth={3} />
         הוגש
       </span>
     );
   }
   if (exam.status === "in_progress") {
-    return <span className={`${pillClass} bg-amber-500/15 text-amber-800 dark:text-amber-200`}>בתהליך</span>;
+    return (
+      <span className={`${pillClass} border-amber-700/40 text-amber-800 dark:border-amber-400/40 dark:text-amber-300`}>
+        בתהליך
+      </span>
+    );
   }
   if (exam.kind === "scheduled") {
-    return <span className={`${pillClass} bg-violet-500/15 text-violet-800 dark:text-violet-200`}>פתוח עכשיו</span>;
+    return <span className={`${pillClass} border-text-primary/40 text-text-primary`}>פתוח עכשיו</span>;
   }
   return null;
 }
 
-function ExamGroupHeader({
-  icon: Icon,
-  title,
-  description,
-  tone,
-}: {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  tone: "official" | "practice";
-}) {
-  const iconTone =
-    tone === "official"
-      ? "bg-violet-500/12 text-violet-700 dark:text-violet-300"
-      : "bg-sky-500/12 text-sky-700 dark:text-sky-300";
+function ExamGroupHeader({ title, description }: { title: string; description: string }) {
   return (
-    <div className="flex items-start gap-2.5">
-      <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${iconTone}`}>
-        <Icon size={16} />
-      </span>
-      <div className="min-w-0">
-        <h4 className="text-sm font-extrabold text-text-primary">{title}</h4>
-        <p className="mt-0.5 text-[12px] leading-relaxed text-text-secondary">{description}</p>
-      </div>
+    <div className="border-b border-border-weak/50 pb-2.5">
+      <h4 className="text-sm font-extrabold text-text-primary">{title}</h4>
+      <p className="mt-0.5 text-[12px] leading-relaxed text-text-secondary">{description}</p>
     </div>
   );
 }
 
-function scoreTone(score: number) {
-  if (score >= 80) return "bg-emerald-500/12 text-emerald-800 dark:text-emerald-200";
-  if (score >= 60) return "bg-amber-500/12 text-amber-800 dark:text-amber-200";
-  return "bg-rose-500/12 text-rose-800 dark:text-rose-200";
+function scoreColor(score: number) {
+  if (score >= 80) return "text-emerald-800 dark:text-emerald-300";
+  if (score >= 60) return "text-amber-800 dark:text-amber-300";
+  return "text-rose-800 dark:text-rose-300";
 }
 
 function ScoreBanner({ result }: { result: CandidateExamResult }) {
   return (
-    <div className={`flex items-center gap-4 rounded-2xl px-4 py-3.5 ${scoreTone(result.score)}`}>
-      <div className="flex shrink-0 flex-col items-center leading-none">
+    <div className="flex items-center gap-4 rounded-lg border border-border-weak/60 bg-surface-2/50 px-4 py-3.5">
+      <div className={`flex shrink-0 flex-col items-center leading-none ${scoreColor(result.score)}`}>
         <span className="text-[34px] font-black tabular-nums">{result.score}</span>
-        <span className="mt-1 text-[11px] font-extrabold opacity-75">מתוך 100</span>
+        <span className="mt-1 text-[11px] font-bold opacity-80">מתוך 100</span>
       </div>
-      <div className="min-w-0 border-s border-current/20 ps-4">
-        <p className="text-sm font-extrabold">הציון שלכם</p>
-        <p className="mt-0.5 text-[13px] font-bold tabular-nums opacity-90">
+      <div className="min-w-0 border-s border-border-weak/70 ps-4">
+        <p className="text-sm font-extrabold text-text-primary">הציון שלכם</p>
+        <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-text-secondary">
           {result.correct} מתוך {result.total} תשובות נכונות
         </p>
       </div>
@@ -143,10 +126,6 @@ function ScoreBanner({ result }: { result: CandidateExamResult }) {
 
 function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () => void }) {
   const official = exam.kind === "scheduled";
-  const accent = official
-    ? "bg-violet-500/12 text-violet-700 dark:text-violet-300"
-    : "bg-sky-500/12 text-sky-700 dark:text-sky-300";
-
   const cta = official
     ? exam.status === "submitted"
       ? "צפייה בתשובות שהוגשו"
@@ -164,29 +143,18 @@ function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () =
       type="button"
       onClick={onOpen}
       disabled={exam.locked}
-      className={`group flex h-full flex-col rounded-2xl p-3.5 text-start transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+      className={`group flex h-full flex-col rounded-lg border p-3.5 text-start transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary ${
         exam.locked
-          ? "cursor-not-allowed bg-surface-2/50"
-          : official
-            ? "bg-surface-2/80 hover:bg-violet-500/[0.07] focus-visible:outline-violet-600"
-            : "bg-surface-2/80 hover:bg-sky-500/[0.07] focus-visible:outline-sky-600"
+          ? "cursor-not-allowed border-border-weak/50 bg-surface-2/40"
+          : "border-border-weak/70 bg-surface-1 hover:bg-surface-2/50"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span
-          className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${
-            exam.locked ? "bg-surface-1 text-text-muted" : accent
-          }`}
-        >
-          {exam.locked ? <Lock size={16} /> : <ExamIcon examId={exam.id} size={17} />}
+        <span className={exam.locked ? "text-text-muted" : "text-text-secondary"}>
+          {exam.locked ? <Lock size={17} /> : <ExamIcon examId={exam.id} size={17} />}
         </span>
         <span className="flex flex-wrap items-center justify-end gap-1">
-          {official ? null : (
-            <span className={`${pillClass} bg-sky-500/12 text-sky-800 dark:text-sky-200`}>
-              <Dumbbell size={10} strokeWidth={2.5} />
-              תרגול
-            </span>
-          )}
+          {official ? null : <span className={`${pillClass} border-border-weak/70 text-text-secondary`}>תרגול</span>}
           <StatusPill exam={exam} />
         </span>
       </div>
@@ -196,11 +164,11 @@ function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () =
       </h5>
       <p className="mt-1 text-[12px] leading-relaxed text-text-secondary">{exam.blurb}</p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-text-muted">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-text-muted">
         <span>{exam.questionCount} שאלות</span>
         <span>{exam.category}</span>
         {exam.status === "in_progress" && !exam.locked ? (
-          <span className="text-amber-700 dark:text-amber-200">
+          <span className="text-amber-800 dark:text-amber-300">
             {exam.answeredCount}/{exam.questionCount} נענו
           </span>
         ) : null}
@@ -208,11 +176,11 @@ function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () =
       </div>
 
       {exam.status === "submitted" && exam.result ? (
-        <div
-          className={`mt-2.5 flex items-baseline gap-2 self-start rounded-xl px-2.5 py-1.5 ${scoreTone(exam.result.score)}`}
-        >
-          <span className="text-lg font-black tabular-nums leading-none">{exam.result.score}</span>
-          <span className="text-[11px] font-extrabold tabular-nums">
+        <div className="mt-2.5 flex items-baseline gap-2 self-start border-t border-border-weak/50 pt-2.5">
+          <span className={`text-lg font-black tabular-nums leading-none ${scoreColor(exam.result.score)}`}>
+            {exam.result.score}
+          </span>
+          <span className="text-[11px] font-semibold tabular-nums text-text-secondary">
             ציון · {exam.result.correct}/{exam.result.total} נכונות
           </span>
         </div>
@@ -220,16 +188,12 @@ function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () =
 
       <div className="mt-auto pt-3">
         {exam.locked ? (
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-surface-1 px-2.5 py-1.5 text-[12px] font-bold text-text-secondary">
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-text-secondary">
             <CalendarClock size={13} />
             {exam.opensOn ? `ייפתח ב־${formatAgamDate(exam.opensOn)}` : "מועד הפתיחה טרם נקבע"}
           </span>
         ) : (
-          <span
-            className={`inline-flex items-center gap-1 text-[12px] font-extrabold opacity-90 transition group-hover:opacity-100 ${
-              official ? "text-violet-700 dark:text-violet-300" : "text-sky-700 dark:text-sky-300"
-            }`}
-          >
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-text-primary underline-offset-4 group-hover:underline">
             <PenLine size={13} />
             {cta}
           </span>
@@ -465,13 +429,13 @@ export function CandidateKnowledgeExams({
     <>
       <section className={caseCardClass} dir="rtl">
         <CaseSectionHead
-          icon={Sparkles}
+          icon={BookOpen}
           title="מבחני ידע"
-          tone="emerald"
+          tone="slate"
           open={sectionOpen}
           onToggle={() => setSectionOpen((current) => !current)}
           action={
-            <span className="rounded-full bg-surface-1/80 px-2 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
+            <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
               {exams.length}
             </span>
           }
@@ -488,12 +452,10 @@ export function CandidateKnowledgeExams({
                 {officialExams.length > 0 ? (
                   <div>
                     <ExamGroupHeader
-                      icon={ShieldCheck}
                       title="מבחנים רשמיים"
                       description="נפתחים במועד שנקבע למחזור שלכם. ניתן להגיש כל מבחן פעם אחת בלבד."
-                      tone="official"
                     />
-                    <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       {officialExams.map((exam) => (
                         <ExamCard key={exam.id} exam={exam} onOpen={() => void openExam(exam.id)} />
                       ))}
@@ -504,12 +466,10 @@ export function CandidateKnowledgeExams({
                 {practiceExams.length > 0 ? (
                   <div>
                     <ExamGroupHeader
-                      icon={Dumbbell}
                       title="מבחני תרגול"
                       description="להכנה עצמית לקראת המבחנים הרשמיים. פתוחים תמיד, ואפשר לחזור עליהם כמה פעמים שתרצו."
-                      tone="practice"
                     />
-                    <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       {practiceExams.map((exam) => (
                         <ExamCard key={exam.id} exam={exam} onOpen={() => void openExam(exam.id)} />
                       ))}
@@ -603,7 +563,7 @@ export function CandidateKnowledgeExams({
               </div>
               <div className="flex flex-wrap gap-2">
                 {readOnly && !isPractice ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/12 px-3 py-2 text-xs font-extrabold text-emerald-800 dark:text-emerald-200">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/40 px-3 py-2 text-xs font-bold text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-300">
                     <Check size={14} strokeWidth={3} />
                     המבחן הוגש
                   </span>
@@ -670,19 +630,9 @@ export function CandidateKnowledgeExams({
           ) : (
             <>
               {activeResult ? <ScoreBanner result={activeResult} /> : null}
-              <div
-                className={`flex items-start gap-2.5 rounded-2xl px-3.5 py-2.5 ${
-                  isPractice ? "bg-sky-500/[0.08]" : "bg-violet-500/[0.08]"
-                }`}
-              >
-                <span
-                  className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                    isPractice
-                      ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
-                      : "bg-violet-500/15 text-violet-700 dark:text-violet-300"
-                  }`}
-                >
-                  {isPractice ? <Dumbbell size={14} /> : <ShieldCheck size={14} />}
+              <div className="flex items-start gap-2.5 rounded-lg border border-border-weak/60 bg-surface-2/50 px-3.5 py-3">
+                <span className="mt-0.5 shrink-0 text-text-secondary">
+                  {isPractice ? <Dumbbell size={16} /> : <ShieldCheck size={16} />}
                 </span>
                 <div className="min-w-0">
                   <p className="text-[13px] font-extrabold text-text-primary">
@@ -705,9 +655,9 @@ export function CandidateKnowledgeExams({
                   </span>
                   <span className="tabular-nums">{progress}%</span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
                   <div
-                    className="h-full rounded-full bg-emerald-500 transition-[width] duration-300"
+                    className="h-full rounded-full bg-text-primary/80 transition-[width] duration-300"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
@@ -719,9 +669,9 @@ export function CandidateKnowledgeExams({
                     const tone =
                       correct === null
                         ? active
-                          ? "bg-emerald-600 text-white"
+                          ? "bg-text-primary text-surface-1"
                           : answered
-                            ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                            ? "bg-surface-2 text-text-primary ring-1 ring-text-primary/25"
                             : "bg-surface-2 text-text-muted hover:bg-surface-2/90"
                         : correct
                           ? active
@@ -735,7 +685,7 @@ export function CandidateKnowledgeExams({
                         key={question.id}
                         type="button"
                         onClick={() => goToQuestion(questionIndex)}
-                        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-lg px-1.5 text-[11px] font-extrabold tabular-nums transition ${tone}`}
+                        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-[11px] font-extrabold tabular-nums transition ${tone}`}
                         aria-label={`שאלה ${questionIndex + 1}`}
                       >
                         {questionIndex + 1}
@@ -745,34 +695,34 @@ export function CandidateKnowledgeExams({
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-surface-2/60 px-4 py-4">
+              <div className="rounded-lg border border-border-weak/60 bg-surface-2/40 px-4 py-4">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-surface-1 px-2.5 py-1 text-[11px] font-extrabold text-text-muted">
+                  <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-[11px] font-bold text-text-muted">
                     שאלה {index + 1}
                   </span>
                   {currentQuestion.multi ? (
-                    <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-[11px] font-extrabold text-sky-800 dark:text-sky-200">
+                    <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-[11px] font-bold text-text-primary">
                       בחירה מרובה
                     </span>
                   ) : (
-                    <span className="rounded-full bg-surface-1 px-2.5 py-1 text-[11px] font-extrabold text-text-muted">
+                    <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-[11px] font-bold text-text-muted">
                       בחירה אחת
                     </span>
                   )}
                   {review ? (
                     isAnswerCorrect(review, currentQuestion.id, answers) ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-200">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700/40 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-300">
                         <Check size={11} strokeWidth={3} />
                         ענית נכון
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-1 text-[11px] font-extrabold text-rose-800 dark:text-rose-200">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-rose-700/40 px-2 py-0.5 text-[11px] font-bold text-rose-800 dark:border-rose-400/40 dark:text-rose-300">
                         <X size={11} strokeWidth={3} />
                         {(answers[currentQuestion.id]?.length ?? 0) > 0 ? "טעות" : "לא נענתה"}
                       </span>
                     )
                   ) : readOnly ? (
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-200">
+                    <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-[11px] font-bold text-text-muted">
                       לתצוגה בלבד
                     </span>
                   ) : null}
@@ -790,13 +740,13 @@ export function CandidateKnowledgeExams({
                   const wrongPick = Boolean(review) && selected && !isKey;
                   const rowTone = review
                     ? isKey
-                      ? "bg-emerald-500/12 ring-1 ring-emerald-500/40"
+                      ? "bg-emerald-500/10 ring-1 ring-emerald-600/40"
                       : wrongPick
-                        ? "bg-rose-500/10 ring-1 ring-rose-500/40"
-                        : "bg-surface-2/50 opacity-80"
+                        ? "bg-rose-500/10 ring-1 ring-rose-600/40"
+                        : "bg-surface-2/40 opacity-80"
                     : selected
-                      ? "bg-emerald-500/12 ring-1 ring-emerald-500/35"
-                      : "bg-surface-2/70 hover:bg-surface-2";
+                      ? "bg-surface-2 ring-1 ring-text-primary/50"
+                      : "bg-surface-2/40 hover:bg-surface-2";
                   const badgeTone = review
                     ? isKey
                       ? "bg-emerald-600 text-white"
@@ -804,20 +754,20 @@ export function CandidateKnowledgeExams({
                         ? "bg-rose-600 text-white"
                         : "bg-surface-1 text-text-muted"
                     : selected
-                      ? "bg-emerald-600 text-white"
-                      : "bg-surface-1 text-text-muted";
+                      ? "bg-text-primary text-surface-1"
+                      : "bg-surface-1 text-text-muted ring-1 ring-border-weak/70";
                   return (
                     <li key={option.id}>
                       <button
                         type="button"
                         disabled={readOnly}
                         onClick={() => toggleOption(currentQuestion, option.id)}
-                        className={`flex w-full items-start gap-3 rounded-2xl px-3.5 py-3 text-start transition ${rowTone} ${
+                        className={`flex w-full items-start gap-3 rounded-lg px-3.5 py-3 text-start transition ${rowTone} ${
                           readOnly ? "cursor-default" : ""
                         }`}
                       >
                         <span
-                          className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold ${badgeTone}`}
+                          className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[12px] font-extrabold ${badgeTone}`}
                         >
                           {wrongPick ? (
                             <X size={14} strokeWidth={3} />
