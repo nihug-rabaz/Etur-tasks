@@ -1,10 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
-import { CreateCandidateDrawer } from "@/modules/agam/components/create-drawers";
+import { AgamCreateMenu } from "@/modules/agam/components/create-menu";
 import { CreateAgamTaskDrawer } from "@/modules/agam/components/create-task-drawer";
 import { CohortSpotlight } from "@/modules/agam/components/cohort-spotlight";
 import { AgamTimelineStrip } from "@/modules/agam/components/timeline-strip";
@@ -33,6 +34,7 @@ export function AgamDashboardPage({
   initialCycles?: AgamCycle[];
   initialCurrentUserId?: string;
 }) {
+  const router = useRouter();
   const hasSSR = Boolean(initialRole);
   const [candidates, setCandidates] = useState<AgamCandidate[]>(initialCandidates);
   const [settings, setSettings] = useState<AgamOrgSettings | null>(initialSettings);
@@ -112,7 +114,24 @@ export function AgamDashboardPage({
             </p>
           </div>
         </div>
-        {canEvaluate(role) ? <CreateCandidateDrawer /> : null}
+        {canEvaluate(role) ? (
+          <AgamCreateMenu
+            cycles={cycles}
+            onCycleCreated={(cycle) => {
+              setCycles((current) => [{ ...cycle, candidate_count: cycle.candidate_count ?? 0 }, ...current]);
+              router.replace(`/agam?cycle=${cycle.id}`, { scroll: false });
+            }}
+            onYearbookCreated={(created) => {
+              if (created.length === 0) return;
+              setCycles((current) => {
+                const byId = new Map(current.map((cycle) => [cycle.id, cycle]));
+                for (const cycle of created) byId.set(cycle.id, { ...cycle, candidate_count: cycle.candidate_count ?? 0 });
+                return [...byId.values()];
+              });
+              router.replace(`/agam?cycle=${created[0].id}`, { scroll: false });
+            }}
+          />
+        ) : null}
       </header>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">

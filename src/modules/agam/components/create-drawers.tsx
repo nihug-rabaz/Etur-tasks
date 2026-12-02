@@ -8,7 +8,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { ACCEPTED_FILE_TYPES, DOC_TYPES, isCustomDocType } from "@/modules/agam/lib/document-types";
 import { fieldClass, primaryButtonClass } from "@/modules/agam/lib/ui";
-import type { AgamCandidate } from "@/modules/agam/types";
+import { YearCyclePicker, defaultCycleSelection } from "@/modules/agam/components/cycle-picker";
+import type { AgamCandidate, AgamCycle } from "@/modules/agam/types";
 
 function CandidatePicker({
   value,
@@ -78,9 +79,11 @@ export function CreateCandidateDrawer({
   onOpenChange,
   onCreated,
   cycleId = null,
+  cycles: cyclesProp,
   stayOnSuccess = false,
 }: {
   hideTrigger?: boolean;
+  cycles?: AgamCycle[];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   onCreated?: (id: string) => void;
@@ -94,6 +97,27 @@ export function CreateCandidateDrawer({
     if (openProp === undefined) setInternalOpen(next);
     onOpenChange?.(next);
   };
+  const [fetchedCycles, setFetchedCycles] = useState<AgamCycle[]>([]);
+  const cycleOptions = cyclesProp ?? fetchedCycles;
+  const needsPicker = !cycleId;
+  const [pickedYear, setPickedYear] = useState<number | null>(null);
+  const [pickedCycleId, setPickedCycleId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !needsPicker || cyclesProp) return;
+    void agamFetch<{ cycles: AgamCycle[] }>("/api/agam/cycles")
+      .then((data) => setFetchedCycles(data.cycles ?? []))
+      .catch(() => toast.error("טעינת המחזורים נכשלה"));
+  }, [open, needsPicker, cyclesProp]);
+
+  useEffect(() => {
+    if (!open || !needsPicker || cycleOptions.length === 0) return;
+    if (pickedCycleId && cycleOptions.some((cycle) => cycle.id === pickedCycleId)) return;
+    const next = defaultCycleSelection(cycleOptions);
+    setPickedYear(next.year);
+    setPickedCycleId(next.cycleId);
+  }, [open, needsPicker, cycleOptions, pickedCycleId]);
+
   const [fullName, setFullName] = useState("");
   const [personalNumber, setPersonalNumber] = useState("");
   const [phone, setPhone] = useState("");
@@ -124,7 +148,7 @@ export function CreateCandidateDrawer({
           fullName,
           personalNumber,
           phone: phone || null,
-          cycleId: cycleId || null,
+          cycleId: cycleId || pickedCycleId || null,
           command: command || null,
           directCommanderName: directCommanderName || null,
           exemptions: exemptions || null,
@@ -182,6 +206,19 @@ export function CreateCandidateDrawer({
       )}
       <Drawer open={open} onClose={() => setOpen(false)} title="מועמד חדש" subtitle="יצירת תיק על ידי הצוות">
         <div className="space-y-4">
+          {needsPicker ? (
+            <div className="rounded-2xl bg-surface-2/60 p-3.5">
+              <YearCyclePicker
+                cycles={cycleOptions}
+                year={pickedYear}
+                cycleId={pickedCycleId}
+                onChange={(next) => {
+                  setPickedYear(next.year);
+                  setPickedCycleId(next.cycleId);
+                }}
+              />
+            </div>
+          ) : null}
           <label className="block space-y-2 text-sm font-bold text-text-secondary">
             שם מלא
             <input className={fieldClass} value={fullName} onChange={(event) => setFullName(event.target.value)} />

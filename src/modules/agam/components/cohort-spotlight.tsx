@@ -208,6 +208,7 @@ export function CohortSpotlight({
       open={createOpen}
       onOpenChange={setCreateOpen}
       defaultCohortYear={year && year !== NO_YEAR ? year : currentYear}
+      years={years.filter((value) => value !== NO_YEAR).map(Number)}
       onCreated={(cycle) => {
         onCycleCreated?.({ ...cycle, candidate_count: cycle.candidate_count ?? 0 });
         setYearPick(cycle.cohort_year == null ? NO_YEAR : String(cycle.cohort_year));
