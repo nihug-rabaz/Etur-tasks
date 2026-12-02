@@ -18,21 +18,21 @@ const ITEMS: Array<{
 }> = [
   {
     id: "candidate",
-    title: "מועמד",
+    title: "צור מועמד",
     hint: "פתיחת תיק במחזור קיים",
     icon: UserPlus,
     tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
   },
   {
     id: "cycle",
-    title: "מחזור",
+    title: "צור מחזור",
     hint: "הוספת מחזור לשנתון",
     icon: CalendarPlus,
     tone: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
   },
   {
     id: "yearbook",
-    title: "שנתון",
+    title: "צור שנתון",
     hint: "שנה חדשה עם ארבעה מחזורים",
     icon: BookMarked,
     tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
@@ -93,7 +93,7 @@ export function AgamCreateMenu({
           <div
             role="menu"
             dir="rtl"
-            className="absolute start-0 top-[calc(100%+0.6rem)] z-50 w-[17.5rem] overflow-hidden rounded-3xl bg-surface-1 p-1.5 shadow-[0_0_0_1px_rgba(22,24,29,0.06),0_24px_48px_-16px_rgba(22,24,29,0.35)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_24px_48px_-16px_rgba(0,0,0,0.6)]"
+            className="absolute left-0 top-[calc(100%+0.6rem)] z-50 w-[17.5rem] overflow-hidden rounded-3xl bg-surface-1 p-1.5 shadow-[0_0_0_1px_rgba(22,24,29,0.06),0_24px_48px_-16px_rgba(22,24,29,0.35)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_24px_48px_-16px_rgba(0,0,0,0.6)]"
           >
             {ITEMS.map((item) => {
               const Icon = item.icon;
