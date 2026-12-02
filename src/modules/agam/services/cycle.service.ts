@@ -19,6 +19,7 @@ import type {
   AgamPrepDayEvaluation,
   AgamRankingRow,
   AgamSmachEvaluation,
+  AgamTrashedYear,
 } from "@/modules/agam/types";
 
 export class AgamCycleService extends BaseService {
@@ -33,6 +34,7 @@ export class AgamCycleService extends BaseService {
         ) as candidate_count
       from agam_cycles c
       where c.archived = ${archived}
+        and c.deleted_at is null
       order by c.cycle_date desc, c.created_at desc
     `;
   }
@@ -48,6 +50,7 @@ export class AgamCycleService extends BaseService {
         ) as candidate_count
       from agam_cycles c
       where c.id = ${id}
+        and c.deleted_at is null
       limit 1
     `;
     return rows[0] ?? null;
@@ -66,6 +69,7 @@ export class AgamCycleService extends BaseService {
         ) as candidate_count
       from agam_cycles c
       where c.invite_slug = ${normalized}
+        and c.deleted_at is null
       limit 1
     `;
     return rows[0] ?? null;
@@ -252,6 +256,95 @@ export class AgamCycleService extends BaseService {
       `;
     }
     return rows.length > 0;
+  }
+
+  /** True when any cycle of this yearbook sits in the recycle bin. */
+  public async hasTrashedYear(year: number): Promise<boolean> {
+    const db = this.getDb();
+    const rows = await db<{ id: string }[]>`
+      select id from agam_cycles where cohort_year = ${year} and deleted_at is not null limit 1
+    `;
+    return rows.length > 0;
+  }
+
+  /** Soft-delete a whole yearbook: its cycles disappear everywhere until restored. */
+  public async trashYear(year: number): Promise<number> {
+    const db = this.getDb();
+    const rows = await db<{ id: string }[]>`
+      update agam_cycles
+      set deleted_at = now(), updated_at = now()
+      where cohort_year = ${year} and archived = false and deleted_at is null
+      returning id
+    `;
+    return rows.length;
+  }
+
+  public async restoreYear(year: number): Promise<number> {
+    const db = this.getDb();
+    const rows = await db<{ id: string }[]>`
+      update agam_cycles
+      set deleted_at = null, updated_at = now()
+      where cohort_year = ${year} and deleted_at is not null
+      returning id
+    `;
+    return rows.length;
+  }
+
+  /** Permanently remove a trashed yearbook. Its candidates are kept, just left without a cycle. */
+  public async purgeYear(year: number): Promise<number> {
+    const db = this.getDb();
+    const ids = (
+      await db<{ id: string }[]>`
+        select id from agam_cycles where cohort_year = ${year} and deleted_at is not null
+      `
+    ).map((row) => row.id);
+    if (ids.length === 0) return 0;
+    await db`
+      update agam_candidates set cycle_id = null, cycle_rank = null, updated_at = now()
+      where cycle_id = any(${ids}::uuid[])
+    `;
+    await db`delete from agam_cycles where id = any(${ids}::uuid[])`;
+    return ids.length;
+  }
+
+  public async listTrashedYears(): Promise<AgamTrashedYear[]> {
+    const db = this.getDb();
+    const rows = await db<
+      Array<{
+        id: string;
+        name: string;
+        cycle_date: string;
+        cohort_year: number | null;
+        deleted_at: string;
+        candidate_count: number;
+      }>
+    >`
+      select c.id, c.name, c.cycle_date, c.cohort_year, c.deleted_at,
+        (select count(*)::int from agam_candidates cand where cand.cycle_id = c.id and cand.archived = false) as candidate_count
+      from agam_cycles c
+      where c.deleted_at is not null
+      order by c.cohort_year desc nulls last, c.cycle_date asc
+    `;
+    const byYear = new Map<number, AgamTrashedYear>();
+    for (const row of rows) {
+      if (row.cohort_year == null) continue;
+      const entry = byYear.get(row.cohort_year) ?? {
+        year: row.cohort_year,
+        deleted_at: row.deleted_at,
+        candidate_count: 0,
+        cycles: [],
+      };
+      if (new Date(row.deleted_at).getTime() > new Date(entry.deleted_at).getTime()) entry.deleted_at = row.deleted_at;
+      entry.candidate_count += row.candidate_count;
+      entry.cycles.push({
+        id: row.id,
+        name: row.name,
+        cycle_date: row.cycle_date,
+        candidate_count: row.candidate_count,
+      });
+      byYear.set(row.cohort_year, entry);
+    }
+    return [...byYear.values()];
   }
 
   public async delete(id: string): Promise<boolean> {

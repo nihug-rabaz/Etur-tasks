@@ -96,6 +96,8 @@ export interface AgamCycle {
   cycle_date: string;
   cohort_year: number | null;
   archived: boolean;
+  /** Set when the yearbook was moved to the recycle bin. */
+  deleted_at?: string | null;
   notes: string | null;
   invite_slug: string;
   created_by_id: string | null;
@@ -105,6 +107,13 @@ export interface AgamCycle {
   schedule?: AgamCycleSchedule | null;
   /** Scheduled-exam open dates by exam id (YYYY-MM-DD); missing → cycle prep day. */
   exam_openings?: Record<string, string | null> | null;
+}
+
+export interface AgamTrashedYear {
+  year: number;
+  deleted_at: string;
+  candidate_count: number;
+  cycles: Array<{ id: string; name: string; cycle_date: string; candidate_count: number }>;
 }
 
 export type AgamCycleScheduleKey =

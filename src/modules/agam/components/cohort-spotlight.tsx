@@ -3,10 +3,18 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, Link2, Plus, Search, Trophy, UserRound } from "lucide-react";
+import { Check, ChevronLeft, Link2, Plus, Search, Trash2, Trophy, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { CandidateRosterTable, sortByCycleRank } from "@/modules/agam/components/candidate-roster-table";
 import { CreateCycleDrawer } from "@/modules/agam/components/create-cycle-drawer";
+import {
+  CycleTrashModal,
+  TrashYearConfirm,
+  YearContextMenu,
+  fetchTrashedYears,
+  trashAction,
+  useLongPress,
+} from "@/modules/agam/components/cycle-trash";
 import { CycleStagePanel } from "@/modules/agam/components/cycle-stage-panel";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { cycleInviteAbsoluteUrl } from "@/modules/agam/lib/cycle-invite";
@@ -62,6 +70,8 @@ export function CohortSpotlight({
   cycles,
   candidates,
   canCreate = false,
+  canDelete = false,
+  onCyclesChanged,
   onCycleCreated,
   onCyclesEnsured,
   onActiveCycleChange,
@@ -69,12 +79,21 @@ export function CohortSpotlight({
   cycles: AgamCycle[];
   candidates: AgamCandidate[];
   canCreate?: boolean;
+  /** Administrators only: delete a yearbook (moves it to the recycle bin). */
+  canDelete?: boolean;
+  /** Cycles/candidates changed server-side (trash / restore) — parent should reload. */
+  onCyclesChanged?: () => void;
   onCycleCreated?: (cycle: AgamCycle) => void;
   onCyclesEnsured?: (created: AgamCycle[]) => void;
   onActiveCycleChange?: (cycle: AgamCycle | null) => void;
 }) {
   const linkedCycleId = useSearchParams().get("cycle");
   const [createOpen, setCreateOpen] = useState(false);
+  const [yearMenu, setYearMenu] = useState<{ x: number; y: number; year: string } | null>(null);
+  const [confirmYear, setConfirmYear] = useState<string | null>(null);
+  const [trashing, setTrashing] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [trashCount, setTrashCount] = useState(0);
   const [inviteCopied, setInviteCopied] = useState(false);
   const today = useMemo(() => toDateInputValue(new Date()), []);
   const currentYear = String(currentCohortYear());
@@ -101,6 +120,47 @@ export function CohortSpotlight({
   const year = yearPick ?? defaultYear;
   const appliedLinkRef = useRef<string | null>(null);
   const ensuredYears = useRef(new Set<number>());
+
+  useEffect(() => {
+    if (!canDelete) return;
+    void fetchTrashedYears()
+      .then((rows) => setTrashCount(rows.length))
+      .catch(() => undefined);
+  }, [canDelete]);
+
+  const bindLongPress = useLongPress<string>((point, key) => setYearMenu({ ...point, year: key }));
+
+  const moveYearToTrash = async () => {
+    const target = confirmYear;
+    if (!target || target === NO_YEAR) return;
+    setTrashing(true);
+    try {
+      await trashAction("trash", Number(target));
+      setConfirmYear(null);
+      setYearPick(null);
+      setCyclePick(null);
+      setTrashCount((count) => count + 1);
+      onCyclesChanged?.();
+      toast.success(`שנתון ${target} הועבר לסל המחזורים`, {
+        action: {
+          label: "ביטול",
+          onClick: () => {
+            void trashAction("restore", Number(target))
+              .then(() => {
+                setTrashCount((count) => Math.max(0, count - 1));
+                setYearPick(target);
+                onCyclesChanged?.();
+              })
+              .catch(() => toast.error("השחזור נכשל"));
+          },
+        },
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "הפעולה נכשלה");
+    } finally {
+      setTrashing(false);
+    }
+  };
 
   const yearCycles = useMemo(
     () => sortYearbookCycles(cycles.filter((cycle) => yearOf(cycle) === year)),
@@ -231,6 +291,36 @@ export function CohortSpotlight({
   return (
     <article id="cohort-spotlight" className={`${panelClass} scroll-mt-20 overflow-hidden`}>
       {createDrawer}
+      {canDelete ? (
+        <>
+          <YearContextMenu
+            point={yearMenu ? { x: yearMenu.x, y: yearMenu.y } : null}
+            year={yearMenu?.year ?? ""}
+            onClose={() => setYearMenu(null)}
+            onTrash={() => setConfirmYear(yearMenu?.year ?? null)}
+          />
+          <TrashYearConfirm
+            year={confirmYear}
+            cycleCount={cycles.filter((cycle) => yearOf(cycle) === confirmYear).length}
+            candidateCount={cycles
+              .filter((cycle) => yearOf(cycle) === confirmYear)
+              .reduce((sum, cycle) => sum + (cycle.candidate_count ?? 0), 0)}
+            busy={trashing}
+            onConfirm={() => void moveYearToTrash()}
+            onClose={() => setConfirmYear(null)}
+          />
+          <CycleTrashModal
+            open={trashOpen}
+            onClose={() => setTrashOpen(false)}
+            onChanged={setTrashCount}
+            onRestored={(restored) => {
+              setYearPick(String(restored));
+              setCyclePick(null);
+              onCyclesChanged?.();
+            }}
+          />
+        </>
+      ) : null}
       {/* Year bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
         <div className="flex items-baseline gap-3">
@@ -248,7 +338,8 @@ export function CohortSpotlight({
           </span>
         </div>
 
-        {years.length > 1 ? (
+        <div className="flex items-center gap-2">
+        {years.length > 1 || (canDelete && years.length === 1 && years[0] !== NO_YEAR) ? (
           <div className="flex items-center gap-0.5 rounded-lg bg-surface-2 p-0.5" role="tablist" aria-label="שנתון">
             {years.map((key) => (
               <button
@@ -256,6 +347,16 @@ export function CohortSpotlight({
                 type="button"
                 role="tab"
                 aria-selected={key === year}
+                title={canDelete && key !== NO_YEAR ? "קליק ימני למחיקה" : undefined}
+                onContextMenu={
+                  canDelete && key !== NO_YEAR
+                    ? (event) => {
+                        event.preventDefault();
+                        setYearMenu({ x: event.clientX, y: event.clientY, year: key });
+                      }
+                    : undefined
+                }
+                {...(canDelete && key !== NO_YEAR ? bindLongPress(key) : {})}
                 onClick={() => {
                   const nextCycles = sortYearbookCycles(cycles.filter((cycle) => yearOf(cycle) === key));
                   setYearPick(key);
@@ -271,6 +372,23 @@ export function CohortSpotlight({
             ))}
           </div>
         ) : null}
+        {canDelete ? (
+          <button
+            type="button"
+            onClick={() => setTrashOpen(true)}
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-2 text-text-secondary transition hover:text-text-primary"
+            aria-label="סל המחזורים"
+            title="סל המחזורים"
+          >
+            <Trash2 size={15} />
+            {trashCount > 0 ? (
+              <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-text-primary px-1 text-[9px] font-extrabold tabular-nums text-surface-1">
+                {trashCount}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
+        </div>
       </div>
 
       {/* Cycle tabs — fixed yearbook months + any extras */}

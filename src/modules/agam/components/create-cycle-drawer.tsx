@@ -206,7 +206,7 @@ export function CreateYearbookDrawer({
     try {
       const data = await agamFetch<{ created: AgamCycle[] }>("/api/agam/cycles/ensure-year", {
         method: "POST",
-        body: JSON.stringify({ cohortYear: year }),
+        body: JSON.stringify({ cohortYear: year, explicit: true }),
       });
       toast.success(`שנתון ${year} נוצר`);
       onOpenChange(false);

@@ -10,7 +10,7 @@ import { CreateAgamTaskDrawer } from "@/modules/agam/components/create-task-draw
 import { CohortSpotlight } from "@/modules/agam/components/cohort-spotlight";
 import { AgamTimelineStrip } from "@/modules/agam/components/timeline-strip";
 import { AgamTaskRow } from "@/modules/agam/components/task-row";
-import { canEvaluate, canRamad } from "@/modules/agam/lib/permissions";
+import { canAdmin, canEvaluate, canRamad } from "@/modules/agam/lib/permissions";
 import { panelClass, pageShellClass } from "@/modules/agam/lib/ui";
 import type { AgamCandidate, AgamCycle, AgamLinkedTask, AgamOrgSettings, AgamTimelineEventItem } from "@/modules/agam/types";
 import type { ModuleRole } from "@/shared/modules/types";
@@ -45,6 +45,18 @@ export function AgamDashboardPage({
   const [cycles, setCycles] = useState<AgamCycle[]>(initialCycles);
   const [currentUserId, setCurrentUserId] = useState(initialCurrentUserId);
   const [loaded, setLoaded] = useState(hasSSR);
+
+  const refreshCyclesAndCandidates = useCallback(() => {
+    void Promise.all([
+      agamFetch<{ cycles: AgamCycle[] }>("/api/agam/cycles"),
+      agamFetch<{ candidates: AgamCandidate[] }>("/api/agam/candidates"),
+    ])
+      .then(([cyclesData, candidatesData]) => {
+        setCycles(cyclesData.cycles ?? []);
+        setCandidates(candidatesData.candidates ?? []);
+      })
+      .catch(() => toast.error("רענון הנתונים נכשל"));
+  }, []);
 
   const refreshTasks = () => {
     void agamFetch<{ tasks: AgamLinkedTask[] }>("/api/agam/tasks?general=1")
@@ -140,6 +152,8 @@ export function AgamDashboardPage({
             cycles={cycles}
             candidates={candidates}
             canCreate={canEvaluate(role)}
+            canDelete={canAdmin(role)}
+            onCyclesChanged={refreshCyclesAndCandidates}
             onCycleCreated={(cycle) => {
               setCycles((current) => [cycle, ...current]);
               void loadTimeline(cycle.id).catch(() => undefined);

@@ -19,6 +19,7 @@ export class AgamCandidateService extends BaseService {
       from agam_candidates cand
       left join agam_cycles c on c.id = cand.cycle_id
       where cand.archived = ${archived}
+        and (c.id is null or c.deleted_at is null)
       order by cand.created_at desc
       limit ${limit}
     `;
