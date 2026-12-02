@@ -69,12 +69,12 @@ const ATTEMPTS = [1, 2, 3, 4];
 
 const GROUP_TONE: Record<ExamGroup["id"], { icon: string; ring: string; soft: string }> = {
   fitness: {
-    icon: "text-text-secondary",
+    icon: "text-emerald-700 dark:text-emerald-300",
     ring: "ring-text-primary/30 text-text-primary",
     soft: "bg-surface-2/40",
   },
   theory: {
-    icon: "text-text-secondary",
+    icon: "text-violet-700 dark:text-violet-300",
     ring: "ring-text-primary/30 text-text-primary",
     soft: "bg-surface-2/40",
   },
@@ -269,6 +269,7 @@ export function ExamsBoard({
         icon={ClipboardCheck}
         title="מבחנים"
         tone="slate"
+        iconTone="sky"
         open={open}
         onToggle={() => setOpen((current) => !current)}
         action={action}

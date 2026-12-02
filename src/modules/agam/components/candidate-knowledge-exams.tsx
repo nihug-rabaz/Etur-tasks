@@ -150,7 +150,15 @@ function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () =
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className={exam.locked ? "text-text-muted" : "text-text-secondary"}>
+        <span
+          className={
+            exam.locked
+              ? "text-text-muted"
+              : official
+                ? "text-violet-700 dark:text-violet-300"
+                : "text-sky-700 dark:text-sky-300"
+          }
+        >
           {exam.locked ? <Lock size={17} /> : <ExamIcon examId={exam.id} size={17} />}
         </span>
         <span className="flex flex-wrap items-center justify-end gap-1">
@@ -432,6 +440,7 @@ export function CandidateKnowledgeExams({
           icon={BookOpen}
           title="מבחני ידע"
           tone="slate"
+          iconTone="emerald"
           open={sectionOpen}
           onToggle={() => setSectionOpen((current) => !current)}
           action={

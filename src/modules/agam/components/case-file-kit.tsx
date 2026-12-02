@@ -34,6 +34,7 @@ export function CaseSectionHead({
   icon: Icon,
   title,
   tone = "slate",
+  iconTone,
   action,
   centered = false,
   open,
@@ -42,6 +43,8 @@ export function CaseSectionHead({
   icon: IconType;
   title: string;
   tone?: CaseTone;
+  /** Icon color only (no background); defaults to `tone`. */
+  iconTone?: CaseTone;
   action?: ReactNode;
   centered?: boolean;
   open?: boolean;
@@ -62,7 +65,7 @@ export function CaseSectionHead({
       aria-expanded={collapsible ? open : undefined}
     >
       <span className="flex min-w-0 items-center gap-2">
-        <Icon size={17} className={`shrink-0 ${TONE_ICON[tone]}`} />
+        <Icon size={17} className={`shrink-0 ${TONE_ICON[iconTone ?? tone]}`} />
         <h3 className="truncate text-[15px] font-extrabold text-text-primary">{title}</h3>
       </span>
       {action || collapsible ? (

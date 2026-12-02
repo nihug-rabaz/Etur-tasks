@@ -209,11 +209,13 @@ function PrepDay({ rows }: { rows: CandidateFeedback["prepDay"] }) {
 
 function FeedbackRow({
   icon: Icon,
+  iconClass,
   title,
   count,
   onClick,
 }: {
   icon: ComponentType<{ size?: number; className?: string }>;
+  iconClass: string;
   title: string;
   count: number;
   onClick: () => void;
@@ -224,7 +226,7 @@ function FeedbackRow({
       onClick={onClick}
       className="group flex w-full items-center gap-3 px-4 py-3.5 text-start transition hover:bg-surface-2/60 active:bg-surface-2"
     >
-      <Icon size={18} className="shrink-0 text-text-secondary" />
+      <Icon size={18} className={`shrink-0 ${iconClass}`} />
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-extrabold text-text-primary">{title}</span>
         <span className="block text-xs font-medium text-text-muted">
@@ -245,8 +247,8 @@ export function CandidateFeedbackCard({ feedback }: { feedback: CandidateFeedbac
   return (
     <>
       <section className={`${caseCardClass} divide-y ${hairline}`}>
-        <FeedbackRow icon={ClipboardCheck} title="יום מיונים" count={selectionCount} onClick={() => setOpen("selection")} />
-        <FeedbackRow icon={GraduationCap} title="יום מכין" count={prepCount} onClick={() => setOpen("prep")} />
+        <FeedbackRow icon={ClipboardCheck} iconClass="text-violet-700 dark:text-violet-300" title="יום מיונים" count={selectionCount} onClick={() => setOpen("selection")} />
+        <FeedbackRow icon={GraduationCap} iconClass="text-sky-700 dark:text-sky-300" title="יום מכין" count={prepCount} onClick={() => setOpen("prep")} />
       </section>
 
       <Modal open={open === "selection"} onClose={() => setOpen(null)} title="יום מיונים" subtitle="משוב המעריכים" size="md">

@@ -93,6 +93,7 @@ function FileAccordion({
   icon,
   title,
   tone,
+  iconTone,
   badge,
   defaultOpen = false,
   children,
@@ -100,6 +101,7 @@ function FileAccordion({
   icon: IconType;
   title: string;
   tone: CaseTone;
+  iconTone?: CaseTone;
   badge?: ReactNode;
   defaultOpen?: boolean;
   children: ReactNode;
@@ -111,6 +113,7 @@ function FileAccordion({
         icon={icon}
         title={title}
         tone={tone}
+        iconTone={iconTone}
         open={open}
         onToggle={() => setOpen((current) => !current)}
         action={badge}
@@ -326,6 +329,7 @@ export function AgamCandidateMePage() {
         icon={UserRound}
         title="פרטים אישיים"
         tone="slate"
+        iconTone="sky"
         badge={
           <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
             {personalDetails.reduce((sum, section) => sum + section.fields.length, 0)}
@@ -366,6 +370,7 @@ export function AgamCandidateMePage() {
         icon={GraduationCap}
         title="ציונים והערכות"
         tone="slate"
+        iconTone="violet"
         badge={
           <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
             {sportsResults.length > 0 ? `${sportsResults.length} תמונות` : "ספורט"}
@@ -449,6 +454,7 @@ export function AgamCandidateMePage() {
         icon={FileUp}
         title="מסמכים"
         tone="slate"
+        iconTone="amber"
         badge={
           <span className="flex items-center gap-1.5">
             <button
