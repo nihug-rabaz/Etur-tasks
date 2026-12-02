@@ -135,6 +135,8 @@ export class AgamCycleService extends BaseService {
       where c.archived = false
         and c.cohort_year = ${cohortYear}
     `;
+    // Only seed an empty yearbook; once any cycle exists, deleted months must stay deleted.
+    if (existing.length > 0) return [];
     const covered = new Set(
       existing
         .map((cycle) => cycleMonthNumber(cycle.cycle_date))

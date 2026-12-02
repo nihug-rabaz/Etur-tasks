@@ -20,6 +20,7 @@ import {
   caseCardClass,
   type CaseTone,
 } from "@/modules/agam/components/case-file-kit";
+import { CandidateFeedbackCard } from "@/modules/agam/components/candidate-feedback";
 import { Modal } from "@/components/ui/modal";
 import { EXAM_GROUPS, ExamsBoard, type ExamGroup } from "@/modules/agam/components/test-results-cards";
 import { CandidateKnowledgeExams } from "@/modules/agam/components/candidate-knowledge-exams";
@@ -229,11 +230,7 @@ export function AgamCandidateMePage() {
 
   const { candidate, stages, personalDetails, scores, sportsResults, documents } = payload;
   const requiredDone = documents.required.filter((row) => row.uploaded).length;
-  const hasScoreDetails =
-    scores.dayEvaluations.length > 0 ||
-    scores.prepDays.length > 0 ||
-    scores.smach.length > 0 ||
-    scores.interviews.some((row) => row.completed || row.recommendation);
+  const hasScoreDetails = scores.smach.length > 0;
   const testsByKey = new Map(scores.tests.map((test) => [test.key, test]));
   const examGroups: ExamGroup[] = EXAM_GROUPS.map((group) => ({
     id: group.id,
@@ -326,6 +323,8 @@ export function AgamCandidateMePage() {
         </div>
       </section>
 
+      <CandidateFeedbackCard feedback={payload.feedback} />
+
       <FileAccordion
         icon={UserRound}
         title="פרטים אישיים"
@@ -376,70 +375,6 @@ export function AgamCandidateMePage() {
       >
         <div className="space-y-4">
           {!hasScoreDetails ? <EmptyHint text="עדיין אין הערכות בתיק." /> : null}
-
-          {scores.dayEvaluations.length > 0 ? (
-            <div className="space-y-2">
-              <p className="text-[11px] font-extrabold text-text-muted">יום מיונים</p>
-              {scores.dayEvaluations.map((row, index) => (
-                <div key={`day-${index}`} className="rounded-2xl bg-surface-2/70 px-3 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-extrabold text-text-primary">{row.evaluator_name ?? "מעריך"}</span>
-                    <PassPill value={row.passed} />
-                  </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    <FieldChip label="ציון סופי" value={<ScoreValue value={row.final_score} />} />
-                    <FieldChip label="משוקלל" value={<ScoreValue value={row.weighted_score} />} />
-                  </div>
-                  {row.scores.length > 0 ? (
-                    <ul className="mt-2 space-y-1.5">
-                      {row.scores.map((score) => (
-                        <li key={score.key} className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-text-muted">{score.label}</span>
-                          <ScoreValue value={score.value} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {scores.interviews.some((row) => row.completed || row.recommendation) ? (
-            <div className="space-y-2">
-              <p className="text-[11px] font-extrabold text-text-muted">ראיונות</p>
-              {scores.interviews.map((row, index) => (
-                <div
-                  key={`interview-${index}`}
-                  className="flex items-center justify-between gap-2 rounded-2xl bg-surface-2/70 px-3 py-2.5"
-                >
-                  <span className="text-sm font-extrabold text-text-primary">{row.evaluator_name ?? "מראיין"}</span>
-                  <span className="text-xs font-bold text-text-secondary">
-                    {row.recommendation ?? (row.completed ? "הושלם" : "—")}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {scores.prepDays.length > 0 ? (
-            <div className="space-y-2">
-              <p className="text-[11px] font-extrabold text-text-muted">יום מכין</p>
-              {scores.prepDays.map((row, index) => (
-                <div key={`prep-${index}`} className="rounded-2xl bg-surface-2/70 px-3 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-extrabold text-text-primary">{row.evaluator_name ?? "מעריך"}</span>
-                    <PassPill value={row.passed} />
-                  </div>
-                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <FieldChip label="מקראות" value={<ScoreValue value={row.mikra_score} />} />
-                    <FieldChip label="שיחה" value={<ScoreValue value={row.conversation_score} />} />
-                    <FieldChip label="דינמיקה" value={<ScoreValue value={row.social_dynamics_score} />} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
 
           {scores.smach.length > 0 ? (
             <div className="space-y-2">

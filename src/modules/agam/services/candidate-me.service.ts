@@ -29,6 +29,46 @@ import {
 } from "@/modules/agam/services/candidate-exam.service";
 import type { AgamCandidate, AgamDocument, AgamExamResult, AgamQuestion } from "@/modules/agam/types";
 
+/** One scored area with the evaluator's written note (only what the candidate may see). */
+export type CandidateFeedbackItem = {
+  key: string;
+  label: string;
+  score: number | null;
+  feedback: string | null;
+};
+
+export type CandidateFeedback = {
+  selectionDay: {
+    evaluations: Array<{
+      id: string;
+      evaluator_name: string | null;
+      date: string;
+      passed: boolean | null;
+      final_score: number | null;
+      weighted_score: number | null;
+      criteria: CandidateFeedbackItem[];
+      final_feedback: string | null;
+    }>;
+    interviews: Array<{
+      id: string;
+      evaluator_name: string | null;
+      date: string;
+      recommendation: string | null;
+      assessment: string | null;
+      notes: Array<{ section: string; items: Array<{ label: string; text: string }> }>;
+    }>;
+  };
+  prepDay: Array<{
+    id: string;
+    evaluator_name: string | null;
+    date: string;
+    passed: boolean | null;
+    average: number | null;
+    items: CandidateFeedbackItem[];
+    general_impression: string | null;
+  }>;
+};
+
 export type CandidateMePayload = {
   candidate: {
     id: string;
@@ -46,26 +86,8 @@ export type CandidateMePayload = {
     section: string;
     fields: Array<{ key: string; label: string; value: string }>;
   }>;
+  feedback: CandidateFeedback;
   scores: {
-    dayEvaluations: Array<{
-      evaluator_name: string | null;
-      final_score: number | null;
-      weighted_score: number | null;
-      passed: boolean | null;
-      scores: Array<{ key: string; label: string; value: number }>;
-    }>;
-    interviews: Array<{
-      evaluator_name: string | null;
-      recommendation: string | null;
-      completed: boolean;
-    }>;
-    prepDays: Array<{
-      evaluator_name: string | null;
-      mikra_score: number | null;
-      conversation_score: number | null;
-      social_dynamics_score: number | null;
-      passed: boolean | null;
-    }>;
     smach: Array<{
       evaluator_name: string | null;
       weighted_score: number | null;
@@ -130,7 +152,19 @@ export class AgamCandidateMeService extends BaseService {
   }
 
   public async buildPayload(candidate: AgamCandidate): Promise<CandidateMePayload> {
-    const [stages, questions, dayEvaluations, criteria, interviews, prepDays, smach, documents, knowledgeExams, examResults] =
+    const [
+      stages,
+      questions,
+      dayEvaluations,
+      criteria,
+      interviews,
+      prepDays,
+      smach,
+      documents,
+      knowledgeExams,
+      examResults,
+      allQuestions,
+    ] =
       await Promise.all([
         this.candidates.getTrackProgress(candidate.id),
         this.questions.listActive("pre_screening", { includeStaffOnly: false }),
@@ -142,9 +176,9 @@ export class AgamCandidateMeService extends BaseService {
         this.documents.listByCandidate(candidate.id),
         this.exams.buildBoard(candidate),
         this.examResults.listByCandidate(candidate.id),
+        this.questions.listAll(),
       ]);
 
-    const criterionLabel = new Map(criteria.map((row) => [row.key, row.name]));
     const questionnaire = (candidate.questionnaire_data ?? {}) as Record<string, unknown>;
 
     return {
@@ -161,32 +195,14 @@ export class AgamCandidateMeService extends BaseService {
       stages,
       currentStage: stages.find((stage) => stage.state === "current") ?? null,
       personalDetails: this.personalDetails(questions, questionnaire, candidate),
+      feedback: this.buildFeedback({
+        dayEvaluations,
+        criteria,
+        interviews,
+        prepDays,
+        interviewQuestions: allQuestions.filter((row) => row.question_type === "interview"),
+      }),
       scores: {
-        dayEvaluations: dayEvaluations.map((row) => ({
-          evaluator_name: row.evaluator_name,
-          final_score: row.final_score,
-          weighted_score: row.weighted_score,
-          passed: row.passed,
-          scores: Object.entries(row.scores_data ?? {})
-            .filter(([, value]) => typeof value === "number" && Number.isFinite(value))
-            .map(([key, value]) => ({
-              key,
-              label: criterionLabel.get(key) ?? key,
-              value: value as number,
-            })),
-        })),
-        interviews: interviews.map((row) => ({
-          evaluator_name: row.evaluator_name,
-          recommendation: row.recommendation,
-          completed: Boolean(row.evaluator_part_completed_at || row.recommendation),
-        })),
-        prepDays: prepDays.map((row) => ({
-          evaluator_name: row.evaluator_name,
-          mikra_score: row.mikra_score,
-          conversation_score: row.conversation_score,
-          social_dynamics_score: row.social_dynamics_score,
-          passed: row.passed,
-        })),
         smach: smach.map((row) => ({
           evaluator_name: row.evaluator_name,
           weighted_score: row.weighted_score,
@@ -209,6 +225,115 @@ export class AgamCandidateMeService extends BaseService {
       documents: this.documentsPayload(candidate, documents),
       knowledgeExams,
     };
+  }
+
+  private buildFeedback(input: {
+    dayEvaluations: Awaited<ReturnType<AgamDayEvaluationService["listByCandidate"]>>;
+    criteria: Awaited<ReturnType<AgamCriterionService["listActive"]>>;
+    interviews: Awaited<ReturnType<AgamInterviewService["listByCandidate"]>>;
+    prepDays: Awaited<ReturnType<AgamPrepDayService["listByCandidate"]>>;
+    interviewQuestions: AgamQuestion[];
+  }): CandidateFeedback {
+    const text = (value: unknown): string | null => {
+      if (typeof value !== "string") return null;
+      const trimmed = value.trim();
+      return trimmed ? trimmed : null;
+    };
+    const num = (value: unknown): number | null =>
+      typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+    const byNewest = <T extends { created_at: string }>(rows: T[]) =>
+      [...rows].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+    const evaluations = byNewest(input.dayEvaluations)
+      .map((row) => {
+        const scores = row.scores_data ?? {};
+        const notes = row.feedback_data ?? {};
+        const criteria = input.criteria
+          .map((criterion) => ({
+            key: criterion.key,
+            label: criterion.name,
+            score: num(scores[criterion.key]),
+            feedback: text(notes[criterion.key]),
+          }))
+          .filter((item) => item.score != null || item.feedback != null);
+        return {
+          id: row.id,
+          evaluator_name: row.evaluator_name,
+          date: row.created_at,
+          passed: row.passed,
+          final_score: num(row.final_score),
+          weighted_score: num(row.weighted_score),
+          criteria,
+          final_feedback: text(row.final_feedback),
+        };
+      })
+      .filter((row) => row.final_score != null || row.criteria.length > 0 || row.final_feedback != null);
+
+    const questionByKey = new Map(
+      input.interviewQuestions.filter((row) => !row.is_staff_only).map((row) => [row.field_key, row]),
+    );
+    const interviews = byNewest(input.interviews)
+      .map((row) => {
+        const sections = new Map<number, { section: string; items: Array<{ label: string; text: string; order: number }> }>();
+        for (const [key, raw] of Object.entries(row.interview_data ?? {})) {
+          const question = questionByKey.get(key);
+          const value = text(raw);
+          if (!question || !value) continue;
+          const bucket = sections.get(question.section_number) ?? {
+            section: question.section_name ?? "ראיון",
+            items: [],
+          };
+          bucket.items.push({ label: question.question_text, text: value, order: question.sort_order });
+          sections.set(question.section_number, bucket);
+        }
+        const notes = [...sections.entries()]
+          .sort(([a], [b]) => a - b)
+          .map(([, bucket]) => ({
+            section: bucket.section,
+            items: bucket.items.sort((a, b) => a.order - b.order).map(({ label, text: value }) => ({ label, text: value })),
+          }));
+        return {
+          id: row.id,
+          evaluator_name: row.evaluator_name,
+          date: row.created_at,
+          recommendation: row.recommendation ?? null,
+          assessment: text(row.evaluator_assessment),
+          notes,
+        };
+      })
+      .filter((row) => row.assessment != null || row.notes.length > 0);
+
+    const prepDay = byNewest(input.prepDays)
+      .map((row) => {
+        const items: CandidateFeedbackItem[] = [
+          { key: "mikra", label: "מקראות ישראל", score: num(row.mikra_score), feedback: null },
+          {
+            key: "conversation",
+            label: "העברת שיחה",
+            score: num(row.conversation_score),
+            feedback: text(row.conversation_feedback),
+          },
+          {
+            key: "social_dynamics",
+            label: "דינמיקות חברתיות",
+            score: num(row.social_dynamics_score),
+            feedback: text(row.social_dynamics_feedback),
+          },
+        ].filter((item) => item.score != null || item.feedback != null);
+        const scored = items.map((item) => item.score).filter((value): value is number => value != null);
+        return {
+          id: row.id,
+          evaluator_name: row.evaluator_name,
+          date: row.created_at,
+          passed: row.passed,
+          average: scored.length > 0 ? Math.round(scored.reduce((sum, value) => sum + value, 0) / scored.length) : null,
+          items,
+          general_impression: text(row.general_impression),
+        };
+      })
+      .filter((row) => row.items.length > 0 || row.general_impression != null);
+
+    return { selectionDay: { evaluations, interviews }, prepDay };
   }
 
   private personalDetails(
