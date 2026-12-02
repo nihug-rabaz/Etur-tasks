@@ -29,6 +29,11 @@ export class NeonDatabase {
         ssl: "require",
         max: 1,
         prepare: false,
+        // Release the connection when this instance sits idle. Each warm serverless
+        // instance holds one; without this, idle instances exhaust the pooler (EMAXCONNSESSION).
+        idle_timeout: 15,
+        max_lifetime: 60 * 10,
+        connect_timeout: 15,
       });
     }
     const sql = sqlClient;
