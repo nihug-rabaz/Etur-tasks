@@ -1227,7 +1227,7 @@ function CandidateProfileCard({
     display: string,
     emptyLabel = "ללא",
   ) => (
-    <CaseRow label={label} value={display}>
+    <CaseRow stacked label={label} value={display}>
       {isEditing ? (
         <dd className="min-w-0">
           <select className={editInputClass} value={value} onChange={(event) => setter(event.target.value)}>
@@ -1250,7 +1250,7 @@ function CandidateProfileCard({
   );
 
   const textRow = (label: string, value: string, setter: (value: string) => void) => (
-    <CaseRow label={label} value={value}>
+    <CaseRow stacked label={label} value={value}>
       {isEditing ? (
         <dd className="min-w-0">
           <input className={editInputClass} value={value} onChange={(event) => setter(event.target.value)} />
@@ -1371,7 +1371,7 @@ function CandidateProfileCard({
         return textRow(label, directCommanderRole, setDirectCommanderRole);
       case "release_date":
         return (
-          <CaseRow label={label} value={releaseDate ? formatAgamDate(releaseDate) : ""}>
+          <CaseRow stacked label={label} value={releaseDate ? formatAgamDate(releaseDate) : ""}>
             {isEditing ? (
               <dd className="min-w-0">
                 <input
@@ -1406,7 +1406,7 @@ function CandidateProfileCard({
         const value = resolveQuestionValue(question.field_key);
         const wide = question.field_type === "textarea" || label.length > 28;
         if (!isEditing) {
-          return <CaseRow key={question.field_key} label={label} value={value} wide={wide} />;
+          return <CaseRow stacked key={question.field_key} label={label} value={value} wide={wide} />;
         }
         if (question.field_type === "select" && options.length > 0) {
           return selectRow(
@@ -1420,7 +1420,7 @@ function CandidateProfileCard({
         }
         if (question.field_type === "textarea") {
           return (
-            <CaseRow key={question.field_key} label={label} value={value} wide>
+            <CaseRow stacked key={question.field_key} label={label} value={value} wide>
               <dd className="min-w-0">
                 <textarea
                   rows={2}
@@ -1434,7 +1434,7 @@ function CandidateProfileCard({
         }
         if (question.field_type === "date") {
           return (
-            <CaseRow key={question.field_key} label={label} value={value} wide={wide}>
+            <CaseRow stacked key={question.field_key} label={label} value={value} wide={wide}>
               <dd className="min-w-0">
                 <input
                   type="date"
@@ -1447,7 +1447,7 @@ function CandidateProfileCard({
           );
         }
         return (
-          <CaseRow key={question.field_key} label={label} value={value} wide={wide}>
+          <CaseRow stacked key={question.field_key} label={label} value={value} wide={wide}>
             <dd className="min-w-0">
               <input
                 type={question.field_type === "number" ? "number" : "text"}
@@ -1542,7 +1542,7 @@ function CandidateProfileCard({
           const meta = PROFILE_SECTION_META[section.name] ?? { icon: ClipboardCheck, tone: "slate" as const };
           return (
             <div key={section.name} className="break-inside-avoid">
-              <CaseSectionHead icon={meta.icon} title={section.name} tone={meta.tone} centered />
+              <CaseSectionHead icon={meta.icon} title={section.name} variant="plain" centered />
               <CaseRows>
                 {section.items.map((question) => (
                   <div key={question.field_key}>{renderEditableQuestion(question)}</div>
@@ -1553,7 +1553,7 @@ function CandidateProfileCard({
         })}
 
         <div className="break-inside-avoid">
-          <CaseSectionHead icon={Gauge} title="נתוני צוות" tone="emerald" centered />
+          <CaseSectionHead icon={Gauge} title="נתוני צוות" variant="plain" centered />
           <CaseRows>
               {selectRow("קה״ס", kahas, setKahas, ["40", "41", "42", "43"], kahas)}
               {selectRow(
@@ -1567,7 +1567,7 @@ function CandidateProfileCard({
                 ],
                 rankColor ? (RANK_COLORS[rankColor]?.label ?? rankColor) : "",
               )}
-              <CaseRow label="הכנות לבה״ד 1">
+              <CaseRow stacked label="הכנות לבה״ד 1">
                 <dd className="flex min-w-0 items-center gap-2">
                   <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
                     <span
@@ -1596,7 +1596,7 @@ function CandidateProfileCard({
 
       <div className="columns-1 shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:columns-3">
         <div className="break-inside-avoid">
-          <CaseSectionHead icon={AlertTriangle} title="פערים" tone="amber" centered />
+          <CaseSectionHead icon={AlertTriangle} title="פערים" variant="plain" centered />
           <div className="space-y-2.5 px-4 py-3">
             {autoGaps.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -1636,7 +1636,7 @@ function CandidateProfileCard({
         </div>
         {notes.map((note) => (
           <div key={note.key} className="break-inside-avoid">
-            <CaseSectionHead icon={note.icon} title={note.label} tone={note.tone} centered />
+            <CaseSectionHead icon={note.icon} title={note.label} variant="plain" centered />
             <div className="px-4 py-3">
               {isEditing ? (
                 <textarea

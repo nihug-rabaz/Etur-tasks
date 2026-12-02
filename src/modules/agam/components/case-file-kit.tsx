@@ -35,6 +35,7 @@ export function CaseSectionHead({
   title,
   tone = "slate",
   iconTone,
+  variant = "tinted",
   action,
   centered = false,
   open,
@@ -45,6 +46,8 @@ export function CaseSectionHead({
   tone?: CaseTone;
   /** Icon color only (no background); defaults to `tone`. */
   iconTone?: CaseTone;
+  /** "plain": one neutral header style for every section (no per-section tint). */
+  variant?: "tinted" | "plain";
   action?: ReactNode;
   centered?: boolean;
   open?: boolean;
@@ -57,7 +60,7 @@ export function CaseSectionHead({
         !collapsible || open
           ? "shadow-[inset_0_-1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]"
           : ""
-      } ${TONE_HEAD[tone]} ${centered ? "justify-center" : "justify-between"} ${
+      } ${variant === "plain" ? "bg-surface-2/50" : TONE_HEAD[tone]} ${centered ? "justify-center" : "justify-between"} ${
         collapsible ? "cursor-pointer select-none" : ""
       }`}
       onClick={onToggle}
@@ -65,7 +68,10 @@ export function CaseSectionHead({
       aria-expanded={collapsible ? open : undefined}
     >
       <span className="flex min-w-0 items-center gap-2">
-        <Icon size={17} className={`shrink-0 ${TONE_ICON[iconTone ?? tone]}`} />
+        <Icon
+          size={17}
+          className={`shrink-0 ${variant === "plain" ? "text-text-secondary" : TONE_ICON[iconTone ?? tone]}`}
+        />
         <h3 className="truncate text-[15px] font-extrabold text-text-primary">{title}</h3>
       </span>
       {action || collapsible ? (
@@ -93,27 +99,31 @@ export function CaseRow({
   value,
   emphasis = false,
   wide = false,
+  stacked = false,
   children,
 }: {
   label: string;
   value?: ReactNode;
   emphasis?: boolean;
   wide?: boolean;
+  /** Label above value, full width — one consistent layout for every field. */
+  stacked?: boolean;
   children?: ReactNode;
 }) {
+  const isStacked = stacked || wide;
   const empty = value == null || value === "" || value === "—";
   return (
     <div
-      className={`flex gap-x-3 gap-y-1 py-2 shadow-[inset_0_-1px_0_rgba(22,24,29,0.05)] last:shadow-none dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)] ${
-        wide ? "flex-col" : "flex-wrap items-baseline justify-between"
+      className={`flex gap-x-3 gap-y-1 py-2.5 shadow-[inset_0_-1px_0_rgba(22,24,29,0.05)] last:shadow-none dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)] ${
+        isStacked ? "flex-col" : "flex-wrap items-baseline justify-between"
       }`}
     >
-      <dt className="shrink-0 text-[13px] font-semibold text-text-muted">{label}</dt>
+      <dt className="shrink-0 text-[12px] font-semibold text-text-muted">{label}</dt>
       {children ?? (
         <dd
           className={`min-w-0 text-[14px] font-bold ${
             empty ? "text-text-muted/60" : emphasis ? "text-accent-primary" : "text-text-primary"
-          } ${wide ? "whitespace-pre-wrap leading-relaxed" : "text-start"}`}
+          } ${isStacked ? "whitespace-pre-wrap leading-relaxed" : "text-start"}`}
         >
           {empty ? "—" : value}
         </dd>
