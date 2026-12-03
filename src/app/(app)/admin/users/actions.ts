@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { AuthorizationService } from "@/services/authorization.service";
 import { NeonDatabase } from "@/lib/db/neon";
 import { ModuleRoleService } from "@/shared/services/module-role.service";
+import { ModuleAccessRequestService } from "@/shared/services/module-access-request.service";
 import { UserService } from "@/services/user.service";
 import type { ModuleRole } from "@/shared/modules/types";
 
@@ -62,6 +63,7 @@ export async function setUserModuleRoleAction(formData: FormData) {
     await moduleRoleService.clearRole(userId, moduleId);
   } else {
     await moduleRoleService.setRole(userId, moduleId, role);
+    await new ModuleAccessRequestService().clear(userId, moduleId);
   }
   revalidateUsersPaths();
 }
@@ -129,5 +131,43 @@ export async function rejectUserAction(formData: FormData) {
     where id = ${userId}
       and role <> 'admin'
   `;
+  revalidateUsersPaths();
+}
+
+const REQUESTABLE_MODULES = new Set(["agam"]);
+
+/** Approves a pending module access request: approves the profile if needed and grants the requested role. */
+export async function approveModuleRequestAction(formData: FormData) {
+  const authorizationService = new AuthorizationService();
+  const admin = await authorizationService.ensureAdmin();
+  const userId = String(formData.get("userId"));
+  const moduleId = String(formData.get("moduleId"));
+  if (!REQUESTABLE_MODULES.has(moduleId)) return;
+  const requests = new ModuleAccessRequestService();
+  const request = await requests.get(userId, moduleId);
+  const role = (MODULE_ROLES.includes(request?.requested_role as ModuleRole)
+    ? request?.requested_role
+    : "user") as ModuleRole;
+  const sql = NeonDatabase.createClient();
+  await sql`
+    update profiles
+    set
+      is_approved = true,
+      access_status = 'approved',
+      approved_at = coalesce(approved_at, now()),
+      approved_by = coalesce(approved_by, ${admin.id})
+    where id = ${userId} and is_approved = false
+  `;
+  await new ModuleRoleService().setRole(userId, moduleId, role);
+  await requests.clear(userId, moduleId);
+  revalidateUsersPaths();
+}
+
+export async function rejectModuleRequestAction(formData: FormData) {
+  const authorizationService = new AuthorizationService();
+  await authorizationService.ensureAdmin();
+  const userId = String(formData.get("userId"));
+  const moduleId = String(formData.get("moduleId"));
+  await new ModuleAccessRequestService().reject(userId, moduleId);
   revalidateUsersPaths();
 }

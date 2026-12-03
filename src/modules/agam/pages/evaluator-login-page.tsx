@@ -9,7 +9,7 @@ import { GoogleButton } from "@/modules/agam/pages/candidate-login-page";
 export type EvaluatorLoginState =
   | { kind: "signed_out" }
   | { kind: "pending"; email: string | null }
-  | { kind: "no_access"; email: string | null }
+  | { kind: "rejected"; email: string | null }
   | { kind: "candidate"; email: string | null };
 
 const CALLBACK = "/agam/evaluator";
@@ -34,25 +34,25 @@ function StatusNotice({ state }: { state: EvaluatorLoginState }) {
       <div role="status" className="rounded-2xl bg-amber-500/10 px-4 py-3.5 text-start">
         <p className="flex items-center gap-2 text-sm font-extrabold text-text-primary">
           <Clock3 size={16} className="shrink-0 text-amber-600" />
-          הבקשה שלכם ממתינה לאישור
+          ממתין לאישור מנהל
         </p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
-          נכנסתם עם <Email value={state.email} />. צוות הקורס קיבל התראה — מיד כשיאשרו אתכם כמעריכים, תיכנסו מכאן
-          ישירות למחזור הפעיל.
+          נכנסתם עם <Email value={state.email} />. עדיין אין לכם הרשאת מעריך — הבקשה נשלחה ומופיעה למנהל המערכת
+          ברשימת ניהול המשתמשים. מיד כשיאשרו אתכם, תיכנסו מכאן ישירות למחזור הפעיל.
         </p>
       </div>
     );
   }
-  if (state.kind === "no_access") {
+  if (state.kind === "rejected") {
     return (
       <div role="alert" className="rounded-2xl bg-amber-500/10 px-4 py-3.5 text-start">
         <p className="flex items-center gap-2 text-sm font-extrabold text-text-primary">
           <AlertCircle size={16} className="shrink-0 text-amber-600" />
-          לחשבון הזה אין עדיין הרשאת מעריך
+          הבקשה להרשאת מעריך נדחתה
         </p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
-          <Email value={state.email} /> מחובר למערכת, אבל לא הוגדר כמעריך בקצינים. בקשו מצוות הקורס להוסיף לכם את
-          התפקיד &quot;ממיין&quot;.
+          <Email value={state.email} /> מחובר למערכת, אבל מנהל המערכת לא אישר את הכניסה כמעריך. לבירור פנו לצוות
+          הקורס.
         </p>
         <Link href="/" className="mt-2 inline-block text-[13px] font-extrabold text-sky-700 hover:underline dark:text-sky-300">
           מעבר למערכת ←

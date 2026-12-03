@@ -4,10 +4,13 @@ import { NeonDatabase } from "@/lib/db/neon";
 import { toHebrewSubtopicLabel } from "@/lib/ui/labels";
 import { UsersManagementPanel } from "@/components/admin/users-management-panel";
 import { ModuleRoleService } from "@/shared/services/module-role.service";
+import { ModuleAccessRequestService } from "@/shared/services/module-access-request.service";
 import type { ModuleRole } from "@/shared/modules/types";
 import {
+  approveModuleRequestAction,
   approveUserAction,
   deleteUserAction,
+  rejectModuleRequestAction,
   rejectUserAction,
   setUserModuleRoleAction,
   setUserPendingAction,
@@ -76,6 +79,15 @@ export async function UsersAdminScreen() {
   const moduleRoleService = new ModuleRoleService();
   const moduleRolesByUser = await moduleRoleService.getRolesByUserIds(users.map((user) => user.id));
 
+  const moduleRequestsByUser: Record<string, Array<{ moduleId: string; role: string; status: "pending" | "rejected" }>> = {};
+  for (const request of await new ModuleAccessRequestService().list()) {
+    (moduleRequestsByUser[request.user_id] ??= []).push({
+      moduleId: request.module_id,
+      role: request.requested_role,
+      status: request.status,
+    });
+  }
+
   const usersPayload = users.map((user) => ({
     id: user.id,
     name: user.name ?? "",
@@ -98,6 +110,9 @@ export async function UsersAdminScreen() {
         permissionGroups={permissionGroups}
         permissionsByUser={permissionsRecord}
         moduleRolesByUser={moduleRolesByUser as Record<string, Record<string, ModuleRole>>}
+        moduleRequestsByUser={moduleRequestsByUser}
+        approveModuleRequestAction={approveModuleRequestAction}
+        rejectModuleRequestAction={rejectModuleRequestAction}
         updateRoleAction={updateUserRoleAction}
         syncPermissionsAction={syncUserPermissionsAction}
         setModuleRoleAction={setUserModuleRoleAction}

@@ -10,6 +10,7 @@ export default async function AgamLayout({ children }: { children: ReactNode }) 
   const headerStore = await headers();
   const pathname = (headerStore.get("x-etur-pathname") ?? "/agam").split("?")[0];
   if ("error" in access) {
+    if (access.status === 403 && pathname.startsWith("/agam/evaluate")) redirect("/agam/evaluator");
     redirect(access.status === 401 ? `/login?reason=stale&callbackUrl=${encodeURIComponent(pathname)}` : "/");
   }
   const isCandidate = accessService.isCandidate(access.role);

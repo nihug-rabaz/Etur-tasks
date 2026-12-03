@@ -230,6 +230,17 @@ export class NotificationService extends BaseService {
     return this.sendToUsers(adminIds, text, undefined, (userId) => `pending-user:${input.userId}:${userId}`);
   }
 
+  public async notifyModuleAccessRequest(input: PendingUserInput & { moduleLabel: string }): Promise<number> {
+    if (!this.push.isReady()) return 0;
+    const adminIds = await this.getAdminIds();
+    const text =
+      "בקשת הרשאה ממתינה לאישור\n" +
+      `שם: ${input.name}\n` +
+      `אימייל: ${input.email ?? "לא ידוע"}\n` +
+      `מבקש גישה: ${input.moduleLabel}`;
+    return this.sendToUsers(adminIds, text, undefined, (userId) => `module-request:${input.userId}:${userId}`);
+  }
+
   public async notifyTaskCloseRequested(input: {
     taskId: string;
     title: string;

@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { BookOpen, ChevronDown, Filter, RefreshCw, Search, Trash2, UsersRound } from "lucide-react";
+import { BookOpen, ChevronDown, Clock3, Filter, RefreshCw, Search, Trash2, UsersRound } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import type { Profile, UserAccessStatus } from "@/types/models";
 import type { ModuleRole } from "@/shared/modules/types";
@@ -172,6 +172,47 @@ function ModuleAccessRow({
   );
 }
 
+function RequestButtons({
+  userId,
+  moduleId,
+  approve,
+  reject,
+}: {
+  userId: string;
+  moduleId: string;
+  approve: (formData: FormData) => Promise<void>;
+  reject: (formData: FormData) => Promise<void>;
+}) {
+  const hidden = (
+    <>
+      <input type="hidden" name="userId" value={userId} />
+      <input type="hidden" name="moduleId" value={moduleId} />
+    </>
+  );
+  return (
+    <div className="flex items-center gap-2">
+      <form action={approve}>
+        {hidden}
+        <button
+          type="submit"
+          className="rounded-md bg-[#0073ea] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0060c3]"
+        >
+          לאשר
+        </button>
+      </form>
+      <form action={reject}>
+        {hidden}
+        <button
+          type="submit"
+          className="rounded-md border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          לדחות
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function roleShortLabel(moduleId: string, role: ModuleRole): string {
   if (moduleId === "dovrut") {
     if (role === "admin") return "מנהל";
@@ -191,12 +232,27 @@ function roleShortLabel(moduleId: string, role: ModuleRole): string {
   return "משתמש";
 }
 
+export type ModuleRequestInfo = { moduleId: string; role: string; status: "pending" | "rejected" };
+
+function pendingRequestsOf(requests: ModuleRequestInfo[] | undefined) {
+  return (requests ?? []).filter((request) => request.status === "pending");
+}
+
+function requestLabel(request: ModuleRequestInfo): string {
+  const app = APP_DEFS.find((item) => item.id === request.moduleId);
+  const role = roleShortLabel(request.moduleId, request.role as ModuleRole);
+  return `${role} · ${app?.label ?? request.moduleId}`;
+}
+
 interface UsersManagementPanelProps {
   users: Profile[];
   currentAdminId: string;
   permissionGroups: PermissionGroup[];
   permissionsByUser: Record<string, string[]>;
   moduleRolesByUser: Record<string, Record<string, ModuleRole>>;
+  moduleRequestsByUser: Record<string, ModuleRequestInfo[]>;
+  approveModuleRequestAction: (formData: FormData) => Promise<void>;
+  rejectModuleRequestAction: (formData: FormData) => Promise<void>;
   updateRoleAction: (formData: FormData) => Promise<void>;
   syncPermissionsAction: (formData: FormData) => Promise<void>;
   setModuleRoleAction: (formData: FormData) => Promise<void>;
@@ -214,6 +270,9 @@ export function UsersManagementPanel({
   permissionGroups,
   permissionsByUser,
   moduleRolesByUser,
+  moduleRequestsByUser,
+  approveModuleRequestAction,
+  rejectModuleRequestAction,
   updateRoleAction,
   syncPermissionsAction,
   setModuleRoleAction,
@@ -234,15 +293,28 @@ export function UsersManagementPanel({
     const q = query.trim().toLowerCase();
     return users.filter((user) => {
       const access = resolveAccessStatus(user);
-      if (statusFilter === "all" && access === "rejected") return false;
-      if (statusFilter !== "all" && access !== statusFilter) return false;
+      const awaitingRole = pendingRequestsOf(moduleRequestsByUser[user.id]).length > 0;
+      if (statusFilter === "all" && access === "rejected" && !awaitingRole) return false;
+      if (statusFilter === "pending") {
+        if (access !== "pending" && !awaitingRole) return false;
+      } else if (statusFilter !== "all" && access !== statusFilter) {
+        return false;
+      }
       const roles = moduleRolesByUser[user.id] ?? {};
       if (systemFilter !== "all" && !roles[systemFilter]) return false;
       if (!q) return true;
       const blob = `${user.name} ${user.email ?? ""}`.toLowerCase();
       return blob.includes(q);
     });
-  }, [users, query, statusFilter, systemFilter, moduleRolesByUser]);
+  }, [users, query, statusFilter, systemFilter, moduleRolesByUser, moduleRequestsByUser]);
+
+  const awaitingList = useMemo(
+    () =>
+      users.flatMap((user) =>
+        pendingRequestsOf(moduleRequestsByUser[user.id]).map((request) => ({ user, request })),
+      ),
+    [users, moduleRequestsByUser],
+  );
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#e6e9ef] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] dark:border-slate-700 dark:bg-[#1e1e1e]">
@@ -364,6 +436,39 @@ export function UsersManagementPanel({
         </p>
       </div>
 
+      {awaitingList.length > 0 ? (
+        <div className="border-b border-amber-200 bg-amber-50/70 px-6 py-4 dark:border-amber-900/50 dark:bg-amber-950/20">
+          <p className="flex items-center gap-2 text-sm font-semibold text-[#323338] dark:text-slate-100">
+            <Clock3 size={16} className="text-amber-600" />
+            ממתינים לאישור מנהל ({awaitingList.length})
+          </p>
+          <ul className="mt-3 space-y-2">
+            {awaitingList.map(({ user, request }) => (
+              <li
+                key={`${user.id}:${request.moduleId}`}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white px-4 py-2.5 dark:border-amber-900/50 dark:bg-slate-900"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#323338] dark:text-slate-100">{user.name}</p>
+                  <p className="truncate text-xs text-[#676879] dark:text-slate-400" dir="ltr">
+                    {user.email ?? "—"}
+                  </p>
+                </div>
+                <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                  מבקש הרשאה: {requestLabel(request)}
+                </span>
+                <RequestButtons
+                  userId={user.id}
+                  moduleId={request.moduleId}
+                  approve={approveModuleRequestAction}
+                  reject={rejectModuleRequestAction}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <div className="overflow-x-auto">
         <table className="w-full min-w-[980px] border-collapse text-sm">
           <thead>
@@ -402,6 +507,7 @@ export function UsersManagementPanel({
               const displayAvatar = profileOverride?.avatar ?? user.avatar;
               const avatarUrl = isRenderableAvatarUrl(displayAvatar) ? displayAvatar : null;
               const moduleRoles = moduleRolesByUser[user.id] ?? {};
+              const awaitingRequests = pendingRequestsOf(moduleRequestsByUser[user.id]);
 
               return (
                 <Fragment key={user.id}>
@@ -476,6 +582,19 @@ export function UsersManagementPanel({
                       >
                         {access === "approved" ? "מאושר" : access === "rejected" ? "בוטל" : "ממתין"}
                       </span>
+                      {access === "approved" && awaitingRequests.length > 0 ? (
+                        <span className="ms-1.5 inline-flex rounded-full bg-[#fff4e5] px-2.5 py-1 text-xs font-semibold text-[#ff6900] dark:bg-amber-950/40 dark:text-amber-300">
+                          ממתין להרשאה
+                        </span>
+                      ) : null}
+                      {awaitingRequests.map((request) => (
+                        <p
+                          key={request.moduleId}
+                          className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300"
+                        >
+                          מבקש: {requestLabel(request)}
+                        </p>
+                      ))}
                     </td>
                     <td className="px-4 py-3 align-middle">
                       <div className="flex flex-wrap gap-1.5">
@@ -490,7 +609,7 @@ export function UsersManagementPanel({
                                   : "bg-[#f0f1f5] text-[#676879] dark:bg-slate-800 dark:text-slate-400"
                               }`}
                             >
-                              {app.id === "tasks" ? "משימות" : "דוברות"}
+                              {app.label}
                               {role ? ` · ${roleShortLabel(app.id, role)}` : " · לא"}
                             </span>
                           );
@@ -533,7 +652,16 @@ export function UsersManagementPanel({
                             access !== "approved"
                           }
                         />
-                        {access !== "approved" ? (
+                        {awaitingRequests.map((request) => (
+                          <RequestButtons
+                            key={request.moduleId}
+                            userId={user.id}
+                            moduleId={request.moduleId}
+                            approve={approveModuleRequestAction}
+                            reject={rejectModuleRequestAction}
+                          />
+                        ))}
+                        {access !== "approved" && awaitingRequests.length === 0 ? (
                           <form action={approveUserAction}>
                             <input type="hidden" name="userId" value={user.id} />
                             <button
