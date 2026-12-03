@@ -25,7 +25,6 @@ import { CreateTaskDrawer } from "@/components/create-task-drawer";
 import { AssistantFloatingPanel } from "@/components/assistant/floating-panel";
 import { DevFeedbackFab } from "@/components/dev-feedback/dev-feedback-fab";
 import { DovrutCreateFabStack } from "@/modules/dovrut/components/dovrut-create-fab-stack";
-import { AgamCreateFabStack } from "@/modules/agam/components/create-fab-stack";
 import { isAgamCandidateSoldier, isAgamEvaluatorOnly } from "@/modules/agam/lib/candidate-access";
 import { EvaluatorShell } from "@/modules/agam/components/evaluator-shell";
 import { previewKeyForHref } from "@/modules/dovrut/lib/nav-preview";
@@ -473,9 +472,7 @@ export function AppShell({
         </div>
         {showCreateFab && activeModuleId === "dovrut" ? (
           <DovrutCreateFabStack showEntityCreates={!pathname.startsWith("/dovrut/tasks")} />
-        ) : showCreateFab && activeModuleId === "agam" ? (
-          <AgamCreateFabStack />
-        ) : showCreateFab ? (
+        ) : showCreateFab && activeModuleId === "agam" ? null : showCreateFab ? (
           <CreateTaskDrawer floating variant="tasks" triggerLabel="משימה חדשה" />
         ) : null}
         <AssistantFloatingPanel />
