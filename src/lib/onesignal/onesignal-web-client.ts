@@ -58,19 +58,37 @@ export class OneSignalWebClient {
     return Boolean(sdk?.User.PushSubscription.optedIn);
   }
 
-  /** Ask the browser for push permission and opt the current device in. */
+  /**
+   * Ask the browser for push permission and opt the current device in.
+   * Must be called directly from a tap/click handler: the native permission prompt starts
+   * synchronously here, before any await, because iOS/Safari reject it once the gesture is gone.
+   */
   public static async requestOptIn(externalId?: string): Promise<boolean> {
+    const permission = this.requestBrowserPermission();
+    const granted = await permission;
+    if (granted !== "granted") return false;
+
     const sdk = await this.whenReady();
     if (!sdk) return false;
     try {
       if (externalId) await sdk.login(externalId);
-      await sdk.Notifications.requestPermission();
       if (!sdk.User.PushSubscription.optedIn) {
         await sdk.User.PushSubscription.optIn();
       }
       return Boolean(sdk.User.PushSubscription.optedIn);
     } catch {
       return false;
+    }
+  }
+
+  private static requestBrowserPermission(): Promise<NotificationPermission | null> {
+    if (typeof window === "undefined" || typeof Notification === "undefined") return Promise.resolve(null);
+    if (Notification.permission === "granted") return Promise.resolve("granted");
+    if (Notification.permission === "denied") return Promise.resolve("denied");
+    try {
+      return Promise.resolve(Notification.requestPermission());
+    } catch {
+      return Promise.resolve(null);
     }
   }
 
