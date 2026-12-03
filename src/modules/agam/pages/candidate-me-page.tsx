@@ -19,6 +19,7 @@ import {
   caseCardClass,
   type CaseTone,
 } from "@/modules/agam/components/case-file-kit";
+import { CandidateNotificationsPrompt } from "@/modules/agam/components/candidate-notifications-prompt";
 import { CandidateFeedbackCard } from "@/modules/agam/components/candidate-feedback";
 import { Modal } from "@/components/ui/modal";
 import { EXAM_GROUPS, ExamsBoard, type ExamGroup } from "@/modules/agam/components/test-results-cards";
@@ -251,6 +252,7 @@ export function AgamCandidateMePage() {
 
   return (
     <div className="flex w-full flex-col gap-3 pb-6 sm:gap-3.5">
+      <CandidateNotificationsPrompt />
       <input
         ref={fileInputRef}
         type="file"

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { NotificationSettings } from "@/modules/agam/components/notification-settings";
 import { TimelineEventsSettings } from "@/modules/agam/components/timeline-events-settings";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import {
@@ -30,9 +31,9 @@ import type {
   AgamQuestion,
 } from "@/modules/agam/types";
 
-type Tab = "pre" | "interview" | "criteria" | "timeline" | "settings" | "export";
+type Tab = "pre" | "interview" | "criteria" | "timeline" | "notifications" | "settings" | "export";
 
-const VALID_TABS: Tab[] = ["pre", "interview", "criteria", "timeline", "settings", "export"];
+const VALID_TABS: Tab[] = ["pre", "interview", "criteria", "timeline", "notifications", "settings", "export"];
 
 function tabFromSearch(value: string | null): Tab {
   if (value && VALID_TABS.includes(value as Tab)) return value as Tab;
@@ -93,6 +94,7 @@ export function AgamAdminPage() {
     ["interview", "שאלות ראיון"],
     ["criteria", "קריטריונים"],
     ["timeline", "אירועים קבועים"],
+    ["notifications", "התראות"],
     ["settings", "הגדרות"],
     ["export", "ייצוא"],
   ];
@@ -101,7 +103,7 @@ export function AgamAdminPage() {
     <div className="flex w-full flex-col gap-5 px-3 py-5 sm:px-4 lg:px-5">
       <div>
         <h1 className="text-3xl font-extrabold text-text-primary">פאנל ניהול</h1>
-        <p className="mt-1 text-sm text-text-secondary">שאלון, קריטריונים, ציר זמן, הגדרות וייצוא</p>
+        <p className="mt-1 text-sm text-text-secondary">שאלון, קריטריונים, ציר זמן, התראות, הגדרות וייצוא</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {tabs.map(([key, label]) => (
@@ -131,6 +133,7 @@ export function AgamAdminPage() {
       ) : null}
       {tab === "criteria" ? <CriteriaTab criteria={criteria} onChanged={() => void load()} /> : null}
       {tab === "timeline" ? <TimelineEventsSettings /> : null}
+      {tab === "notifications" ? <NotificationSettings candidates={candidates} /> : null}
       {tab === "settings" ? <SettingsTab org={settings} onChanged={() => void load()} /> : null}
       {tab === "export" ? (
         <ExportTab candidates={candidates} questions={questions} criteria={criteria} />

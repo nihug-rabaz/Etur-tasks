@@ -1,0 +1,256 @@
+import { BaseService } from "@/services/base.service";
+import { OneSignalService } from "@/services/onesignal.service";
+import { AppUrls } from "@/lib/urls/app-urls";
+import { documentMatchesType } from "@/modules/agam/lib/document-types";
+import {
+  DEFAULT_LINK,
+  NOTIFICATION_RULE_DEFAULTS,
+  findRuleDefault,
+  isDueNow,
+  israelDateKey,
+  israelLocalNow,
+  personalize,
+  type NotificationAnchor,
+  type NotificationAudience,
+  type NotificationRuleConfig,
+  type NotificationRuleDef,
+  type NotificationRuleSettings,
+  type NotificationSkipWhen,
+} from "@/modules/agam/lib/notification-rules";
+
+type RuleRow = {
+  key: string;
+  enabled: boolean;
+  anchor: NotificationAnchor;
+  offset_days: number;
+  send_time: string;
+  audience: NotificationAudience;
+  title: string;
+  body: string;
+  link_url: string | null;
+};
+
+type CandidateRow = {
+  id: string;
+  full_name: string;
+  linked_user_id: string;
+  needs_sakmar: boolean | null;
+  created_at: Date | string;
+  schedule: Record<string, string | null> | null;
+};
+
+const MAX_ATTEMPTS_PER_RUN = 250;
+
+function toDef(base: NotificationRuleDef, row: RuleRow | undefined): NotificationRuleDef {
+  if (!row) return { ...base };
+  return {
+    ...base,
+    enabled: row.enabled,
+    anchor: row.anchor,
+    offsetDays: row.offset_days,
+    sendTime: row.send_time,
+    audience: row.audience,
+    title: row.title,
+    body: row.body,
+    linkUrl: row.link_url,
+  };
+}
+
+function absoluteUrl(link: string | null): string | undefined {
+  const target = link?.trim() || DEFAULT_LINK;
+  if (/^https?:\/\//i.test(target)) return target;
+  const origin = AppUrls.getOrigin();
+  return origin ? `${origin}${target.startsWith("/") ? "" : "/"}${target}` : target;
+}
+
+export class AgamNotificationService extends BaseService {
+  private async loadRows(): Promise<Map<string, RuleRow>> {
+    const db = this.getDb();
+    const rows = await db<RuleRow[]>`select * from agam_notification_rules`;
+    return new Map(rows.map((row) => [row.key, row]));
+  }
+
+  public async listConfigs(): Promise<NotificationRuleConfig[]> {
+    const db = this.getDb();
+    const [rows, sent, selected] = await Promise.all([
+      this.loadRows(),
+      db<{ rule_key: string; n: number }[]>`
+        select rule_key, count(*)::int as n from agam_notification_log group by rule_key
+      `,
+      db<{ rule_key: string; n: number }[]>`
+        select rule_key, count(*)::int as n from agam_notification_targets group by rule_key
+      `,
+    ]);
+    const sentBy = new Map(sent.map((row) => [row.rule_key, row.n]));
+    const selectedBy = new Map(selected.map((row) => [row.rule_key, row.n]));
+    return NOTIFICATION_RULE_DEFAULTS.map((base) => ({
+      ...toDef(base, rows.get(base.key)),
+      sentCount: sentBy.get(base.key) ?? 0,
+      selectedCount: selectedBy.get(base.key) ?? 0,
+      customized: rows.has(base.key),
+    }));
+  }
+
+  public async saveRule(key: string, patch: Partial<NotificationRuleSettings>): Promise<NotificationRuleDef | null> {
+    const base = findRuleDefault(key);
+    if (!base) return null;
+    const rows = await this.loadRows();
+    const merged: NotificationRuleDef = { ...toDef(base, rows.get(key)), ...patch };
+    const db = this.getDb();
+    await db`
+      insert into agam_notification_rules (key, enabled, anchor, offset_days, send_time, audience, title, body, link_url, updated_at)
+      values (
+        ${key}, ${merged.enabled}, ${merged.anchor}, ${merged.offsetDays}, ${merged.sendTime},
+        ${merged.audience}, ${merged.title}, ${merged.body}, ${merged.linkUrl}, now()
+      )
+      on conflict (key) do update set
+        enabled = excluded.enabled,
+        anchor = excluded.anchor,
+        offset_days = excluded.offset_days,
+        send_time = excluded.send_time,
+        audience = excluded.audience,
+        title = excluded.title,
+        body = excluded.body,
+        link_url = excluded.link_url,
+        updated_at = now()
+    `;
+    return merged;
+  }
+
+  public async resetRule(key: string): Promise<void> {
+    const db = this.getDb();
+    await db`delete from agam_notification_rules where key = ${key}`;
+  }
+
+  public async getTargets(key: string): Promise<string[]> {
+    const db = this.getDb();
+    const rows = await db<{ candidate_id: string }[]>`
+      select candidate_id from agam_notification_targets where rule_key = ${key}
+    `;
+    return rows.map((row) => row.candidate_id);
+  }
+
+  public async setTargets(key: string, candidateIds: string[]): Promise<void> {
+    const db = this.getDb();
+    const ids = [...new Set(candidateIds)];
+    await db`delete from agam_notification_targets where rule_key = ${key}`;
+    if (ids.length > 0) {
+      await db`
+        insert into agam_notification_targets (rule_key, candidate_id)
+        select ${key}, c.id from agam_candidates c where c.id = any(${ids}::uuid[])
+        on conflict do nothing
+      `;
+    }
+  }
+
+  /** Sends the rule's message to one user (admin preview). */
+  public async sendTest(key: string, userId: string, name: string): Promise<boolean> {
+    const base = findRuleDefault(key);
+    if (!base) return false;
+    const rule = toDef(base, (await this.loadRows()).get(key));
+    const text = `${rule.title}\n${personalize(rule.body, name)}`;
+    return new OneSignalService().sendTextToUser(userId, text, absoluteUrl(rule.linkUrl));
+  }
+
+  /** Cron entry: sends every due, enabled rule to eligible candidates that have not received it yet. */
+  public async runDue(now = new Date()): Promise<{ attempted: number; sent: number; rules: number }> {
+    const push = new OneSignalService();
+    if (!push.isReady()) return { attempted: 0, sent: 0, rules: 0 };
+
+    const rows = await this.loadRows();
+    const rules = NOTIFICATION_RULE_DEFAULTS.map((base) => toDef(base, rows.get(base.key))).filter(
+      (rule) => rule.enabled,
+    );
+    if (rules.length === 0) return { attempted: 0, sent: 0, rules: 0 };
+
+    const db = this.getDb();
+    const candidates = await db<CandidateRow[]>`
+      select cand.id, cand.full_name, cand.linked_user_id, cand.needs_sakmar, cand.created_at, c.schedule
+      from agam_candidates cand
+      left join agam_cycles c on c.id = cand.cycle_id
+      where cand.archived = false
+        and cand.linked_user_id is not null
+        and cand.status <> 'not_passed'
+        and (c.id is null or c.deleted_at is null)
+    `;
+    if (candidates.length === 0) return { attempted: 0, sent: 0, rules: rules.length };
+
+    const ruleKeys = rules.map((rule) => rule.key);
+    const [logRows, targetRows] = await Promise.all([
+      db<{ rule_key: string; candidate_id: string }[]>`
+        select rule_key, candidate_id from agam_notification_log where rule_key = any(${ruleKeys})
+      `,
+      db<{ rule_key: string; candidate_id: string }[]>`
+        select rule_key, candidate_id from agam_notification_targets where rule_key = any(${ruleKeys})
+      `,
+    ]);
+    const logged = new Set(logRows.map((row) => `${row.rule_key}:${row.candidate_id}`));
+    const targeted = new Set(targetRows.map((row) => `${row.rule_key}:${row.candidate_id}`));
+
+    const skipKinds = new Set(rules.map((rule) => rule.skipWhen).filter(Boolean) as NotificationSkipWhen[]);
+    const done = await this.loadCompletion(skipKinds);
+
+    const nowLocal = israelLocalNow(now);
+    let attempted = 0;
+    let sent = 0;
+
+    for (const rule of rules) {
+      for (const candidate of candidates) {
+        if (attempted >= MAX_ATTEMPTS_PER_RUN) return { attempted, sent, rules: rules.length };
+        const logKey = `${rule.key}:${candidate.id}`;
+        if (logged.has(logKey)) continue;
+        if (rule.audience === "needs_sakmar" && candidate.needs_sakmar !== true) continue;
+        if (rule.audience === "selected" && !targeted.has(logKey)) continue;
+
+        const anchorDate =
+          rule.anchor === "registration"
+            ? israelDateKey(new Date(candidate.created_at))
+            : (candidate.schedule?.[rule.anchor] ?? null);
+        if (!anchorDate || !/^\d{4}-\d{2}-\d{2}$/.test(anchorDate)) continue;
+        if (!isDueNow(anchorDate, rule, nowLocal)) continue;
+        if (rule.skipWhen && done[rule.skipWhen].has(candidate.id)) continue;
+
+        attempted += 1;
+        try {
+          const text = `${rule.title}\n${personalize(rule.body, candidate.full_name)}`;
+          const ok = await push.sendTextToUser(candidate.linked_user_id, text, absoluteUrl(rule.linkUrl));
+          if (!ok) continue;
+          await db`
+            insert into agam_notification_log (rule_key, candidate_id)
+            values (${rule.key}, ${candidate.id})
+            on conflict do nothing
+          `;
+          sent += 1;
+        } catch (error) {
+          console.error("[agam-notifications]", rule.key, candidate.id, error);
+        }
+      }
+    }
+    return { attempted, sent, rules: rules.length };
+  }
+
+  private async loadCompletion(kinds: Set<NotificationSkipWhen>): Promise<Record<NotificationSkipWhen, Set<string>>> {
+    const result: Record<NotificationSkipWhen, Set<string>> = {
+      doc_870: new Set(),
+      doc_sakmar: new Set(),
+      interview_part: new Set(),
+    };
+    const db = this.getDb();
+    if (kinds.has("doc_870") || kinds.has("doc_sakmar")) {
+      const docs = await db<{ candidate_id: string; document_type: string | null; name: string }[]>`
+        select candidate_id, document_type, name from agam_candidate_documents
+      `;
+      for (const doc of docs) {
+        if (documentMatchesType(doc, "חוו״ד 870")) result.doc_870.add(doc.candidate_id);
+        if (documentMatchesType(doc, "סכמ״ר")) result.doc_sakmar.add(doc.candidate_id);
+      }
+    }
+    if (kinds.has("interview_part")) {
+      const rows = await db<{ candidate_id: string }[]>`
+        select distinct candidate_id from agam_interviews where candidate_part_completed_at is not null
+      `;
+      for (const row of rows) result.interview_part.add(row.candidate_id);
+    }
+    return result;
+  }
+}
