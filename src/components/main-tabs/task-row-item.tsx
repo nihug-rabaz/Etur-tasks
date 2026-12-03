@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, GripVertical } from "lucide-react";
+import { GripVertical } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { TabTaskItem } from "@/services/dashboard.service";
 import { TaskAssigneeStack } from "@/components/main-tabs/task-assignee-stack";
@@ -169,31 +169,27 @@ export function TaskRowItem({ task, projectId, domainSlug, onClick }: TaskRowIte
             <GripVertical size={16} aria-hidden />
           </button>
         )}
-        <div data-no-row-click className="mt-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-          <TaskStatusControls
-            taskId={task.id}
-            status={task.status}
-            assigneeIds={task.assignees.map((person) => person.id)}
-            size="sm"
-            domainSlug={domainSlug}
-          />
-        </div>
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 min-w-0 text-sm font-medium leading-snug text-text-primary [overflow-wrap:anywhere]">
             {task.title}
           </p>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-muted">
-            <div data-no-row-click onClick={(e) => e.stopPropagation()}>
-              <TaskQuickPriority taskId={task.id} priority={priority} onUpdated={setPriority} />
-            </div>
-            <span className="inline-flex items-center gap-1">
-              <CalendarClock size={12} />
-              {task.dueDate ? new Date(task.dueDate).toLocaleDateString("he-IL") : "ללא יעד"}
-            </span>
+          <div className="mt-1" data-no-row-click onClick={(e) => e.stopPropagation()}>
+            <TaskQuickPriority taskId={task.id} priority={priority} onUpdated={setPriority} />
           </div>
-        </div>
-        <div data-no-row-click onClick={(e) => e.stopPropagation()}>
-          <TaskAssigneeStack assignees={task.assignees} />
+          <div className="mt-1.5 flex items-end justify-between gap-2">
+            <div data-no-row-click onClick={(e) => e.stopPropagation()}>
+              <TaskStatusControls
+                taskId={task.id}
+                status={task.status}
+                assigneeIds={task.assignees.map((person) => person.id)}
+                size="sm"
+                domainSlug={domainSlug}
+              />
+            </div>
+            <div data-no-row-click className="mb-0.5" onClick={(e) => e.stopPropagation()}>
+              <TaskAssigneeStack assignees={task.assignees} />
+            </div>
+          </div>
         </div>
       </div>
     </div>

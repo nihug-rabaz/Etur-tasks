@@ -431,9 +431,10 @@ function RuleCard({
               <span>בשעה</span>
               <input
                 type="time"
+                dir="ltr"
                 value={draft.sendTime}
                 onChange={(event) => patch({ sendTime: event.target.value })}
-                className={`${fieldClass} !w-auto`}
+                className={`${fieldClass} !w-auto text-start tabular-nums`}
                 aria-label="שעה"
               />
             </div>
