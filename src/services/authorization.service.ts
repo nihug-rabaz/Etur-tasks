@@ -3,9 +3,23 @@ import {
   resolveRealAuthenticatedUserId,
 } from "@/lib/auth/session-user";
 import { BaseService } from "@/services/base.service";
+import { NeonDatabase } from "@/lib/db/neon";
 import { ImpersonationService } from "@/services/impersonation.service";
 import { Profile, Subtopic } from "@/types/models";
 import { redirect } from "next/navigation";
+import { cache } from "react";
+
+/** Per request (React cache): layout, guards and page loaders share one profile query. */
+const loadProfileCached = cache(async (userId: string): Promise<Profile | null> => {
+  const db = NeonDatabase.createClient();
+  const profiles = await db<Profile[]>`
+    select id, name, email, role, telegram_id, avatar, is_approved, access_status, approved_at, approved_by, created_at
+    from profiles
+    where id = ${userId}
+    limit 1
+  `;
+  return profiles[0] ?? null;
+});
 
 export interface TaskAccessContext {
   unrestricted: boolean;
@@ -30,14 +44,7 @@ export class AuthorizationService extends BaseService {
   }
 
   private async loadProfileById(userId: string): Promise<Profile | null> {
-    const db = this.getDb();
-    const profiles = await db<Profile[]>`
-      select id, name, email, role, telegram_id, avatar, is_approved, access_status, approved_at, approved_by, created_at
-      from profiles
-      where id = ${userId}
-      limit 1
-    `;
-    return profiles[0] ?? null;
+    return loadProfileCached(userId);
   }
 
   public async getRealProfile(): Promise<Profile | null> {

@@ -1,21 +1,28 @@
+import { cache } from "react";
 import { BaseService } from "@/services/base.service";
+import { NeonDatabase } from "@/lib/db/neon";
 import type { ModuleRole } from "@/shared/modules/types";
+
+/** Per request (React cache): the root layout and module guards read the same roles. */
+const rolesForUserCached = cache(async (userId: string): Promise<Record<string, ModuleRole>> => {
+  const db = NeonDatabase.createClient();
+  try {
+    const rows = await db<{ module_id: string; role: ModuleRole }[]>`
+      select module_id, role
+      from user_module_roles
+      where user_id = ${userId}
+    `;
+    const map: Record<string, ModuleRole> = {};
+    for (const row of rows) map[row.module_id] = row.role;
+    return map;
+  } catch {
+    return {};
+  }
+});
 
 export class ModuleRoleService extends BaseService {
   public async getRolesForUser(userId: string): Promise<Record<string, ModuleRole>> {
-    const db = this.getDb();
-    try {
-      const rows = await db<{ module_id: string; role: ModuleRole }[]>`
-        select module_id, role
-        from user_module_roles
-        where user_id = ${userId}
-      `;
-      const map: Record<string, ModuleRole> = {};
-      for (const row of rows) map[row.module_id] = row.role;
-      return map;
-    } catch {
-      return {};
-    }
+    return rolesForUserCached(userId);
   }
 
   public async getRolesByUserIds(
