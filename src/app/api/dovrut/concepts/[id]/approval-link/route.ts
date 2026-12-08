@@ -87,11 +87,15 @@ export async function POST(
     ? buildWaMeUrl(phone, message)
     : buildWaMeUrl("", message);
 
+  // Clicking "send" marks dispatch even if the user never presses send in WhatsApp.
+  const updated = await new DovrutConceptService().markApprovalDispatched(concept.id);
+
   return NextResponse.json({
     url,
     waMeUrl: phone.trim() ? waMeUrl : null,
     token: tokenRow.token,
     approvalStep: concept.approval_status,
     phoneConfigured: Boolean(phone.trim()),
+    concept: updated,
   });
 }

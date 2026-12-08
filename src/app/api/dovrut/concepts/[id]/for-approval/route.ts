@@ -14,6 +14,8 @@ export async function GET(
   const { id } = await context.params;
   const concept = await new DovrutConceptService().getById(id);
   if (!concept) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const project = await new DovrutProjectService().getById(concept.project_id);
+  const project = concept.project_id
+    ? await new DovrutProjectService().getById(concept.project_id)
+    : null;
   return NextResponse.json({ concept, project });
 }

@@ -113,7 +113,7 @@ export class DovrutSearchService extends BaseService {
     >`
       select c.id, c.name, p.name as project_name, c.media_outlet, c.interviewer
       from dovrut_concepts c
-      join dovrut_projects p on p.id = c.project_id
+      left join dovrut_projects p on p.id = c.project_id
       where c.deleted_at is null
         and p.deleted_at is null
         and (

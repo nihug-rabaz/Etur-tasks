@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DovrutCheckboxGroup } from "@/modules/dovrut/components/checkbox-group";
+import { AudienceChipPicker } from "@/modules/dovrut/components/audience-chip-picker";
 import { emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
-import { DOVRUT_AUDIENCES } from "@/modules/dovrut/lib/audiences";
 import type { DovrutCampaign, DovrutProjectStatus } from "@/modules/dovrut/types";
 
 export function ProjectCreateForm({
@@ -96,12 +95,7 @@ export function ProjectCreateForm({
           </option>
         ))}
       </select>
-      <DovrutCheckboxGroup
-        label="קהלי יעד"
-        options={DOVRUT_AUDIENCES.map((value) => ({ value, label: value }))}
-        values={audiences}
-        onChange={setAudiences}
-      />
+      <AudienceChipPicker values={audiences} onChange={setAudiences} />
       <textarea
         value={description}
         onChange={(event) => setDescription(event.target.value)}

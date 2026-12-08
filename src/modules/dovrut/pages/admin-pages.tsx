@@ -230,7 +230,7 @@ export function DovrutApproversAdminPage() {
     { key: "branch_head", label: "רמ״ח" },
     { key: "deputy_commander", label: "רמ״ט" },
     { key: "chief_rabbi", label: "רבצ״ר" },
-    { key: "idf_spokesperson", label: "דובר צה״ל / דוברות" },
+    { key: "idf_spokesperson", label: "דוצ / דוצה (דובר/ת צה״ל)" },
   ];
 
   return (

@@ -2550,6 +2550,14 @@ textarea.hud-title {
   font-family: var(--font-heebo), Heebo, Arial, sans-serif;
 }
 
+.briefing-print--screen {
+  display: block;
+  border-radius: 1.25rem;
+  background: linear-gradient(165deg, #0f172a 0%, #1e293b 55%, #0f172a 100%);
+  padding: 1rem 1.1rem 1.25rem;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.35);
+}
+
 @media print {
   @page {
     margin: 10mm 12mm;

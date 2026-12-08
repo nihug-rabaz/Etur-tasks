@@ -97,6 +97,27 @@ export function DovrutApprovalsPage() {
     }
   };
 
+  const sendForApproval = async (conceptId: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/dovrut/concepts/${conceptId}/approval-link`, {
+        method: "POST",
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "שליחה נכשלה");
+        return;
+      }
+      if (data.waMeUrl) {
+        window.open(data.waMeUrl as string, "_blank", "noopener,noreferrer");
+      }
+      await loadQueue();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const act = async (action: "approve" | "reject") => {
     if (!selected?.approval_status) return;
     if (!notes.trim()) {
@@ -227,8 +248,15 @@ export function DovrutApprovalsPage() {
                     >
                       <p className="break-words text-sm font-bold">{concept.name}</p>
                       <p className="mt-0.5 text-[11px] text-text-muted">
-                        {concept.project_name}
+                        {concept.project_name || "ללא פרויקט"}
                         {concept.domain ? ` · ${DOMAIN_LABELS[concept.domain]}` : ""}
+                      </p>
+                      <p className="mt-1 text-[10px] font-bold">
+                        {concept.approval_dispatch_sent_at ? (
+                          <span className="text-sky-700 dark:text-sky-300">נשלח · ממתין לתשובה</span>
+                        ) : (
+                          <span className="text-amber-700 dark:text-amber-300">טרם נשלח</span>
+                        )}
                       </p>
                       {(concept.interviewees ?? []).length > 0 ? (
                         <p className="mt-1 line-clamp-1 text-[11px] text-text-secondary">
@@ -303,7 +331,20 @@ export function DovrutApprovalsPage() {
             placeholder="סיבת דחייה (חובה בדחייה)"
             className="mt-2 min-h-16 w-full rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
           />
+          <p className="mt-3 text-xs font-bold text-text-secondary">
+            {selected.approval_dispatch_sent_at
+              ? `נשלח לאישור · ממתין לתשובה`
+              : "סטטוס שליחה: טרם נשלח"}
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy || !selected.approval_status || selected.approval_status === "approved"}
+              onClick={() => void sendForApproval(selected.id)}
+              className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+            >
+              שלח לאישור ב‑WhatsApp
+            </button>
             <button
               type="button"
               disabled={busy || !selected.approval_status || selected.approval_status === "approved"}

@@ -9,6 +9,7 @@ import type {
   DovrutInquirySubject,
   DovrutWorkStatus,
 } from "@/modules/dovrut/types";
+import { AudienceChipPicker } from "@/modules/dovrut/components/audience-chip-picker";
 import { DovrutCheckboxGroup } from "@/modules/dovrut/components/checkbox-group";
 import { BriefingPrintSheet } from "@/modules/dovrut/components/briefing-print-sheet";
 import { IntervieweePicker } from "@/modules/dovrut/components/interviewee-picker";
@@ -18,18 +19,18 @@ import {
 } from "@/modules/dovrut/components/work-status-timeline";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import {
-  APPROVAL_STATUS_LABELS,
   DOMAIN_LABELS,
   WORK_STATUS_LABELS,
+  WORK_STATUS_ORDER,
 } from "@/modules/dovrut/lib/approval-flows";
 import { buildInquiryParagraph } from "@/modules/dovrut/lib/inquiry-subjects";
 import {
-  APPROVAL_TRAFFIC_STEPS,
+  APPROVAL_ROLE_SHORT_LABELS,
   getApprovalTrafficLights,
+  getRequiredApprovalSteps,
   trafficLightColorClass,
   trafficLightLabel,
 } from "@/modules/dovrut/lib/approval-traffic-light";
-import { DOVRUT_AUDIENCES } from "@/modules/dovrut/lib/audiences";
 
 function formatWhen(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -83,6 +84,8 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
   const [message, setMessage] = useState("");
   const [openedBy, setOpenedBy] = useState("");
   const [showActivity, setShowActivity] = useState(false);
+  const [showBriefing, setShowBriefing] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     void fetch("/api/auth/session")
@@ -246,11 +249,22 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
     }
   };
 
-  const copyApprovalCode = async () => {
-    if (!concept?.approval_status || concept.approval_status === "approved") return;
-    const code = `${concept.id}:${concept.approval_status}`;
-    await navigator.clipboard.writeText(code);
-    setMessage("קוד אישור הועתק");
+  const advanceWorkStatus = async () => {
+    if (!concept) return;
+    const current = resolveConceptWorkStatus(concept);
+    const index = WORK_STATUS_ORDER.indexOf(current);
+    const next = WORK_STATUS_ORDER[index + 1];
+    if (!next) return;
+    await setWorkStatus(next);
+    setMessage(
+      next === "waiting_approvals"
+        ? "עבר לשלב אישורים"
+        : next === "production"
+          ? "עבר לביצוע"
+          : next === "approved"
+            ? "עבר לפרסום"
+            : "הסטטוס עודכן",
+    );
   };
 
   const markBriefingDone = async () => {
@@ -305,6 +319,36 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
     setMessage("הועתק לפורמט וואטסאפ");
   };
 
+  const sendDucInquiry = async () => {
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/dovrut/concepts/${conceptId}/duc-inquiry`, {
+        method: "POST",
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setMessage(data.error || "שליחה לדוצ נכשלה");
+        return;
+      }
+      if (data.waMeUrl) {
+        window.open(data.waMeUrl as string, "_blank", "noopener,noreferrer");
+        setMessage("נפתח WhatsApp לדוצ עם התחקורים");
+        return;
+      }
+      if (typeof data.text === "string" && data.text.trim()) {
+        await navigator.clipboard.writeText(data.text);
+        setMessage("אין מספר דוצ/דוצה בהגדרות — הטקסט הועתק");
+        return;
+      }
+      setMessage("אין מספר דוצ/דוצה בהגדרות העבודה");
+    } catch {
+      setMessage("שליחה לדוצ נכשלה");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const openApprovalWhatsApp = async () => {
     setSaving(true);
     setMessage("");
@@ -317,12 +361,13 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         setMessage(data.error || "יצירת קישור נכשלה");
         return;
       }
+      if (data.concept) setConcept(data.concept as DovrutConcept);
       if (data.waMeUrl) {
         window.open(data.waMeUrl as string, "_blank", "noopener,noreferrer");
-        setMessage("נפתח wa.me לשליחה");
+        setMessage("סומן כנשלח · נפתח wa.me");
       } else {
         await navigator.clipboard.writeText(String(data.url ?? ""));
-        setMessage("אין טלפון לשלב — הקישור הועתק");
+        setMessage("סומן כנשלח · אין טלפון — הקישור הועתק");
       }
     } catch {
       setMessage("יצירת קישור נכשלה");
@@ -357,6 +402,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
 
   const currentWork = resolveConceptWorkStatus(concept);
   const isArticle = concept.type === "article_interview";
+  const requiredSteps = isArticle ? getRequiredApprovalSteps(concept) : [];
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
@@ -377,20 +423,21 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             מחק לסל מחזור
           </button>
         </div>
-        <h1 className="mt-2 break-words text-xl font-bold text-text-primary">{concept.name}</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          {concept.project_name}
-          {(concept.domains ?? []).length
-            ? ` · ${(concept.domains ?? []).map((value) => DOMAIN_LABELS[value] ?? value).join(", ")}`
-            : concept.domain
-              ? ` · ${DOMAIN_LABELS[concept.domain]}`
-              : ""}
-          {(concept.target_audiences ?? []).length
-            ? ` · קהל: ${(concept.target_audiences ?? []).join(", ")}`
-            : concept.target_audience
-              ? ` · קהל: ${concept.target_audience}`
-              : ""}
-        </p>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-xl font-bold text-text-primary">{concept.name}</h1>
+            <p className="mt-1 text-sm text-text-muted">
+              {concept.project_name || "ללא פרויקט"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditing((value) => !value)}
+            className="shrink-0 rounded-xl bg-surface-2 px-3 py-1.5 text-xs font-bold"
+          >
+            {editing ? "סיום עריכה" : "עריכה"}
+          </button>
+        </div>
         <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold text-text-muted">
           {concept.briefing_done_at ? (
             <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-emerald-800 dark:text-emerald-200">
@@ -400,6 +447,11 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           {concept.archived_at ? (
             <span className="rounded-full bg-slate-500/15 px-2.5 py-1">
               בארכיון: {formatWhen(concept.archived_at)}
+            </span>
+          ) : null}
+          {concept.approval_dispatch_sent_at ? (
+            <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-sky-800 dark:text-sky-200">
+              נשלח לאישור: {formatWhen(concept.approval_dispatch_sent_at)}
             </span>
           ) : null}
         </div>
@@ -412,53 +464,155 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             {WORK_STATUS_LABELS[currentWork]}
           </span>
         </div>
-        <p className="mb-2 text-xs text-text-muted">לחצו על שלב בציר כדי לעדכן את הסטטוס</p>
         <WorkStatusTimeline
           currentStatus={currentWork}
           disabled={saving}
           onStatusChange={(status) => void setWorkStatus(status)}
         />
+        {WORK_STATUS_ORDER.indexOf(currentWork) < WORK_STATUS_ORDER.length - 1 ? (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void advanceWorkStatus()}
+            className="mt-3 rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+          >
+            {currentWork === "planning"
+              ? "סיים תכנון → אישורים"
+              : currentWork === "waiting_approvals"
+                ? "סיים אישורים → ביצוע"
+                : "סיים ביצוע → פרסום"}
+          </button>
+        ) : null}
       </section>
 
       {isArticle ? (
         <section className="dashboard-glass rounded-3xl p-4 print:hidden">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold">ציר אישורים</h2>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void copyApprovalCode()}
-                className="rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-bold"
-              >
-                העתק קוד אישור
-              </button>
-              <button
-                type="button"
-                disabled={saving || !concept.approval_status || concept.approval_status === "approved"}
-                onClick={() => void openApprovalWhatsApp()}
-                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-40"
-              >
-                שלח קישור ב‑WhatsApp
-              </button>
+            <div>
+              <h2 className="text-sm font-extrabold">ציר אישורים · רבנות</h2>
+              <p className="mt-0.5 text-[11px] text-text-muted">
+                מוצגים רק מאשרים שנדרשים לאייטם
+              </p>
             </div>
+            <button
+              type="button"
+              disabled={saving || !concept.approval_status || concept.approval_status === "approved"}
+              onClick={() => void openApprovalWhatsApp()}
+              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-40"
+            >
+              שלח לאישור ב‑WhatsApp
+            </button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {APPROVAL_TRAFFIC_STEPS.map((step) => {
-              const status = traffic?.[step] ?? "skipped";
-              return (
-                <div
-                  key={step}
-                  className={`rounded-xl border px-3 py-2 text-xs font-bold ${trafficLightColorClass(status)}`}
-                  title={trafficLightLabel(status)}
-                >
-                  <p>{APPROVAL_STATUS_LABELS[step]}</p>
-                  <p className="mt-0.5 text-[10px] font-semibold opacity-90">
-                    {trafficLightLabel(status)}
-                  </p>
-                </div>
-              );
-            })}
+            {requiredSteps.length === 0 ? (
+              <p className="text-xs text-text-muted">לא נדרשים אישורי רבנות לאייטם זה</p>
+            ) : (
+              requiredSteps.map((step) => {
+                const status = traffic?.[step] ?? "pending";
+                return (
+                  <div
+                    key={step}
+                    className={`min-w-[6.5rem] rounded-2xl border px-3 py-2.5 text-xs font-bold ${trafficLightColorClass(status)}`}
+                    title={trafficLightLabel(status)}
+                  >
+                    <p className="text-sm">{APPROVAL_ROLE_SHORT_LABELS[step]}</p>
+                    <p className="mt-1 text-[11px] font-semibold opacity-95">
+                      {trafficLightLabel(status)}
+                    </p>
+                  </div>
+                );
+              })
+            )}
           </div>
+          {concept.last_approval_note ? (
+            <p className="mt-3 rounded-xl bg-surface-2/70 px-3 py-2 text-xs text-text-secondary">
+              הערת מאשר אחרונה: {concept.last_approval_note}
+            </p>
+          ) : null}
+          {concept.rejection_reason ? (
+            <p className="mt-2 rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-200">
+              דחייה: {concept.rejection_reason}
+            </p>
+          ) : null}
+          <div className="mt-4 border-t border-border-weak/60 pt-3">
+            <h3 className="text-xs font-extrabold text-text-secondary">ציר דוצ</h3>
+            <p className="mt-1 text-[11px] text-text-muted">
+              שליחת תחקורים לדוצ/דוצה בוואטסאפ (לא PDF)
+            </p>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void sendDucInquiry()}
+              className="mt-2 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-40"
+            >
+              שלח תחקורים לדוצ
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {!editing ? (
+        <section className="dashboard-glass rounded-3xl p-4 print:hidden">
+          <h2 className="mb-3 text-sm font-extrabold">מידע על האייטם</h2>
+          <div className="flex flex-wrap gap-2">
+            {(concept.target_audiences?.length
+              ? concept.target_audiences
+              : concept.target_audience
+                ? [concept.target_audience]
+                : []
+            ).map((audience) => (
+              <span
+                key={audience}
+                className="rounded-full bg-violet-500/12 px-2.5 py-1 text-[11px] font-bold text-violet-800 dark:text-violet-200"
+              >
+                {audience}
+              </span>
+            ))}
+            {(concept.domains?.length
+              ? concept.domains
+              : concept.domain
+                ? [concept.domain]
+                : []
+            ).map((domain) => (
+              <span
+                key={domain}
+                className="rounded-full bg-amber-500/12 px-2.5 py-1 text-[11px] font-bold text-amber-900 dark:text-amber-100"
+              >
+                {DOMAIN_LABELS[domain] ?? domain}
+              </span>
+            ))}
+            {concept.media_outlet ? (
+              <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-bold">
+                מערכת: {concept.media_outlet}
+              </span>
+            ) : null}
+            {concept.interviewer ? (
+              <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-bold">
+                מראיין: {concept.interviewer}
+              </span>
+            ) : null}
+          </div>
+          {interviewees.length > 0 ? (
+            <div className="mt-3">
+              <p className="text-[11px] font-bold text-text-secondary">מרואיינים</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {interviewees.map((name) => (
+                  <span
+                    key={name}
+                    className="rounded-full bg-emerald-500/12 px-2.5 py-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-200"
+                  >
+                    {name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {concept.details ? (
+            <p className="mt-3 whitespace-pre-wrap text-sm text-text-secondary">{concept.details}</p>
+          ) : null}
+          {notes ? (
+            <p className="mt-2 whitespace-pre-wrap text-xs text-text-muted">הערות: {notes}</p>
+          ) : null}
         </section>
       ) : null}
 
@@ -478,10 +632,17 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             ) : null}
             <button
               type="button"
+              onClick={() => setShowBriefing(true)}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white"
+            >
+              הצג דף תדרוך
+            </button>
+            <button
+              type="button"
               onClick={() => window.print()}
               className="rounded-xl bg-surface-2 px-4 py-2 text-sm font-bold"
             >
-              הדפס דף תדרוך
+              הדפס / PDF תדרוך
             </button>
             <button
               type="button"
@@ -495,11 +656,11 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           {audienceMessages.length > 0 ? (
             <div className="mt-4 space-y-2">
               <p className="text-xs font-bold text-text-secondary">מסרים לקהל יעד</p>
-              <ul className="space-y-2">
+              <ul className="flex flex-wrap gap-2">
                 {audienceMessages.map((row) => (
                   <li
                     key={row.id}
-                    className="rounded-xl bg-surface-2/60 px-3 py-2 text-sm"
+                    className="min-w-[10rem] max-w-full flex-1 rounded-2xl bg-surface-2/60 px-3 py-2 text-sm shadow-[var(--shadow-soft)]"
                   >
                     <p className="font-bold">{row.title}</p>
                     <p className="text-[11px] text-text-muted">
@@ -507,7 +668,9 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                       {row.domain ? ` · ${DOMAIN_LABELS[row.domain] ?? row.domain}` : ""}
                     </p>
                     {row.body ? (
-                      <p className="mt-1 whitespace-pre-wrap text-text-secondary">{row.body}</p>
+                      <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-text-secondary">
+                        {row.body}
+                      </p>
                     ) : null}
                   </li>
                 ))}
@@ -519,14 +682,11 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         </section>
       ) : null}
 
+      {editing ? (
       <section className="dashboard-glass rounded-3xl p-4 print:hidden">
+        <h2 className="mb-3 text-sm font-extrabold">עריכת אייטם</h2>
         <div className="grid gap-2">
-          <DovrutCheckboxGroup
-            label="קהלי יעד"
-            options={DOVRUT_AUDIENCES.map((value) => ({ value, label: value }))}
-            values={audiences}
-            onChange={setAudiences}
-          />
+          <AudienceChipPicker values={audiences} onChange={setAudiences} />
           <DovrutCheckboxGroup
             label="תחומים"
             options={Object.entries(DOMAIN_LABELS).map(([value, label]) => ({ value, label }))}
@@ -620,13 +780,14 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           <button
             type="button"
             disabled={saving}
-            onClick={() => void saveFields()}
+            onClick={() => void saveFields().then(() => setEditing(false))}
             className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
           >
             שמור
           </button>
         </div>
       </section>
+      ) : null}
 
       {isArticle ? (
         <section className="dashboard-glass rounded-3xl p-4 print:hidden">
@@ -713,6 +874,48 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         interviewees={briefingInterviewees}
         messages={audienceMessages}
       />
+
+      {showBriefing ? (
+        <div className="fixed inset-0 z-50 print:hidden">
+          <button
+            type="button"
+            aria-label="סגור תדרוך"
+            className="absolute inset-0 bg-black/45"
+            onClick={() => setShowBriefing(false)}
+          />
+          <div className="absolute inset-x-3 top-[6%] bottom-[6%] mx-auto flex max-w-3xl flex-col overflow-hidden rounded-3xl bg-surface-1 shadow-2xl sm:inset-x-6">
+            <div className="flex items-center justify-between gap-2 border-b border-surface-2 px-4 py-3">
+              <h2 className="text-sm font-extrabold">דף תדרוך</h2>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-bold"
+                >
+                  הדפס / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBriefing(false)}
+                  className="rounded-lg bg-accent-primary px-2.5 py-1 text-[11px] font-bold text-white"
+                >
+                  סגור
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+              <BriefingPrintSheet
+                concept={concept}
+                notes={notes}
+                openedBy={openedBy}
+                interviewees={briefingInterviewees}
+                messages={audienceMessages}
+                variant="screen"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {message ? (
         <p className="text-xs font-semibold text-accent-primary print:hidden">{message}</p>

@@ -35,6 +35,27 @@ export function DovrutCampaignsPage() {
   }, [load]);
   useDovrutMutatedReload(load);
 
+  const closeCampaign = async (campaign: DovrutCampaign) => {
+    if (campaign.status === "completed") return;
+    if (!window.confirm(`לסגור את הקמפיין "${campaign.name}" ולהעביר לארכיון (לא פעיל)?`)) {
+      return;
+    }
+    setBusyId(campaign.id);
+    setError("");
+    try {
+      await dovrutFetch(`/api/dovrut/campaigns/${campaign.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status: "completed" }),
+      });
+      emitDovrutMutated();
+      await load();
+    } catch {
+      setError("סגירת קמפיין נכשלה");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const softDelete = async (campaign: DovrutCampaign) => {
     if (
       !window.confirm(
@@ -89,7 +110,17 @@ export function DovrutCampaignsPage() {
                   לפרויקטים של הקמפיין →
                 </Link>
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {campaign.status === "active" ? (
+                  <button
+                    type="button"
+                    disabled={busyId === campaign.id}
+                    onClick={() => void closeCampaign(campaign)}
+                    className="rounded-lg bg-slate-800/90 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40 dark:bg-slate-200 dark:text-slate-900"
+                  >
+                    סגור קמפיין
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   disabled={busyId === campaign.id}

@@ -46,7 +46,7 @@ export class DovrutConceptService extends BaseService {
     return db<DovrutConcept[]>`
       select c.*, p.name as project_name
       from dovrut_concepts c
-      join dovrut_projects p on p.id = c.project_id
+      left join dovrut_projects p on p.id = c.project_id
       where (${projectId}::uuid is null or c.project_id = ${projectId})
         and (${type}::text is null or c.type = ${type})
         and (${approvalStatus}::text is null or c.approval_status = ${approvalStatus})
@@ -72,7 +72,7 @@ export class DovrutConceptService extends BaseService {
     const rows = await db<DovrutConcept[]>`
       select c.*, p.name as project_name
       from dovrut_concepts c
-      join dovrut_projects p on p.id = c.project_id
+      left join dovrut_projects p on p.id = c.project_id
       where c.id = ${id}
       limit 1
     `;
@@ -82,7 +82,7 @@ export class DovrutConceptService extends BaseService {
   public async create(
     input: {
       name: string;
-      project_id: string;
+      project_id: string | null;
       type: DovrutConceptType;
       domain?: DovrutDomain | null;
       interviewees?: string[];
@@ -177,8 +177,21 @@ export class DovrutConceptService extends BaseService {
       user_name: actorName,
       user_email: actorEmail ?? null,
     });
-    await new DovrutProjectService().touchUpdated(created.project_id);
+    if (created.project_id) {
+      await new DovrutProjectService().touchUpdated(created.project_id);
+    }
     return (await this.getById(created.id))!;
+  }
+
+  public async markApprovalDispatched(id: string): Promise<DovrutConcept | null> {
+    const db = this.getDb();
+    await db`
+      update dovrut_concepts
+      set approval_dispatch_sent_at = coalesce(approval_dispatch_sent_at, now()),
+          updated_at = now()
+      where id = ${id} and deleted_at is null
+    `;
+    return this.getById(id);
   }
 
   public async update(

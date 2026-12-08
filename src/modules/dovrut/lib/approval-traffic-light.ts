@@ -22,6 +22,25 @@ export const APPROVAL_TRAFFIC_STEPS: ApprovalTrafficStep[] = [
   "waiting_chief_rabbi",
 ];
 
+export const APPROVAL_ROLE_SHORT_LABELS: Record<ApprovalTrafficStep, string> = {
+  waiting_branch_head: "רמ״ח",
+  waiting_deputy_commander: "רמ״ט",
+  waiting_chief_rabbi: "רבצ״ר",
+};
+
+/** Only steps required for this concept (hide "לא נדרש"). */
+export function getRequiredApprovalSteps(
+  concept: Pick<
+    DovrutConcept,
+    "requires_branch_head" | "requires_deputy_commander" | "requires_chief_rabbi"
+  >,
+): ApprovalTrafficStep[] {
+  const flags = flagsFromConcept(concept);
+  return buildApprovalFlow(flags).filter(
+    (step): step is ApprovalTrafficStep => step !== "approved",
+  );
+}
+
 function flagsFromConcept(concept: Pick<
   DovrutConcept,
   "requires_branch_head" | "requires_deputy_commander" | "requires_chief_rabbi"

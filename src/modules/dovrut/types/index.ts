@@ -71,7 +71,7 @@ export interface DovrutProject {
 export interface DovrutConcept {
   id: string;
   name: string;
-  project_id: string;
+  project_id: string | null;
   type: DovrutConceptType;
   domain: DovrutDomain | null;
   domains: DovrutDomain[];
@@ -99,6 +99,7 @@ export interface DovrutConcept {
   rejected_at_step: string | null;
   last_rejection_date: string | null;
   last_approval_note?: string | null;
+  approval_dispatch_sent_at?: string | null;
   briefing_done_at?: string | null;
   archived_at?: string | null;
   linked_task_id: string | null;

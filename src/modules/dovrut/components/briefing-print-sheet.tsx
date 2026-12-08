@@ -15,12 +15,15 @@ export function BriefingPrintSheet({
   openedBy,
   interviewees,
   messages,
+  variant = "print",
 }: {
   concept: DovrutConcept;
   notes: string;
   openedBy: string;
   interviewees: BriefingIntervieweeRow[];
   messages: DovrutAudienceMessage[];
+  /** print = hidden until window.print; screen = visible preview in modal */
+  variant?: "print" | "screen";
 }) {
   const printedAt = new Date().toLocaleString("he-IL", {
     dateStyle: "medium",
@@ -39,7 +42,10 @@ export function BriefingPrintSheet({
       : [];
 
   return (
-    <section className="briefing-print" dir="rtl">
+    <section
+      className={variant === "screen" ? "briefing-print briefing-print--screen" : "briefing-print"}
+      dir="rtl"
+    >
       <header className="briefing-print__brand">
         <div className="briefing-print__brand-text">
           <p className="briefing-print__brand-kicker">מסמך רשמי ממערכת</p>

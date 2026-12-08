@@ -21,7 +21,7 @@ const domainEnum = z.enum([
 
 const createSchema = z.object({
   name: z.string().min(1),
-  project_id: z.string().uuid(),
+  project_id: z.string().uuid().nullable().optional(),
   type: z.enum(["article_interview", "social_media"]),
   domain: domainEnum.nullable().optional(),
   interviewees: z.array(z.string()).optional(),
@@ -80,7 +80,11 @@ export async function POST(request: Request) {
     data.link = null;
   }
   const concept = await new DovrutConceptService().create(
-    { ...data, created_by: access.profile.id },
+    {
+      ...data,
+      project_id: data.project_id ?? null,
+      created_by: access.profile.id,
+    },
     access.profile.name,
     access.profile.email,
   );

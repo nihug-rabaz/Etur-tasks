@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AudienceChipPicker } from "@/modules/dovrut/components/audience-chip-picker";
 import { DovrutCheckboxGroup } from "@/modules/dovrut/components/checkbox-group";
 import { IntervieweePicker } from "@/modules/dovrut/components/interviewee-picker";
 import {
@@ -9,7 +10,6 @@ import {
   getInitialApprovalStatus,
 } from "@/modules/dovrut/lib/approval-flows";
 import { emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
-import { DOVRUT_AUDIENCES } from "@/modules/dovrut/lib/audiences";
 import type {
   DovrutConceptType,
   DovrutInquirySubject,
@@ -67,7 +67,7 @@ export function ItemCreateForm({
   }, [defaultProjectId]);
 
   const submit = async () => {
-    if (!name.trim() || !projectId) return;
+    if (!name.trim()) return;
     setSaving(true);
     setError("");
     try {
@@ -75,7 +75,7 @@ export function ItemCreateForm({
         type === "article_interview"
           ? {
               name: name.trim(),
-              project_id: projectId,
+              project_id: projectId || null,
               type,
               domains,
               domain: domains[0] ?? null,
@@ -92,7 +92,7 @@ export function ItemCreateForm({
             }
           : {
               name: name.trim(),
-              project_id: projectId,
+              project_id: projectId || null,
               type,
               content_type: "text",
               target_audiences: audiences,
@@ -150,7 +150,7 @@ export function ItemCreateForm({
  layout === "grid" ? "sm:col-span-2" : ""
  }`}
         >
-          <option value="">בחרו פרויקט</option>
+          <option value="">ללא פרויקט (אייטם עצמאי)</option>
           {projects.map((project) => (
             <option key={project.id} value={project.id}>
               {project.name}
@@ -166,12 +166,7 @@ export function ItemCreateForm({
         <option value="article_interview">כתבה / ראיון</option>
         <option value="social_media">רשתות חברתיות</option>
       </select>
-      <DovrutCheckboxGroup
-        label="קהלי יעד"
-        options={DOVRUT_AUDIENCES.map((value) => ({ value, label: value }))}
-        values={audiences}
-        onChange={setAudiences}
-      />
+      <AudienceChipPicker values={audiences} onChange={setAudiences} />
       <DovrutCheckboxGroup
         label="תחומים"
         options={Object.entries(DOMAIN_LABELS).map(([value, label]) => ({ value, label }))}
@@ -243,7 +238,7 @@ export function ItemCreateForm({
       </label>
       <button
         type="button"
-        disabled={saving || !name.trim() || !projectId}
+        disabled={saving || !name.trim()}
         onClick={() => void submit()}
         className={`rounded-xl bg-accent-primary px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-40 ${
  layout === "grid" ? "sm:col-span-2 w-fit" : ""

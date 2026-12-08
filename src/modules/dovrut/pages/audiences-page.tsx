@@ -7,8 +7,9 @@ import { DOVRUT_AUDIENCES, type DovrutAudience } from "@/modules/dovrut/lib/audi
 
 export function DovrutAudiencesPage() {
   const [messages, setMessages] = useState<DovrutAudienceMessage[]>([]);
+  const [expanded, setExpanded] = useState<DovrutAudience | null>(null);
+  const [adding, setAdding] = useState(false);
   const [audience, setAudience] = useState<DovrutAudience | "">(DOVRUT_AUDIENCES[0]);
-  const [filter, setFilter] = useState<DovrutAudience | "all">("all");
   const [domain, setDomain] = useState<DovrutDomain | "">("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -16,11 +17,10 @@ export function DovrutAudiencesPage() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    const query = filter === "all" ? "" : `?audience=${encodeURIComponent(filter)}`;
-    const response = await fetch(`/api/dovrut/audiences${query}`);
+    const response = await fetch("/api/dovrut/audiences");
     const data = await response.json();
     setMessages(Array.isArray(data.messages) ? data.messages : []);
-  }, [filter]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -58,6 +58,8 @@ export function DovrutAudiencesPage() {
       }
       setTitle("");
       setBody("");
+      setAdding(false);
+      setExpanded(audience);
       await load();
     } finally {
       setSaving(false);
@@ -66,121 +68,136 @@ export function DovrutAudiencesPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-0 sm:py-0">
-      <div>
-        <h1 className="text-xl font-bold text-text-primary">מסרים</h1>
-        <p className="mt-1 text-sm text-text-muted">מסרים לפי קהל יעד ותחום</p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setFilter("all")}
-          className={`rounded-full px-3 py-1.5 text-xs font-bold ${
- filter === "all"
- ? "bg-accent-primary text-white"
- : "bg-surface-2 text-text-primary "
- }`}
-        >
-          הכל
-        </button>
-        {DOVRUT_AUDIENCES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setFilter(value)}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold ${
- filter === value
- ? "bg-accent-primary text-white"
- : "bg-surface-2 text-text-primary "
- }`}
-          >
-            {value}
-          </button>
-        ))}
-      </div>
-
-      <div className="dashboard-glass rounded-3xl p-4">
-        <h2 className="mb-3 text-sm font-extrabold">מסר חדש</h2>
-        <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              value={audience}
-              onChange={(e) => setAudience(e.target.value as DovrutAudience)}
-              className="w-full rounded-xl bg-surface-2 px-3 py-2 text-sm"
-            >
-              {DOVRUT_AUDIENCES.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-            <select
-              value={domain}
-              onChange={(e) => setDomain(e.target.value as DovrutDomain | "")}
-              className="w-full rounded-xl bg-surface-2 px-3 py-2 text-sm"
-            >
-              <option value="">ללא תחום</option>
-              {Object.entries(DOMAIN_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="כותרת מסר"
-            className="w-full rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
-          />
-          <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="גוף המסר"
-            className="min-h-24 w-full rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
-          />
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-text-primary">מסרים</h1>
+          <p className="mt-1 text-sm text-text-muted">
+            קהלי יעד ככרטיסים — לחצו לפתיחה, הוסיפו מסר עם +
+          </p>
         </div>
         <button
           type="button"
-          disabled={saving || !audience || !title.trim()}
-          onClick={() => void createMessage()}
-          className="mt-3 rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+          aria-label="מסר חדש"
+          aria-expanded={adding}
+          onClick={() => setAdding((open) => !open)}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent-primary text-lg font-bold text-white shadow-[var(--shadow-soft)]"
         >
-          שמור מסר
+          {adding ? "−" : "+"}
         </button>
-        {error ? <p className="mt-2 text-xs font-semibold text-rose-600">{error}</p> : null}
       </div>
 
-      {(filter === "all" ? DOVRUT_AUDIENCES : [filter]).map((audienceName) => {
-        const list = grouped.get(audienceName) ?? [];
-        return (
-          <section key={audienceName} className="flex flex-col gap-2">
-            <h2 className="text-sm font-extrabold text-text-primary">{audienceName}</h2>
-            {list.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-black/10 px-4 py-6 text-center text-sm text-text-muted dark:border-white/15">
-                אין מסרים לקהל זה
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {list.map((message) => (
-                  <li
-                    key={message.id}
-                    className="min-w-0 overflow-hidden rounded-xl bg-surface-1 shadow-[var(--shadow-soft)] px-4 py-3"
-                  >
-                    <p className="break-words text-sm font-bold">{message.title}</p>
-                    <p className="text-[11px] text-text-muted">
-                      {message.domain ? `תחום: ${DOMAIN_LABELS[message.domain]}` : "ללא תחום"}
-                    </p>
-                    {message.body ? (
-                      <p className="mt-1 break-words text-sm text-text-secondary">{message.body}</p>
-                    ) : null}
-                  </li>
+      {adding ? (
+        <div className="dashboard-glass rounded-3xl p-4">
+          <h2 className="mb-3 text-sm font-extrabold">מסר חדש</h2>
+          <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={audience}
+                onChange={(e) => setAudience(e.target.value as DovrutAudience)}
+                className="w-full rounded-xl bg-surface-2 px-3 py-2 text-sm"
+              >
+                {DOVRUT_AUDIENCES.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
                 ))}
-              </ul>
-            )}
-          </section>
-        );
-      })}
+              </select>
+              <select
+                value={domain}
+                onChange={(e) => setDomain(e.target.value as DovrutDomain | "")}
+                className="w-full rounded-xl bg-surface-2 px-3 py-2 text-sm"
+              >
+                <option value="">ללא תחום</option>
+                {Object.entries(DOMAIN_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="כותרת מסר"
+              className="w-full rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
+            />
+            <textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="גוף המסר"
+              className="min-h-24 w-full rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={saving || !audience || !title.trim()}
+            onClick={() => void createMessage()}
+            className="mt-3 rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+          >
+            שמור מסר
+          </button>
+          {error ? <p className="mt-2 text-xs font-semibold text-rose-600">{error}</p> : null}
+        </div>
+      ) : null}
+
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {DOVRUT_AUDIENCES.map((audienceName) => {
+          const list = grouped.get(audienceName) ?? [];
+          const isOpen = expanded === audienceName;
+          return (
+            <li key={audienceName} className="min-w-0">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setExpanded(isOpen ? null : audienceName)}
+                className={`block w-full min-w-0 overflow-hidden rounded-2xl bg-surface-1 px-4 py-3 text-start shadow-[var(--shadow-soft)] transition hover:ring-2 hover:ring-accent-primary/25 ${
+                  isOpen ? "ring-2 ring-accent-primary/30" : ""
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="break-words text-sm font-extrabold text-text-primary">
+                    {audienceName}
+                  </p>
+                  <span className="shrink-0 rounded-full bg-violet-500/12 px-2 py-0.5 text-[11px] font-bold text-violet-800 dark:text-violet-200">
+                    {list.length} מסרים
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-text-muted">
+                  {isOpen ? "לחצו לסגירה" : "לחצו לפתיחת המסרים"}
+                </p>
+              </button>
+              {isOpen ? (
+                <div className="mt-2 space-y-2 rounded-2xl bg-surface-2/40 p-2">
+                  {list.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-black/10 px-4 py-5 text-center text-sm text-text-muted dark:border-white/15">
+                      אין מסרים לקהל זה
+                    </p>
+                  ) : (
+                    list.map((message) => (
+                      <article
+                        key={message.id}
+                        className="min-w-0 overflow-hidden rounded-xl bg-surface-1 px-4 py-3 shadow-[var(--shadow-soft)]"
+                      >
+                        <p className="break-words text-sm font-bold">{message.title}</p>
+                        <p className="text-[11px] text-text-muted">
+                          {message.domain
+                            ? `תחום: ${DOMAIN_LABELS[message.domain]}`
+                            : "ללא תחום"}
+                        </p>
+                        {message.body ? (
+                          <p className="mt-1 break-words text-sm text-text-secondary">
+                            {message.body}
+                          </p>
+                        ) : null}
+                      </article>
+                    ))
+                  )}
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

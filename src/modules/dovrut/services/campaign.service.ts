@@ -12,7 +12,9 @@ export class DovrutCampaignService extends BaseService {
       where
         ${scope} = 'deleted' and deleted_at is not null
           and deleted_at > now() - (${RESTORE_WINDOW_DAYS}::int * interval '1 day')
-        or ${scope} <> 'deleted' and deleted_at is null
+        or ${scope} = 'archived' and deleted_at is null and status = 'completed'
+        or ${scope} = 'working' and deleted_at is null and status in ('active', 'on_hold', 'draft')
+        or ${scope} = 'drafts' and deleted_at is null and status = 'draft'
       order by updated_at desc
     `;
   }
