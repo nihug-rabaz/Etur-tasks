@@ -7,6 +7,7 @@ const scheduleDate = z
   .optional();
 
 export const scheduleSchema = z.object({
+  hasbara: scheduleDate,
   selection_day: scheduleDate,
   fitness_test: scheduleDate,
   prep_day: scheduleDate,

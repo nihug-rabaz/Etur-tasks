@@ -133,7 +133,12 @@ export async function DELETE(request: Request) {
     return rejectAuth(authorized as { error: { error: string; status: number } });
   }
   if (authorized.schedule) {
-    await new AgamCycleService().setScheduleDate(authorized.schedule.cycleId, authorized.schedule.key, null);
+    await new AgamCycleService().setScheduleDate(
+      authorized.schedule.cycleId,
+      authorized.schedule.key,
+      null,
+      authorized.access?.profile.id,
+    );
     return NextResponse.json({ ok: true });
   }
   if (authorized.template) {
@@ -157,7 +162,12 @@ export async function PATCH(request: Request) {
   if (authorized.schedule) {
     const { cycleId, key } = authorized.schedule;
     const nextDate = parsed.data.eventDate ? timelineEventDayKey(parsed.data.eventDate) : null;
-    const cycle = await new AgamCycleService().setScheduleDate(cycleId, key, nextDate);
+    const cycle = await new AgamCycleService().setScheduleDate(
+      cycleId,
+      key,
+      nextDate,
+      authorized.access?.profile.id,
+    );
     if (!cycle) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const event = materializeScheduleEvents(cycle).find((item) => item.schedule_key === key);
     return NextResponse.json({ event });

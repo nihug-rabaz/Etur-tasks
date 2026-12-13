@@ -167,13 +167,31 @@ export class AgamCycleService extends BaseService {
     return created;
   }
 
-  public async setScheduleDate(id: string, key: AgamCycleScheduleKey, date: string | null): Promise<AgamCycle | null> {
+  public async setScheduleDate(
+    id: string,
+    key: AgamCycleScheduleKey,
+    date: string | null,
+    actorId?: string | null,
+  ): Promise<AgamCycle | null> {
     const existing = await this.getById(id);
     if (!existing) return null;
+    const previous = normalizeCycleSchedule(existing.schedule)[key] ?? null;
     const schedule = JSON.stringify(normalizeCycleSchedule({ ...normalizeCycleSchedule(existing.schedule), [key]: date }));
     const db = this.getDb();
     await db`update agam_cycles set schedule = ${schedule}::text::jsonb, updated_at = now() where id = ${id}`;
-    return this.getById(id);
+    const updated = await this.getById(id);
+    if (updated && date && date !== previous) {
+      const { AgamTaskLinkService } = await import("@/modules/agam/services/task-link.service");
+      await new AgamTaskLinkService()
+        .ensureForScheduleDate({
+          cycleId: id,
+          key,
+          date,
+          createdBy: actorId ?? existing.created_by_id ?? null,
+        })
+        .catch((error) => console.error("[agam] auto task for schedule failed:", key, error));
+    }
+    return updated;
   }
 
   /** Merge exam open-date overrides; a null value clears the override (back to the prep day). */
@@ -220,11 +238,14 @@ export class AgamCycleService extends BaseService {
       archived: boolean;
       schedule: AgamCycleSchedule;
     }>,
+    actorId?: string | null,
   ): Promise<AgamCycle | null> {
     const existing = await this.getById(id);
     if (!existing) return null;
     const db = this.getDb();
-    const schedule = JSON.stringify(normalizeCycleSchedule(input.schedule ?? existing.schedule));
+    const previousSchedule = normalizeCycleSchedule(existing.schedule);
+    const nextSchedule = normalizeCycleSchedule(input.schedule ?? existing.schedule);
+    const schedule = JSON.stringify(nextSchedule);
     const rows = await db<AgamCycle[]>`
       update agam_cycles set
         name = ${input.name ?? existing.name},
@@ -237,7 +258,22 @@ export class AgamCycleService extends BaseService {
       where id = ${id}
       returning *
     `;
-    return rows[0] ? await this.getById(id) : null;
+    const updated = rows[0] ? await this.getById(id) : null;
+    if (updated && input.schedule) {
+      const { AgamTaskLinkService } = await import("@/modules/agam/services/task-link.service");
+      const tasks = new AgamTaskLinkService();
+      const actor = actorId ?? existing.created_by_id ?? null;
+      for (const key of ["hasbara", "bahad1_intake"] as const) {
+        const next = nextSchedule[key] ?? null;
+        const prev = previousSchedule[key] ?? null;
+        if (next && next !== prev) {
+          await tasks
+            .ensureForScheduleDate({ cycleId: id, key, date: next, createdBy: actor })
+            .catch((error) => console.error("[agam] auto task for schedule failed:", key, error));
+        }
+      }
+    }
+    return updated;
   }
 
   public async setArchived(id: string, archived: boolean): Promise<boolean> {

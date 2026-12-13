@@ -101,13 +101,17 @@ export async function PUT(
     await service.rotateInviteSlug(id);
   }
 
-  const cycle = await service.update(id, {
-    name: parsed.data.name,
-    cycle_date: parsed.data.cycleDate,
-    cohort_year: parsed.data.cohortYear,
-    notes: parsed.data.notes,
-    schedule: parsed.data.schedule ?? undefined,
-  });
+  const cycle = await service.update(
+    id,
+    {
+      name: parsed.data.name,
+      cycle_date: parsed.data.cycleDate,
+      cohort_year: parsed.data.cohortYear,
+      notes: parsed.data.notes,
+      schedule: parsed.data.schedule ?? undefined,
+    },
+    access.profile.id,
+  );
   const candidates = await service.listCandidates(id);
   return NextResponse.json({ cycle, candidates });
 }

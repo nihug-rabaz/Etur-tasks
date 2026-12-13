@@ -13,6 +13,7 @@ export const CYCLE_SCHEDULE_FIELDS: Array<{
   label: string;
   eventType: AgamDashboardEventType;
 }> = [
+  { key: "hasbara", label: "כנס הסברה", eventType: "hasbara" },
   { key: "selection_day", label: "יום מיונים", eventType: "selection_day" },
   { key: "fitness_test", label: "מבחן כושר", eventType: "fitness_test" },
   { key: "prep_day", label: "יום מכין", eventType: "prep_day" },

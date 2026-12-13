@@ -117,6 +117,7 @@ export interface AgamTrashedYear {
 }
 
 export type AgamCycleScheduleKey =
+  | "hasbara"
   | "selection_day"
   | "fitness_test"
   | "prep_day"

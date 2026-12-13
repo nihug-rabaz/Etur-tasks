@@ -1,7 +1,24 @@
 import { BaseService } from "@/services/base.service";
-import type { AgamLinkedTask } from "@/modules/agam/types";
+import { addDaysToDateKey } from "@/modules/agam/lib/notification-rules";
+import type { AgamCycleScheduleKey, AgamLinkedTask } from "@/modules/agam/types";
 
 const AGAM_PROJECT_NAME = "קצונה";
+
+/** One process task per milestone per cycle (matched by title). */
+const AUTO_TASKS: Partial<
+  Record<AgamCycleScheduleKey, { title: string; description: string; dueOffsetDays: number }>
+> = {
+  hasbara: {
+    title: "לבדוק מתכונת קורס קצינים ומגבלות שיבוץ",
+    description: "אחרי כנס ההסברה — לבדוק את מתכונת קורס הקצינים ואם יש מגבלות שיבוץ.",
+    dueOffsetDays: 1,
+  },
+  bahad1_intake: {
+    title: "לשבת עם אקווה על ההקצאות של המחזור",
+    description: "אחרי קליטה לבה״ד 1 — לשבת עם אקווה על ההקצאות של המחזור.",
+    dueOffsetDays: 1,
+  },
+};
 
 export class AgamTaskLinkService extends BaseService {
   private async getAgamSubtopicId(): Promise<string | null> {
@@ -183,5 +200,39 @@ export class AgamTaskLinkService extends BaseService {
   public async delete(id: string): Promise<void> {
     const db = this.getDb();
     await db`delete from tasks where id = ${id} and origin = 'agam'`;
+  }
+
+  /**
+   * When a cycle schedule milestone gets a date, create the matching process task once.
+   * Clearing the date does nothing — an existing task stays.
+   */
+  public async ensureForScheduleDate(input: {
+    cycleId: string;
+    key: AgamCycleScheduleKey;
+    date: string | null;
+    createdBy: string | null;
+  }): Promise<AgamLinkedTask | null> {
+    const def = AUTO_TASKS[input.key];
+    if (!def || !input.date || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return null;
+    if (!input.createdBy) return null;
+
+    const db = this.getDb();
+    const existing = await db<Array<{ id: string }>>`
+      select id from tasks
+      where origin = 'agam'
+        and agam_cycle_id = ${input.cycleId}
+        and title = ${def.title}
+      limit 1
+    `;
+    if (existing[0]) return this.getById(existing[0].id);
+
+    return this.create({
+      title: def.title,
+      description: def.description,
+      priority: "medium",
+      due_date: addDaysToDateKey(input.date, def.dueOffsetDays),
+      created_by: input.createdBy,
+      cycle_id: input.cycleId,
+    });
   }
 }
