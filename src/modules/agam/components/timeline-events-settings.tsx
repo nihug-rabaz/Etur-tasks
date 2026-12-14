@@ -99,7 +99,7 @@ function TemplateFormFields({
           }
         >
           {Object.entries(TIMELINE_EVENT_LABELS)
-            .filter(([key]) => key !== "smach_test")
+            .filter(([key]) => key !== "smach_test" && key !== "raan_interview")
             .map(([key, label]) => (
             <option key={key} value={key}>
               {label}
