@@ -1,24 +1,152 @@
 import { BaseService } from "@/services/base.service";
-import { addDaysToDateKey } from "@/modules/agam/lib/notification-rules";
+import { addDaysToDateKey, israelDateKey } from "@/modules/agam/lib/notification-rules";
+import { AgamOrgSettingsService } from "@/modules/agam/services/org-settings.service";
 import type { AgamCycleScheduleKey, AgamLinkedTask } from "@/modules/agam/types";
 
 const AGAM_PROJECT_NAME = "קצונה";
 
-/** One process task per milestone per cycle (matched by title). */
-const AUTO_TASKS: Partial<
-  Record<AgamCycleScheduleKey, { title: string; description: string; dueOffsetDays: number }>
-> = {
-  hasbara: {
-    title: "לבדוק מתכונת קורס קצינים ומגבלות שיבוץ",
-    description: "אחרי כנס ההסברה — לבדוק את מתכונת קורס הקצינים ואם יש מגבלות שיבוץ.",
-    dueOffsetDays: 1,
-  },
-  bahad1_intake: {
-    title: "לשבת עם אקווה על ההקצאות של המחזור",
-    description: "אחרי קליטה לבה״ד 1 — לשבת עם אקווה על ההקצאות של המחזור.",
-    dueOffsetDays: 1,
-  },
+type AutoTaskDef = { title: string; description: string; dueOffsetDays: number };
+
+/**
+ * Process tasks for the process managers, created once per cycle (matched by title) when a
+ * milestone gets a date. dueOffsetDays is relative to the milestone (negative = before).
+ */
+const AUTO_TASKS: Partial<Record<AgamCycleScheduleKey, AutoTaskDef[]>> = {
+  hasbara: [
+    {
+      title: "כנס הסברה — שריון אולם ודוברים",
+      description: "שבוע לפני הכנס — לשריין אולם רב-תכליתי ולשריין דוברים לכנס ההסברה.",
+      dueOffsetDays: -7,
+    },
+    {
+      title: "כנס הסברה — עדכון מפקדים ושלישות",
+      description:
+        "שבוע לפני הכנס — לשלוח מייל למפקדים ולשלישות עם תאריך הכנס ולעדכן בקבוצת הוואטסאפ של המפקדים. לשלוח בקבוצה את לוח הזמנים של הכנס (בקבצים האזרחיים).",
+      dueOffsetDays: -7,
+    },
+    {
+      title: "כנס הסברה — היערכות אחרונה",
+      description:
+        "יום לפני הכנס — לוודא שהכיבוד הוזמן; רולאפים, אל-בד ולוח זמנים מוכנים; המצגת מעודכנת ותקינה; קישור Google Forms למשוב מופיע במצגת ועובד; כל ההיערכות הלוגיסטית הושלמה.",
+      dueOffsetDays: -1,
+    },
+    {
+      title: "לבדוק מתכונת קורס קצינים ומגבלות שיבוץ",
+      description: "אחרי כנס ההסברה — לבדוק את מתכונת קורס הקצינים ואם יש מגבלות שיבוץ.",
+      dueOffsetDays: 1,
+    },
+    {
+      title: "כנס הסברה — טבלת נוכחות",
+      description: "יום אחרי הכנס — להכין טבלת נוכחות מסודרת של כל המשתתפים ולהזין אותם בטבלת המעקב המרכזית.",
+      dueOffsetDays: 1,
+    },
+    {
+      title: "כנס הסברה — המשך תהליך",
+      description:
+        "לעבור על המשובים ולהפיק רשימת חיילים שמעוניינים להמשיך, כולל המפקד הישיר וקצינת השלישות; לבקש מהפיקודים חוו״ד 870 וסכמ״ר סא״ל לנדרשים; לשלוח לחיילים את אוגדן ההכנה לקצונה.",
+      dueOffsetDays: 1,
+    },
+  ],
+  selection_day: [
+    {
+      title: "יום מיונים — שריונים וזימונים",
+      description:
+        "שבוע לפני — לשריין חדר הנצחה, דוברים ומעבירים; להוציא הוראת זימון למעבירים (אלעד ימ והרב עמר שלו) במערכת הזימונית.",
+      dueOffsetDays: -7,
+    },
+    {
+      title: "יום מיונים — עדכון מפקדים ומועמדים",
+      description:
+        "שבוע לפני — מייל למפקדים ולשלישות עם התאריך ועדכון בקבוצת המפקדים; לפתוח קבוצת וואטסאפ למועמדים ולשלוח בה את התאריך; לשלוח הנחיה לאיתור המתכונת הרפואית (תיק אישי במערכת אנשים ← ״מתכונת קק״צ״) והוראה לשליחת תוצאות בראור לפי המתכונת.",
+      dueOffsetDays: -7,
+    },
+    {
+      title: "יום מיונים — היערכות אחרונה",
+      description:
+        "יום לפני — כיבוד (קפה, עוגיות, מיץ, מים, חד״פ); מצגת מעודכנת למחזור; דינמיקות והדפסת חומרים (נאס״א, ציוד לגשר); תגי שם; לשלוח לחיילים את מקראות ישראל; לעדכן את שאלון הראיון האישי ולשלוח לגורמים; רולאפים וסידור החדר.",
+      dueOffsetDays: -1,
+    },
+    {
+      title: "יום מיונים — סיכום והמשך",
+      description:
+        "יום אחרי — לבקש מכל ממשיך את שמות קצינת השלישות, משקית השלישות והמפקד הישיר; לשלוח למפקדים ולקצינות השלישות סיכום של הממשיכים; למלא את פורמט הראיון; לעדכן את החיילים מי ממשיך (מומלץ בטלפון).",
+      dueOffsetDays: 1,
+    },
+    {
+      title: "יום מיונים — מבדקים וחוו״ד",
+      description:
+        "לקבל ממדור מבדק את תאריך המבדקים והקצאות המועמדים; לאסוף מהמפקדים את חוו״ד 870; למתכונת 1/2 עם דפ״ר מתחת ל-50 — לקבל אישור למבדק נעמ״בק.",
+      dueOffsetDays: 1,
+    },
+  ],
+  prep_day: [
+    {
+      title: "יום מכין — שריונים וזימונים",
+      description:
+        "שבוע לפני — לשריין חדר הנצחה, דוברים ומעבירים; להוציא הוראת זימון למעבירים (אלעד ימ ועמר שלו) במערכת הזימונית.",
+      dueOffsetDays: -7,
+    },
+    {
+      title: "יום מכין — עדכון מפקדים ומועמדים",
+      description:
+        "שבוע לפני — מייל למפקדים ולשלישות ועדכון בקבוצת המפקדים; לשלוח לחיילים את נושאי המצגות (5 דקות), את התאריך ולוח הזמנים, ואת המועדים לבראור נוסף.",
+      dueOffsetDays: -7,
+    },
+    {
+      title: "יום מכין — היערכות אחרונה",
+      description:
+        "יום לפני — מצגת מוכנה ומעודכנת; דינמיקות (נאס״א, עיגולים בדשא, מגבות, מספרים וציוד); מבחני מקראות ישראל ונשק להדפסה כולל תשובונים; תגי שם; כיבוד; רולאפים וסידור החדר.",
+      dueOffsetDays: -1,
+    },
+    {
+      title: "יום מכין — הכנה למבדקים",
+      description:
+        "להודיע בקבוצת החיילים על הנהלים ותאריך המבדקים; לאסוף מכל מועמד שם מלא, מ״א, ת״ז, מייל אזרחי וטלפון; לשלוח רשימת מועמדים למדור מבדק (מייל אזרחי) ולקצינה ולחיילת במדור (מייל צבאי) — עד יום רביעי שלפני המבדקים.",
+      dueOffsetDays: 1,
+    },
+  ],
+  smach_start: [
+    {
+      title: "לקבוע ראיונות עם רע״ן משא״ן",
+      description: "בזמן הסמ״ח — לקבוע למועמדים ראיונות עם רע״ן משא״ן ולעדכן את התאריך בציר הזמן של המחזור.",
+      dueOffsetDays: 0,
+    },
+  ],
+  raan_interviews: [
+    {
+      title: "להחתים על הארכת שירות",
+      description: "ביום הראיונות עם רע״ן משא״ן — להחתים את החיילים על הארכת שירות.",
+      dueOffsetDays: 0,
+    },
+  ],
+  bahad1_intake: [
+    {
+      title: "קליטה לבה״ד 1 — הנחיות הגעה",
+      description: "יום לפני — לוודא שכל החיילים יודעים לאן להגיע ולהעביר להם את כל הפרטים וההנחיות.",
+      dueOffsetDays: -1,
+    },
+    {
+      title: "קליטה לבה״ד 1 — ביום הקליטה",
+      description:
+        "להכין טפסי שאלון רפואי וחתימות; לוודא שהחיילים ממלאים את המסמכים לפני הקליטה; רישום המגיעים; ציוד א׳ וציוד נוסף; לקבל את השאלונים הרפואיים; הפעילות המתוכננת.",
+      dueOffsetDays: 0,
+    },
+    {
+      title: "לשבת עם אקווה על ההקצאות של המחזור",
+      description: "אחרי קליטה לבה״ד 1 — לשבת עם אקווה על ההקצאות של המחזור.",
+      dueOffsetDays: 1,
+    },
+    {
+      title: "קליטה לבה״ד 1 — אחרי הקליטה",
+      description:
+        "לוודא שהחיילים חתמו על הארכת שירות; להזין את תאריך השחרור המעודכן במערכות; להעביר את החיילים הרלוונטיים למדור בינוי.",
+      dueOffsetDays: 1,
+    },
+  ],
 };
+
+/** Schedule keys that create process tasks when they get a date. */
+export const AUTO_TASK_SCHEDULE_KEYS = Object.keys(AUTO_TASKS) as AgamCycleScheduleKey[];
 
 export class AgamTaskLinkService extends BaseService {
   private async getAgamSubtopicId(): Promise<string | null> {
@@ -101,6 +229,8 @@ export class AgamTaskLinkService extends BaseService {
     created_by: string;
     candidate_id?: string | null;
     cycle_id?: string | null;
+    /** Defaults to the creator. */
+    assignee_ids?: string[];
   }): Promise<AgamLinkedTask> {
     const subtopicId = await this.getAgamSubtopicId();
     if (!subtopicId) throw new Error("AGAM_SUBTOPIC_MISSING");
@@ -110,12 +240,15 @@ export class AgamTaskLinkService extends BaseService {
       cycle_id: input.cycle_id,
     });
 
+    const assignees = input.assignee_ids?.length ? [...new Set(input.assignee_ids)] : [input.created_by];
     const db = this.getDb();
-    await db`
-      insert into user_subtopic_permissions (user_id, subtopic_id)
-      values (${input.created_by}, ${subtopicId})
-      on conflict do nothing
-    `;
+    for (const userId of new Set([input.created_by, ...assignees])) {
+      await db`
+        insert into user_subtopic_permissions (user_id, subtopic_id)
+        values (${userId}, ${subtopicId})
+        on conflict do nothing
+      `;
+    }
     const rows = await db<AgamLinkedTask[]>`
       insert into tasks (
         title, description, subtopic_id, project_id, assigned_to, created_by, priority, status, due_date,
@@ -126,7 +259,7 @@ export class AgamTaskLinkService extends BaseService {
         ${input.description ?? null},
         ${subtopicId},
         ${projectId},
-        ${input.created_by},
+        ${assignees[0]},
         ${input.created_by},
         ${input.priority},
         'in_progress',
@@ -143,11 +276,13 @@ export class AgamTaskLinkService extends BaseService {
       values (${task.id}, ${subtopicId})
       on conflict do nothing
     `;
-    await db`
-      insert into task_assignees (task_id, user_id)
-      values (${task.id}, ${input.created_by})
-      on conflict do nothing
-    `;
+    for (const userId of assignees) {
+      await db`
+        insert into task_assignees (task_id, user_id)
+        values (${task.id}, ${userId})
+        on conflict do nothing
+      `;
+    }
     return task;
   }
 
@@ -203,36 +338,48 @@ export class AgamTaskLinkService extends BaseService {
   }
 
   /**
-   * When a cycle schedule milestone gets a date, create the matching process task once.
-   * Clearing the date does nothing — an existing task stays.
+   * When a cycle schedule milestone gets a date, create its process tasks once each (by title),
+   * assigned to the process managers (or the actor when none are set). Tasks whose due date has
+   * already passed are skipped. Clearing or moving the date leaves existing tasks as they are.
    */
   public async ensureForScheduleDate(input: {
     cycleId: string;
     key: AgamCycleScheduleKey;
     date: string | null;
     createdBy: string | null;
-  }): Promise<AgamLinkedTask | null> {
-    const def = AUTO_TASKS[input.key];
-    if (!def || !input.date || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return null;
-    if (!input.createdBy) return null;
+  }): Promise<AgamLinkedTask[]> {
+    const defs = AUTO_TASKS[input.key];
+    if (!defs?.length || !input.date || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return [];
+    if (!input.createdBy) return [];
 
     const db = this.getDb();
-    const existing = await db<Array<{ id: string }>>`
-      select id from tasks
+    const existing = await db<Array<{ title: string }>>`
+      select title from tasks
       where origin = 'agam'
         and agam_cycle_id = ${input.cycleId}
-        and title = ${def.title}
-      limit 1
+        and title = any(${defs.map((def) => def.title)})
     `;
-    if (existing[0]) return this.getById(existing[0].id);
+    const existingTitles = new Set(existing.map((row) => row.title));
+    const managers = await new AgamOrgSettingsService().getProcessManagerIds().catch(() => []);
+    const today = israelDateKey(new Date());
 
-    return this.create({
-      title: def.title,
-      description: def.description,
-      priority: "medium",
-      due_date: addDaysToDateKey(input.date, def.dueOffsetDays),
-      created_by: input.createdBy,
-      cycle_id: input.cycleId,
-    });
+    const created: AgamLinkedTask[] = [];
+    for (const def of defs) {
+      if (existingTitles.has(def.title)) continue;
+      const due = addDaysToDateKey(input.date, def.dueOffsetDays);
+      if (due < today) continue;
+      created.push(
+        await this.create({
+          title: def.title,
+          description: def.description,
+          priority: "medium",
+          due_date: due,
+          created_by: input.createdBy,
+          cycle_id: input.cycleId,
+          assignee_ids: managers,
+        }),
+      );
+    }
+    return created;
   }
 }

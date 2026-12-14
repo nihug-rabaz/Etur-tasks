@@ -29,6 +29,7 @@ import type {
   AgamInterview,
   AgamOrgSettings,
   AgamQuestion,
+  AgamStaffMember,
 } from "@/modules/agam/types";
 
 type Tab = "pre" | "interview" | "criteria" | "timeline" | "notifications" | "settings" | "export";
@@ -48,6 +49,7 @@ export function AgamAdminPage() {
   const [questions, setQuestions] = useState<AgamQuestion[]>([]);
   const [criteria, setCriteria] = useState<AgamCriterion[]>([]);
   const [settings, setSettings] = useState<AgamOrgSettings | null>(null);
+  const [staff, setStaff] = useState<AgamStaffMember[]>([]);
   const [candidates, setCandidates] = useState<AgamCandidate[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -69,12 +71,13 @@ export function AgamAdminPage() {
       const [questionsData, criteriaData, settingsData, candidatesData] = await Promise.all([
         agamFetch<{ questions: AgamQuestion[] }>("/api/agam/questions"),
         agamFetch<{ criteria: AgamCriterion[] }>("/api/agam/criteria"),
-        agamFetch<{ settings: AgamOrgSettings | null }>("/api/agam/settings"),
+        agamFetch<{ settings: AgamOrgSettings | null; staff?: AgamStaffMember[] }>("/api/agam/settings"),
         agamFetch<{ candidates: AgamCandidate[] }>("/api/agam/candidates"),
       ]);
       setQuestions(questionsData.questions);
       setCriteria(criteriaData.criteria);
       setSettings(settingsData.settings);
+      setStaff(settingsData.staff ?? []);
       setCandidates(candidatesData.candidates);
     } catch {
       toast.error("טעינת ניהול נכשלה");
@@ -134,7 +137,7 @@ export function AgamAdminPage() {
       {tab === "criteria" ? <CriteriaTab criteria={criteria} onChanged={() => void load()} /> : null}
       {tab === "timeline" ? <TimelineEventsSettings /> : null}
       {tab === "notifications" ? <NotificationSettings candidates={candidates} /> : null}
-      {tab === "settings" ? <SettingsTab org={settings} onChanged={() => void load()} /> : null}
+      {tab === "settings" ? <SettingsTab org={settings} staff={staff} onChanged={() => void load()} /> : null}
       {tab === "export" ? (
         <ExportTab candidates={candidates} questions={questions} criteria={criteria} />
       ) : null}
@@ -592,13 +595,20 @@ function CriteriaTab({
 
 function SettingsTab({
   org,
+  staff,
   onChanged,
 }: {
   org: AgamOrgSettings | null;
+  staff: AgamStaffMember[];
   onChanged: () => void;
 }) {
   const [unitName, setUnitName] = useState(org?.unit_name ?? "מדור אומ״ץ");
   const [logoUrl, setLogoUrl] = useState(org?.logo_url ?? "/logo-mador-omtz.png");
+  const [managerIds, setManagerIds] = useState<string[]>(org?.process_manager_ids ?? []);
+  const toggleManager = (userId: string) =>
+    setManagerIds((current) =>
+      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
+    );
 
   return (
     <div className={`${panelClass} space-y-4 p-6`}>
@@ -615,13 +625,43 @@ function SettingsTab({
           onChange={(event) => setLogoUrl(event.target.value)}
         />
       </label>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-bold text-text-secondary">מנהלי תהליך</legend>
+        <p className="text-xs text-text-muted">
+          המשימות שנוצרות אוטומטית לפי תאריכי המחזור ישובצו לכל המסומנים. בלי סימון — למי שקבע את התאריך.
+        </p>
+        {staff.length === 0 ? (
+          <p className="text-xs text-text-muted">אין אנשי צוות עם הרשאה למודול.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {staff.map((member) => {
+              const checked = managerIds.includes(member.user_id);
+              return (
+                <label
+                  key={member.user_id}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ${
+                    checked ? "bg-accent-primary/15 text-text-primary" : "bg-surface-2 text-text-secondary"
+                  }`}
+                >
+                  <input type="checkbox" checked={checked} onChange={() => toggleManager(member.user_id)} />
+                  {member.name}
+                </label>
+              );
+            })}
+          </div>
+        )}
+      </fieldset>
       <button
         type="button"
         className={primaryButtonClass}
         onClick={async () => {
           await agamFetch("/api/agam/settings", {
             method: "PUT",
-            body: JSON.stringify({ unit_name: unitName, logo_url: logoUrl || null }),
+            body: JSON.stringify({
+              unit_name: unitName,
+              logo_url: logoUrl || null,
+              process_manager_ids: managerIds,
+            }),
           });
           toast.success("ההגדרות נשמרו");
           onChanged();

@@ -260,10 +260,12 @@ export class AgamCycleService extends BaseService {
     `;
     const updated = rows[0] ? await this.getById(id) : null;
     if (updated && input.schedule) {
-      const { AgamTaskLinkService } = await import("@/modules/agam/services/task-link.service");
+      const { AgamTaskLinkService, AUTO_TASK_SCHEDULE_KEYS } = await import(
+        "@/modules/agam/services/task-link.service"
+      );
       const tasks = new AgamTaskLinkService();
       const actor = actorId ?? existing.created_by_id ?? null;
-      for (const key of ["hasbara", "bahad1_intake"] as const) {
+      for (const key of AUTO_TASK_SCHEDULE_KEYS) {
         const next = nextSchedule[key] ?? null;
         const prev = previousSchedule[key] ?? null;
         if (next && next !== prev) {
