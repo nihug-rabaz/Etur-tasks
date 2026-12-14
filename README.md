@@ -163,3 +163,5 @@ Crons ב־`vercel.json` (תזכורות, דוברות lifecycle/news).
 ## רישיון
 
 פרטי (`private: true` ב־`package.json`) — שימוש פנימי בארגון.
+
+> ענף `dev` — לפיתוח ולבדיקת preview לפני מיזוג ל־`main`.
