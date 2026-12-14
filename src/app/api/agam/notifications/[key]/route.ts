@@ -6,7 +6,7 @@ import { findRuleDefault, isValidTime } from "@/modules/agam/lib/notification-ru
 
 const patchSchema = z.object({
   enabled: z.boolean().optional(),
-  anchor: z.enum(["registration", "selection_day", "prep_day", "smach_end"]).optional(),
+  anchor: z.enum(["registration", "selection_day", "prep_day", "smach_end", "bahad1_intake"]).optional(),
   offsetDays: z.number().int().min(-60).max(120).optional(),
   sendTime: z.string().refine(isValidTime, "שעה לא תקינה").optional(),
   audience: z.enum(["all", "needs_sakmar", "selected"]).optional(),
