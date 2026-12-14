@@ -6,6 +6,7 @@ import {
   Check,
   ClipboardList,
   FileUp,
+  FolderOpen,
   GraduationCap,
   Info,
   Loader2,
@@ -20,6 +21,8 @@ import {
   type CaseTone,
 } from "@/modules/agam/components/case-file-kit";
 import { CandidateNotificationsPrompt } from "@/modules/agam/components/candidate-notifications-prompt";
+import { Bahad1ChecklistFolderList } from "@/modules/agam/components/bahad1-checklist-folder";
+import { BAHAD1_CHECKLIST_FOLDER } from "@/modules/agam/lib/bahad1-checklist";
 import { CandidateFeedbackCard } from "@/modules/agam/components/candidate-feedback";
 import { Modal } from "@/components/ui/modal";
 import { EXAM_GROUPS, ExamsBoard, type ExamGroup } from "@/modules/agam/components/test-results-cards";
@@ -563,6 +566,10 @@ export function AgamCandidateMePage() {
             </ul>
           </div>
         ) : null}
+      </FileAccordion>
+
+      <FileAccordion icon={FolderOpen} title={BAHAD1_CHECKLIST_FOLDER.title} tone="slate" iconTone="rose">
+        <Bahad1ChecklistFolderList />
       </FileAccordion>
 
       <Modal
