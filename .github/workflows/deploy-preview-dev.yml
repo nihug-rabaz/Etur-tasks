@@ -1,0 +1,68 @@
+name: Deploy Preview (dev)
+
+# Every push to dev builds a Vercel preview and points https://dev.etur.rabaz.co.il at it.
+# Preview env vars come from Vercel (Preview, branch dev). Production is not touched.
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-preview-dev
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy preview to dev.etur.rabaz.co.il
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ fromJSON(vars.VERCEL_DEPLOY_TARGETS).include[0].org_id }}
+      VERCEL_PROJECT_ID: ${{ fromJSON(vars.VERCEL_DEPLOY_TARGETS).include[0].project_id }}
+      PREVIEW_ALIAS: dev.etur.rabaz.co.il
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ fromJSON(vars.VERCEL_DEPLOY_TARGETS).include[0].node_version }}
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@54.21.1
+
+      - name: Pull Vercel preview configuration
+        run: vercel pull --yes --environment=preview --git-branch=dev --token="$VERCEL_TOKEN"
+
+      - name: Build
+        run: vercel build --token="$VERCEL_TOKEN"
+
+      - name: Deploy preview
+        id: deploy
+        run: |
+          set -euo pipefail
+          url="$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview deployment: $url"
+
+      - name: Point ${{ env.PREVIEW_ALIAS }} at this preview
+        run: vercel alias set "${{ steps.deploy.outputs.url }}" "$PREVIEW_ALIAS" --token="$VERCEL_TOKEN"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Preview deployed"
+            echo ""
+            echo "- Deployment: ${{ steps.deploy.outputs.url }}"
+            echo "- Alias: https://${PREVIEW_ALIAS}"
+            echo "- Commit: ${GITHUB_SHA::7}"
+          } >> "$GITHUB_STEP_SUMMARY"
