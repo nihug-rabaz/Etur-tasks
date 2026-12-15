@@ -7,14 +7,8 @@ import { Check, ChevronLeft, Lock, Loader2, Pencil, Plus, Search, Users } from "
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { formatAgamDate } from "@/modules/agam/lib/date-format";
 import { EVALUATOR_ENTRIES, entryTone, type EvaluatorEntryMeta } from "@/modules/agam/lib/evaluator-entries";
-import {
-  dividerTopClass,
-  fieldClass,
-  pageShellClass,
-  panelClass,
-  panelPadClass,
-  secondaryButtonClass,
-} from "@/modules/agam/lib/ui";
+import { fieldClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
+import { Card, EmptyState, LoadingState, PageHeader, PageShell, SearchField, Tabs } from "@/components/ds";
 import type {
   EvaluatorCycleSummary,
   EvaluatorEntryKind,
@@ -131,16 +125,16 @@ function StageTabs({
         role="tab"
         aria-selected={active === "all"}
         onClick={() => onChange("all")}
-        className={`rounded-2xl px-3.5 py-3.5 text-start transition ${
+        className={`ds-focus rounded-card px-3.5 py-3.5 text-start transition ${
           active === "all"
             ? "bg-accent-primary text-white shadow-[0_12px_28px_-14px_color-mix(in_srgb,var(--accent-primary)_80%,transparent)]"
-            : "bg-surface-2/80 text-text-primary hover:bg-surface-2"
+            : "bg-surface-1 text-text-primary shadow-card hover:shadow-raised"
         }`}
       >
         <span className="flex items-center gap-2">
           <span
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
-              active === "all" ? "bg-white/15 text-white" : "bg-surface-1 text-accent-primary"
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-chip ${
+              active === "all" ? "bg-white/15 text-white" : "bg-tone-accent-soft text-tone-accent-ink"
             }`}
           >
             <Users size={16} />
@@ -167,16 +161,16 @@ function StageTabs({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(meta.kind)}
-            className={`rounded-2xl px-3.5 py-3.5 text-start transition ${
+            className={`ds-focus rounded-card px-3.5 py-3.5 text-start transition ${
               selected
                 ? "bg-accent-primary text-white shadow-[0_12px_28px_-14px_color-mix(in_srgb,var(--accent-primary)_80%,transparent)]"
-                : "bg-surface-2/80 text-text-primary hover:bg-surface-2"
+                : "bg-surface-1 text-text-primary shadow-card hover:shadow-raised"
             }`}
           >
             <span className="flex items-center gap-2">
               <span
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
-                  selected ? "bg-white/15 text-white" : "bg-surface-1 text-accent-primary"
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-chip ${
+                  selected ? "bg-white/15 text-white" : "bg-tone-accent-soft text-tone-accent-ink"
                 }`}
               >
                 <Icon size={16} />
@@ -264,12 +258,12 @@ function StageTile({
     <>
       <div className="flex items-start justify-between gap-2">
         <span
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
+          className={`inline-flex h-8 w-8 items-center justify-center rounded-chip ${
             tone === "mine"
               ? "bg-tone-success/15 text-tone-success-ink"
               : lockedByOther
                 ? "bg-surface-1 text-text-muted"
-                : "bg-surface-1 text-accent-primary"
+                : "bg-tone-accent-soft text-tone-accent-ink"
           }`}
         >
           {tone === "mine" ? <Check size={15} strokeWidth={2.6} /> : <Icon size={15} />}
@@ -506,7 +500,7 @@ export function AgamEvaluatorHomePage() {
   }, [candidates, query, stage, statusFilter, activeMeta, isAllTab]);
 
   if (loading) {
-    return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+    return <LoadingState />;
   }
 
   const cycle = payload?.cycle ?? null;
@@ -519,35 +513,30 @@ export function AgamEvaluatorHomePage() {
     : [];
 
   return (
-    <div className={pageShellClass} dir="rtl">
-      <header className={`${panelClass} ${panelPadClass}`}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">פורטל מעריכים</p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-text-primary sm:text-[1.85rem]">
-              {cycle ? `מחזור ${cycleLabel(cycle)}` : "אין מחזור פעיל"}
-            </h1>
-            <p className="mt-1 text-sm text-text-secondary">
-              {cycle
-                ? `${candidates.length} מועמדים במחזור · בחרו שלב למילוי או פתחו תיק מלא`
-                : "כשצוות הקורס יפתח מחזור מיון, המועמדים שלו יופיעו כאן"}
-            </p>
-            {dates.length > 0 ? (
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-text-muted">
-                {dates.map((row) => (
-                  <span key={row.label}>
-                    {row.label}{" "}
-                    <span className="font-bold tabular-nums text-text-secondary">{formatAgamDate(row.value)}</span>
-                  </span>
-                ))}
-              </p>
-            ) : null}
-          </div>
-          {payload?.canManage ? <ActiveCyclePicker payload={payload} onChanged={() => void load()} /> : null}
-        </div>
+    <PageShell>
+      <PageHeader
+        kicker="פורטל מעריכים"
+        title={cycle ? `מחזור ${cycleLabel(cycle)}` : "אין מחזור פעיל"}
+        subtitle={
+          cycle
+            ? `${candidates.length} מועמדים במחזור · בחרו שלב למילוי או פתחו תיק מלא`
+            : "כשצוות הקורס יפתח מחזור מיון, המועמדים שלו יופיעו כאן"
+        }
+        actions={payload?.canManage ? <ActiveCyclePicker payload={payload} onChanged={() => void load()} /> : null}
+      >
+        {dates.length > 0 ? (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-text-muted">
+            {dates.map((row) => (
+              <span key={row.label}>
+                {row.label}{" "}
+                <span className="font-bold tabular-nums text-text-secondary">{formatAgamDate(row.value)}</span>
+              </span>
+            ))}
+          </p>
+        ) : null}
 
         {cycle && candidates.length > 0 ? (
-          <div className={`mt-4 pt-4 ${dividerTopClass}`}>
+          <div>
             <StageTabs
               active={stage}
               onChange={(kind) => {
@@ -558,15 +547,15 @@ export function AgamEvaluatorHomePage() {
             />
           </div>
         ) : null}
-      </header>
+      </PageHeader>
 
       {!cycle ? null : candidates.length === 0 ? (
-        <p className={`${panelClass} ${panelPadClass} text-center text-sm text-text-muted`}>
-          עדיין אין מועמדים במחזור.
-        </p>
+        <Card>
+          <EmptyState icon={Users} title="עדיין אין מועמדים במחזור." />
+        </Card>
       ) : (
         <section className="space-y-3">
-          <div className={`${panelClass} ${panelPadClass}`}>
+          <Card>
             <div className="min-w-0">
               <h2 className="text-base font-extrabold text-text-primary">
                 {isAllTab ? "כל המועמדים" : activeMeta?.title}
@@ -584,43 +573,26 @@ export function AgamEvaluatorHomePage() {
             </div>
 
             <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative sm:max-w-sm sm:flex-1">
-                <Search size={15} className="pointer-events-none absolute inset-y-0 start-3 my-auto text-text-muted" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="חיפוש לפי שם, מספר אישי או פיקוד"
-                  className={`${fieldClass} ps-9`}
-                />
-              </div>
-              <div className="flex gap-1 overflow-x-auto rounded-xl bg-surface-2/70 p-1" role="tablist">
-                {STATUS_FILTERS.map((item) => {
-                  const active = statusFilter === item.key;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setStatusFilter(item.key)}
-                      className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                        active
-                          ? "bg-surface-1 text-text-primary shadow-sm"
-                          : "text-text-muted hover:text-text-primary"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <SearchField
+                className="sm:max-w-sm sm:flex-1"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="חיפוש לפי שם, מספר אישי או פיקוד"
+              />
+              <Tabs
+                label="סינון לפי מילוי"
+                size="sm"
+                value={statusFilter}
+                onChange={(key) => setStatusFilter(key as StatusFilter)}
+                items={STATUS_FILTERS.map((item) => ({ key: item.key, label: item.label }))}
+              />
             </div>
-          </div>
+          </Card>
 
           {visible.length === 0 ? (
-            <p className={`${panelClass} ${panelPadClass} text-center text-sm text-text-muted`}>
-              לא נמצאו מועמדים לפי הסינון.
-            </p>
+            <Card>
+              <EmptyState icon={Search} title="לא נמצאו מועמדים לפי הסינון." />
+            </Card>
           ) : isAllTab || !activeMeta ? (
             <ul className="space-y-2.5">
               {visible.map((candidate) => (
@@ -644,6 +616,6 @@ export function AgamEvaluatorHomePage() {
           )}
         </section>
       )}
-    </div>
+    </PageShell>
   );
 }

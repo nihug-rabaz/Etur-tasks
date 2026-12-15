@@ -354,7 +354,7 @@ function RequiredDocumentRow({
   return (
     <li
       {...dropHandlers}
-      className={`grid gap-3 px-4 py-3.5 transition sm:grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1.7fr)] sm:items-center [&:not(:first-child)]:ds-divider-t dark:[&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ${
+      className={`grid gap-3 px-4 py-3.5 transition sm:grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1.7fr)] sm:items-center [&:not(:first-child)]:ds-divider-t ${
         over ? "bg-accent-primary/[0.04]" : ""
       }`}
     >

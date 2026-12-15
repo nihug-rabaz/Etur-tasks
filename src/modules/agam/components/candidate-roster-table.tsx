@@ -78,7 +78,7 @@ export function CandidateRosterTable({
               <tr
                 key={candidate.id}
                 onClick={() => router.push(href)}
-                className="group cursor-pointer transition-colors hover:bg-accent-primary/[0.04] [&:not(:first-child)]:ds-divider-t dark:[&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
+                className="group cursor-pointer transition-colors hover:bg-accent-primary/[0.04] [&:not(:first-child)]:ds-divider-t"
               >
                 <td className="py-3 pe-3 ps-4">
                   {rank != null ? (

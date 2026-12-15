@@ -26,6 +26,7 @@ import {
   Trophy,
   UserRound,
   Loader2,
+  Lock,
   PenLine,
   Plus,
 } from "lucide-react";
@@ -63,11 +64,11 @@ import {
 import {
   fieldClass,
   innerCardClass,
-  panelClass,
   primaryButtonClass,
   secondaryButtonClass,
   pageShellClass,
 } from "@/modules/agam/lib/ui";
+import { Avatar, Card, EmptyState, ErrorState, LoadingState, PageShell, buttonClass } from "@/components/ds";
 import { BAHAD1_CHECKLIST } from "@/modules/agam/lib/bahad1-checklist";
 import { derivedGaps, manualGaps, serializeManualGaps } from "@/modules/agam/lib/gaps";
 import { groupQuestionsBySection, isQuestionVisible, parseQuestionOptions } from "@/modules/agam/lib/questions";
@@ -149,8 +150,8 @@ export function AgamCandidateFilePage() {
     void load();
   }, [load]);
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
-  if (!payload) return <p className="p-6 text-sm text-tone-danger-ink">המועמד לא נמצא.</p>;
+  if (!loaded) return <LoadingState />;
+  if (!payload) return <ErrorState title="המועמד לא נמצא." />;
 
   const { candidate, role } = payload;
   const canEvaluate = roleCanEvaluate(role);
@@ -160,11 +161,11 @@ export function AgamCandidateFilePage() {
 
   if (stage === "final_decision" && !canRamad) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
-        <div className={`${panelClass} p-8 text-center text-sm font-bold text-text-primary`}>
-          דף זה זמין למנהל בלבד
-        </div>
-      </div>
+      <PageShell width="narrow">
+        <Card>
+          <EmptyState icon={Lock} title="דף זה זמין למנהל בלבד" />
+        </Card>
+      </PageShell>
     );
   }
 
@@ -176,7 +177,7 @@ export function AgamCandidateFilePage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/agam/candidates/${candidate.id}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-surface-1 px-3.5 py-2 text-sm font-bold text-text-secondary shadow-card transition hover:text-text-primary"
+            className={buttonClass({ variant: "secondary", size: "sm" })}
           >
             <ArrowRight size={14} />
             חזרה לתיק
@@ -243,11 +244,6 @@ export function AgamCandidateFilePage() {
       ) : null}
     </div>
   );
-}
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map((part) => part[0]).join("") || "?";
 }
 
 const GAP_HINTS: Record<string, string> = {
@@ -450,28 +446,26 @@ function CaseHero({
 
 
   return (
-    <header className="relative pt-12">
+    <header className="relative pt-8">
       <Link
         href={backHref}
-        className="absolute start-0 top-0 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-1 px-3.5 text-xs font-bold text-text-secondary shadow-card transition hover:text-text-primary"
+        className="ds-focus absolute start-0 top-1 inline-flex items-center gap-1 rounded-chip text-xs font-bold text-text-muted transition hover:text-text-primary"
       >
-        <ArrowRight size={15} />
+        <ArrowRight size={14} />
         {backLabel}
       </Link>
 
       <section className={`${caseCardClass} px-5 py-4 sm:px-6`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent-primary/12 text-lg font-extrabold text-accent-primary">
-              {initialsOf(candidate.full_name)}
-            </div>
-            <h1 className="truncate text-[1.6rem] font-extrabold leading-tight tracking-tight text-text-primary">
+            <Avatar name={candidate.full_name} size="lg" className="bg-tone-accent-soft text-tone-accent-ink" />
+            <h1 className="truncate text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               {candidate.full_name}
             </h1>
             <button
               type="button"
               onClick={() => void copyNumber()}
-              className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-surface-2 px-4 py-2 text-lg font-extrabold text-text-primary transition hover:bg-accent-primary/10 hover:text-accent-primary"
+              className="ds-focus inline-flex shrink-0 items-center gap-2 rounded-control bg-surface-2 px-3.5 py-1.5 text-lg font-extrabold text-text-primary transition hover:bg-tone-accent-soft hover:text-tone-accent-ink"
               title="העתקת מספר אישי"
             >
               <span dir="ltr" className="tabular-nums tracking-wide">
@@ -510,7 +504,7 @@ function CaseHero({
                 cycleId={candidate.cycle_id}
                 candidateName={candidate.full_name}
                 cycleName={candidate.cycle_name}
-                triggerClassName="inline-flex h-10 items-center gap-1 rounded-full bg-text-primary px-3.5 text-xs font-bold text-white transition hover:-translate-y-px dark:bg-white dark:text-black"
+                triggerClassName={buttonClass({ variant: "primary", size: "sm", className: "h-10 rounded-full px-3.5" })}
                 triggerLabel="משימה"
               />
             ) : null}
@@ -570,22 +564,23 @@ function ScoreBadge({ value, suffix }: { value: number | null; suffix?: string }
   );
 }
 
+/** Stage card head = soft tone fill; icon chip = white with tone ink. */
 const STAGE_HEAD_TONES: Record<CaseTone, string> = {
-  sky: "bg-tone-info/80 dark:bg-tone-info/10",
-  emerald: "bg-tone-success/80 dark:bg-tone-success/10",
-  amber: "bg-tone-warning/80 dark:bg-tone-warning/10",
-  rose: "bg-tone-danger/80 dark:bg-tone-danger/10",
-  slate: "bg-tone-neutral/80 dark:bg-white/[0.05]",
-  violet: "bg-tone-accent/80 dark:bg-tone-accent/10",
+  sky: "bg-tone-info-soft",
+  emerald: "bg-tone-success-soft",
+  amber: "bg-tone-warning-soft",
+  rose: "bg-tone-danger-soft",
+  slate: "bg-surface-2/70",
+  violet: "bg-tone-accent-soft",
 };
 
 const STAGE_ICON_TONES: Record<CaseTone, string> = {
-  sky: "bg-tone-info-soft text-tone-info-ink dark:bg-tone-info/10",
-  emerald: "bg-tone-success-soft text-tone-success-ink dark:bg-tone-success/10",
-  amber: "bg-tone-warning-soft text-tone-warning-ink dark:bg-tone-warning/10",
-  rose: "bg-tone-danger-soft text-tone-danger-ink dark:bg-tone-danger/10",
-  slate: "bg-tone-neutral-soft text-tone-neutral-ink dark:bg-white/[0.05]",
-  violet: "bg-tone-accent-soft text-tone-accent-ink dark:bg-tone-accent/10",
+  sky: "text-tone-info-ink",
+  emerald: "text-tone-success-ink",
+  amber: "text-tone-warning-ink",
+  rose: "text-tone-danger-ink",
+  slate: "text-tone-neutral-ink",
+  violet: "text-tone-accent-ink",
 };
 
 type StageTab = {
@@ -618,9 +613,9 @@ function StageTabs({ tabs, defaultId }: { tabs: StageTab[]; defaultId?: string }
               role="tab"
               aria-selected={selected}
               onClick={() => setActiveId((current) => (current === tab.id ? null : tab.id))}
-              className={`${caseCardClass} group flex h-full min-w-0 flex-col text-start transition ${
+              className={`${caseCardClass} ds-focus group flex h-full min-w-0 flex-col text-start transition ${
                 selected
-                  ? "shadow-[0_0_0_2px_color-mix(in_srgb,var(--accent-primary)_45%,transparent),0_14px_32px_-16px_rgba(22,24,29,0.3)]"
+                  ? "shadow-[0_0_0_2px_color-mix(in_srgb,var(--accent-primary)_55%,transparent),var(--ds-shadow-raised)]"
                   : "hover:-translate-y-0.5 hover:shadow-raised"
               }`}
             >
@@ -629,7 +624,7 @@ function StageTabs({ tabs, defaultId }: { tabs: StageTab[]; defaultId?: string }
               >
                 <span className="flex min-w-0 flex-1 items-center gap-3 md:flex-col md:items-center md:gap-2.5 md:text-center">
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-1 shadow-sm ${STAGE_ICON_TONES[tab.tone]}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-surface-1 shadow-card ${STAGE_ICON_TONES[tab.tone]}`}
                   >
                     <Icon size={17} />
                   </span>
@@ -664,7 +659,7 @@ function StageTabs({ tabs, defaultId }: { tabs: StageTab[]; defaultId?: string }
             {active.href ? (
               <Link
                 href={active.href}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-1 px-3 py-1.5 text-xs font-bold text-text-secondary transition hover:text-text-primary"
+                className={buttonClass({ variant: "secondary", size: "sm", className: "gap-1" })}
               >
                 למסך המלא
                 <ChevronLeft size={13} />

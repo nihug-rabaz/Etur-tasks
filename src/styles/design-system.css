@@ -118,47 +118,53 @@
   --text-2xs--line-height: 1.45;
 }
 
-/* Hairline dividers between stacked rows (box-shadow, since borders are transparent app-wide). */
-.ds-rows > * + * {
-  box-shadow: inset 0 1px 0 var(--ds-divider);
+/* Small utilities (declared with @utility so variants like md: or [&:not(:first-child)]: work). */
+
+/* Hairline dividers (box-shadow, since borders are transparent app-wide). */
+@utility ds-rows {
+  & > * + * {
+    box-shadow: inset 0 1px 0 var(--ds-divider);
+  }
 }
 
-.ds-divider-b {
+@utility ds-divider-b {
   box-shadow: inset 0 -1px 0 var(--ds-divider);
 }
 
-.ds-divider-t {
+@utility ds-divider-t {
   box-shadow: inset 0 1px 0 var(--ds-divider);
 }
 
 /* Field: white fill + inset hairline, accent ring on focus. */
-.ds-field {
+@utility ds-field {
   box-shadow: inset 0 0 0 1px var(--ds-hairline-strong);
-}
 
-.ds-field:hover {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-hairline-strong) 60%, var(--text-muted));
-}
+  &:hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-hairline-strong) 60%, var(--text-muted));
+  }
 
-.ds-field:focus,
-.ds-field:focus-visible {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 1.5px var(--accent-primary),
-    0 0 0 3px color-mix(in srgb, var(--accent-primary) 20%, transparent);
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1.5px var(--accent-primary),
+      0 0 0 3px color-mix(in srgb, var(--accent-primary) 20%, transparent);
+  }
 }
 
 /* Visible keyboard focus for every DS control. */
-.ds-focus:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent-primary) 70%, transparent);
-  outline-offset: 2px;
+@utility ds-focus {
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent-primary) 70%, transparent);
+    outline-offset: 2px;
+  }
 }
 
 /* Horizontal scroll strips (tabs on mobile) without a visible scrollbar. */
-.ds-scroll-x {
+@utility ds-scroll-x {
   scrollbar-width: none;
-}
 
-.ds-scroll-x::-webkit-scrollbar {
-  display: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
