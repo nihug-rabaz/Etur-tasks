@@ -13,24 +13,32 @@ one product, and changes ship daily without breaking anything.
 | Requests the browser sends on one officers screen | **5–8** (page + roles, profile, assistant access, font scale, session, dev-feedback, then the screen's own data) | local server with `DB_QUERY_LOG=1` |
 | Queries for the officers home page | 7, one round each | same |
 
-So the floor is distance, not the database or the code. Shaving queries saves milliseconds; removing
-round trips and moving closer saves seconds.
+**Breakdown (measured after running dev in Frankfurt next to its DB, TTFB from Israel, fresh connection):**
+
+| Request | TTFB |
+|---|---|
+| Static file from Vercel's CDN (no code) | 0.23–0.46 s |
+| `/api/health` on dev — function + DB both in Frankfurt | ~0.40 s |
+| `/api/health` on production — function + DB in Tokyo | ~0.50–0.60 s |
+
+So per request: ~0.25 s is network + connection setup from here, ~0.15–0.2 s is running the function,
+and the Tokyo leg adds only ~0.15 s. The database itself is 3–30 ms. **Moving to Europe is worth ~30%
+per request, not 5×.** The big wins are fewer round trips per screen and fewer clicks per task.
 
 ## The levers, biggest first
 
 | # | Lever | Expected gain | Risk | Needs |
 |---|---|---|---|---|
-| 1 | **Move DB + functions to Europe** (Frankfurt). Every request ~0.5 s → ~0.1 s | **~5×** on every click | medium: data move + a short maintenance window | **decision** (Supabase project region is fixed at creation → new project in eu-central-1, copy data, switch `DATABASE_URL`, set Vercel function region `fra1`) |
-| 2 | **Fewer round trips per screen**: the shell's 5–6 side requests come from the layout instead (one HTML response); screens get their first data from the server, not a fetch after load | ~1–2 s per screen | low | — |
+| 1 | **Fewer round trips per screen**: the shell's 5–6 side requests come from the layout instead (one HTML response); screens get their first data from the server, not a fetch after load | ~0.5–1.5 s per screen | low | — |
+| 2 | **Move DB + functions to Europe** (Frankfurt) | ~0.15 s per request (~30%) | medium: data move + a short maintenance window | decision; not urgent. Dev already runs this way (Neon + `fra1`) |
 | 3 | **One design language** (tokens + 12 shared components, `docs/design-audit.md`), officers app first | looks like one product; faster to build every next screen | low per screen | glossary answers from Rabbi Kobi for the words |
 | 4 | **Flow tests on dev** (Playwright: the user stories) | ship daily without fear | low | a test user + `NEXTAUTH_SECRET` as a preview-only GitHub secret |
 | 5 | Auth chain caching (stability review #1), dashboard queries in parallel (#15) | tens of ms per request | low | — |
 
 ## Order
 
-1. **Now (no decision needed):** lever 2 on the officers app, then the shell for all pages.
-2. **Decision this week:** lever 1. Neon dev DB is already in Frankfurt, so the app can be measured there
-   on dev before production moves.
+1. **Now (no decision needed):** lever 1 on the officers app, then the shell for all pages.
+2. **Later, if still worth it:** lever 2. Dev already runs in Frankfurt, so it can be compared side by side.
 3. **Design:** tokens + shared components on dev, officers app redesigned as the flagship and shown to
    Rabbi Kobi; other modules follow (`docs/design-audit.md` §6).
 4. **Tests:** Playwright flows run after every dev deploy, beside the smoke checks.
