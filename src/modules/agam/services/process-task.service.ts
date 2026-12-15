@@ -10,7 +10,7 @@ import {
 } from "@/modules/agam/lib/process-task-rules";
 import { AgamOrgSettingsService } from "@/modules/agam/services/org-settings.service";
 import { AgamTaskLinkService } from "@/modules/agam/services/task-link.service";
-import type { AgamCycleScheduleKey, AgamLinkedTask } from "@/modules/agam/types";
+import type { AgamCycleScheduleKey } from "@/modules/agam/types";
 
 type RuleRow = {
   key: string;
@@ -103,43 +103,53 @@ export class AgamProcessTaskService extends BaseService {
     key: AgamCycleScheduleKey;
     date: string | null;
     createdBy: string | null;
-  }): Promise<AgamLinkedTask[]> {
-    if (!input.date || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !input.createdBy) return [];
-    const rules = (await this.rules()).filter((rule) => rule.enabled && rule.anchor === input.key);
-    if (rules.length === 0) return [];
+  }): Promise<number> {
+    if (!input.date || !input.createdBy) return 0;
+    return this.createForMilestones(input.cycleId, [{ key: input.key, date: input.date }], input.createdBy);
+  }
+
+  /**
+   * Create the missing tasks for the given dated milestones in one batch: rules, existing links and
+   * managers are read once, and all tasks plus their links are inserted in a fixed number of queries.
+   */
+  private async createForMilestones(
+    cycleId: string,
+    milestones: Array<{ key: AgamCycleScheduleKey; date: string }>,
+    createdBy: string,
+  ): Promise<number> {
+    const dated = milestones.filter((milestone) => /^\d{4}-\d{2}-\d{2}$/.test(milestone.date));
+    if (dated.length === 0) return 0;
+    const dateByKey = new Map(dated.map((milestone) => [milestone.key, milestone.date]));
+    const rules = (await this.rules()).filter((rule) => rule.enabled && dateByKey.has(rule.anchor));
+    if (rules.length === 0) return 0;
 
     const db = this.getDb();
     const linked = await db<{ rule_key: string }[]>`
       select rule_key from agam_process_task_links
-      where cycle_id = ${input.cycleId} and rule_key = any(${rules.map((rule) => rule.key)})
+      where cycle_id = ${cycleId} and rule_key = any(${rules.map((rule) => rule.key)})
     `;
     const done = new Set(linked.map((row) => row.rule_key));
-    const managers = await new AgamOrgSettingsService().getProcessManagerIds().catch(() => []);
     const today = israelDateKey(new Date());
-    const tasks = new AgamTaskLinkService();
+    const pending = rules
+      .filter((rule) => !done.has(rule.key))
+      .map((rule) => ({ rule, due: addDaysToDateKey(dateByKey.get(rule.anchor)!, rule.offsetDays) }))
+      .filter(({ due }) => due >= today);
+    if (pending.length === 0) return 0;
 
-    const created: AgamLinkedTask[] = [];
-    for (const rule of rules) {
-      if (done.has(rule.key)) continue;
-      const due = addDaysToDateKey(input.date, rule.offsetDays);
-      if (due < today) continue;
-      const task = await tasks.create({
-        title: rule.title,
-        description: rule.description || null,
-        priority: "medium",
-        due_date: due,
-        created_by: input.createdBy,
-        cycle_id: input.cycleId,
-        assignee_ids: managers,
-      });
-      await db`
-        insert into agam_process_task_links (cycle_id, rule_key, task_id)
-        values (${input.cycleId}, ${rule.key}, ${task.id})
-        on conflict do nothing
-      `;
-      created.push(task);
-    }
-    return created;
+    const managers = await new AgamOrgSettingsService().getProcessManagerIds().catch(() => []);
+    const ids = await new AgamTaskLinkService().createManyForCycle({
+      cycleId,
+      createdBy,
+      assigneeIds: managers,
+      tasks: pending.map(({ rule, due }) => ({ title: rule.title, description: rule.description || null, dueDate: due })),
+    });
+    await db`
+      insert into agam_process_task_links (cycle_id, rule_key, task_id)
+      select ${cycleId}::uuid, k, t
+      from unnest(${pending.map(({ rule }) => rule.key)}::text[], ${ids}::uuid[]) as x(k, t)
+      on conflict do nothing
+    `;
+    return ids.length;
   }
 
   /**
@@ -165,12 +175,11 @@ export class AgamProcessTaskService extends BaseService {
     `;
 
     const schedule = normalizeCycleSchedule(cycles[0].schedule);
-    let created = 0;
-    for (const { key } of CYCLE_SCHEDULE_FIELDS) {
+    const milestones = CYCLE_SCHEDULE_FIELDS.flatMap(({ key }) => {
       const date = schedule[key] ?? null;
-      if (!date) continue;
-      created += (await this.ensureForScheduleDate({ cycleId, key, date, createdBy: actorId })).length;
-    }
+      return date ? [{ key, date }] : [];
+    });
+    const created = await this.createForMilestones(cycleId, milestones, actorId);
     return { removed: removed.length, created };
   }
 

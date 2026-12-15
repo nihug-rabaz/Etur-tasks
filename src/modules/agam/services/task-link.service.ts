@@ -76,6 +76,57 @@ export class AgamTaskLinkService extends BaseService {
     `;
   }
 
+  /**
+   * Create many cycle tasks in a fixed number of queries (not per task): one insert each for
+   * permissions, tasks, task_subtopics and task_assignees. Returns the new ids in input order.
+   */
+  public async createManyForCycle(input: {
+    cycleId: string;
+    createdBy: string;
+    assigneeIds: string[];
+    tasks: Array<{ title: string; description: string | null; dueDate: string }>;
+  }): Promise<string[]> {
+    if (input.tasks.length === 0) return [];
+    const subtopicId = await this.getAgamSubtopicId();
+    if (!subtopicId) throw new Error("AGAM_SUBTOPIC_MISSING");
+    const projectId = await this.ensureAgamProjectId(subtopicId);
+    const assignees = input.assigneeIds.length ? [...new Set(input.assigneeIds)] : [input.createdBy];
+    const users = [...new Set([input.createdBy, ...assignees])];
+    const ids = input.tasks.map(() => crypto.randomUUID());
+    const db = this.getDb();
+
+    await db`
+      insert into user_subtopic_permissions (user_id, subtopic_id)
+      select u, ${subtopicId}::uuid from unnest(${users}::uuid[]) as u
+      on conflict do nothing
+    `;
+    await db`
+      insert into tasks (
+        id, title, description, subtopic_id, project_id, assigned_to, created_by, priority, status, due_date,
+        origin, agam_candidate_id, agam_cycle_id
+      )
+      select t.id, t.title, t.description, ${subtopicId}::uuid, ${projectId}::uuid, ${assignees[0]}::uuid,
+        ${input.createdBy}::uuid, 'medium', 'in_progress', t.due_date, 'agam', null, ${input.cycleId}::uuid
+      from unnest(
+        ${ids}::uuid[],
+        ${input.tasks.map((task) => task.title)}::text[],
+        ${input.tasks.map((task) => task.description)}::text[],
+        ${input.tasks.map((task) => task.dueDate)}::date[]
+      ) as t(id, title, description, due_date)
+    `;
+    await db`
+      insert into task_subtopics (task_id, subtopic_id)
+      select id, ${subtopicId}::uuid from unnest(${ids}::uuid[]) as id
+      on conflict do nothing
+    `;
+    await db`
+      insert into task_assignees (task_id, user_id)
+      select t, u from unnest(${ids}::uuid[]) as t cross join unnest(${assignees}::uuid[]) as u
+      on conflict do nothing
+    `;
+    return ids;
+  }
+
   public async create(input: {
     title: string;
     description?: string | null;
