@@ -43,6 +43,11 @@ jobs:
       - name: Pull Vercel preview configuration
         run: vercel pull --yes --environment=preview --git-branch=dev --token="$VERCEL_TOKEN"
 
+      # dev uses the Neon DB in Frankfurt (eu-central-1); production stays in Tokyo next to Supabase.
+      # Run the preview's functions next to its DB. Only this runner's copy of vercel.json changes.
+      - name: Run preview functions in Frankfurt (next to the dev DB)
+        run: node -e "const f='vercel.json';const j=JSON.parse(require('fs').readFileSync(f,'utf8'));j.regions=['fra1'];require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+
       - name: Build
         run: vercel build --token="$VERCEL_TOKEN"
 

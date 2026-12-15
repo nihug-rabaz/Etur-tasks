@@ -58,6 +58,15 @@ export class NeonDatabase {
         idle_timeout: 15,
         max_lifetime: 60 * 10,
         connect_timeout: 15,
+        // DB_QUERY_LOG=1 prints one line per query (first words only, no values) — for measuring
+        // how many queries a page sends. Off unless the variable is set.
+        ...(process.env.DB_QUERY_LOG === "1"
+          ? {
+              debug: (_connection: number, query: string) => {
+                console.log("[db]", query.replace(/\s+/g, " ").trim().slice(0, 90));
+              },
+            }
+          : {}),
       });
     }
     const sql = sqlClient;
