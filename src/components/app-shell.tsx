@@ -130,13 +130,17 @@ function breadcrumbLabelForSegment(
 function CandidateShell({
   children,
   userLabel,
+  banner,
 }: {
   children: ReactNode;
   userLabel: string | null;
+  banner?: ReactNode;
 }) {
   return (
-    <div className="relative flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-[color-mix(in_srgb,var(--background)_92%,#e8ecf3)] text-text-primary dark:bg-background">
-      <header className="sticky top-0 z-30 border-b border-border-weak/40 bg-surface-1/90 px-3 py-2.5 backdrop-blur-md sm:px-4">
+    <div className="relative flex min-h-screen min-w-0 flex-col overflow-x-clip bg-[color-mix(in_srgb,var(--background)_92%,#e8ecf3)] text-text-primary dark:bg-background">
+      <div className="sticky top-0 z-30">
+      {banner}
+      <header className="border-b border-border-weak/40 bg-surface-1/90 px-3 py-2.5 backdrop-blur-md sm:px-4">
         <div className="mx-auto flex w-full max-w-lg items-center gap-2.5">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-text-muted">קצינים</p>
@@ -156,6 +160,7 @@ function CandidateShell({
           </button>
         </div>
       </header>
+      </div>
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-3 pb-10 pt-3 sm:px-4">
         {children}
       </main>
@@ -371,7 +376,14 @@ export function AppShell({
   }, [moduleRolesLoaded, session?.user, isHome, activeModuleId, access, router, candidateMode, evaluatorMode, pathname]);
 
   if (candidateMode) {
-    return <CandidateShell userLabel={userLabel}>{children}</CandidateShell>;
+    return (
+      <CandidateShell
+        userLabel={userLabel}
+        banner={<ImpersonationBanner state={impersonation} onStopped={loadProfile} />}
+      >
+        {children}
+      </CandidateShell>
+    );
   }
 
   if (evaluatorMode) {
@@ -396,7 +408,7 @@ export function AppShell({
       <TasksLiveSyncProvider
         enabled={closeRequestsEnabled}
       >
-      <div className="relative flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-background text-text-primary transition-colors">
+      <div className="relative flex min-h-screen min-w-0 flex-col overflow-x-clip bg-background text-text-primary transition-colors">
         <ImpersonationBanner state={impersonation} onStopped={loadProfile} />
         <SideMenu items={menuItems} userLabel={userLabel} userAvatarUrl={userAvatarUrl} state={sideMenu} />
         <header className="topbar w-full px-3 py-3 sm:px-6 lg:px-8">

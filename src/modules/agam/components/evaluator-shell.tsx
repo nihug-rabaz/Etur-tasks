@@ -24,9 +24,10 @@ export function EvaluatorShell({
   banner?: ReactNode;
 }) {
   return (
-    <div className="agam-scope relative flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-background text-text-primary">
+    <div className="agam-scope relative flex min-h-screen min-w-0 flex-col overflow-x-clip bg-background text-text-primary">
+      <div className="sticky top-0 z-30">
       {banner}
-      <header className="sticky top-0 z-30 border-b border-border-weak/40 bg-surface-1/90 backdrop-blur-md">
+      <header className="border-b border-border-weak/40 bg-surface-1/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-3 px-3 sm:px-5">
           <Link href="/agam/evaluate" className="flex min-w-0 flex-1 items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -62,6 +63,7 @@ export function EvaluatorShell({
           </button>
         </div>
       </header>
+      </div>
       <main className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col pb-10 pt-1">
         {children}
       </main>

@@ -18,7 +18,6 @@ interface ImpersonationBannerProps {
 }
 
 export function ImpersonationBanner({ state, onStopped }: ImpersonationBannerProps) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -38,8 +37,9 @@ export function ImpersonationBanner({ state, onStopped }: ImpersonationBannerPro
         return;
       }
       onStopped?.();
-      router.refresh();
-      router.push("/admin/users");
+      // Full navigation: drops every client state of the impersonated user (evaluator / candidate
+      // shells used to redirect back to their own page before the refresh landed).
+      window.location.assign("/admin/users");
     });
   };
 
