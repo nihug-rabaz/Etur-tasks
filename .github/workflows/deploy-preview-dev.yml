@@ -66,3 +66,16 @@ jobs:
             echo "- Alias: https://${PREVIEW_ALIAS}"
             echo "- Commit: ${GITHUB_SHA::7}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke checks on the preview
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set +e
+          node scripts/smoke.mjs "https://${PREVIEW_ALIAS}" --expect-commit="${GITHUB_SHA}"
+          code=$?
+          if [ "$code" = "3" ]; then
+            echo "::warning title=Smoke checks skipped::The preview is behind Vercel deployment protection. Add the repo secret VERCEL_AUTOMATION_BYPASS_SECRET (Vercel → Settings → Deployment Protection → Protection Bypass for Automation)."
+            exit 0
+          fi
+          exit $code

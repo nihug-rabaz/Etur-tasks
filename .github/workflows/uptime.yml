@@ -1,0 +1,39 @@
+name: Uptime (production)
+
+# Every 15 minutes: is production up and does the database answer?
+# A failed run is the alert — GitHub emails the failure (Settings → Notifications → Actions).
+# Scheduled runs use the workflow file on the default branch (main).
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: scripts/smoke.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # One retry after a minute so a single cold start or blip does not page anyone.
+      - name: Health check
+        run: |
+          url="${{ vars.PRODUCTION_URL || 'https://etur.rabaz.co.il' }}"
+          node scripts/smoke.mjs "$url" --health-only && exit 0
+          echo "First check failed; retrying in 60s"
+          sleep 60
+          node scripts/smoke.mjs "$url" --health-only

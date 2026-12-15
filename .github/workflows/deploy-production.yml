@@ -37,3 +37,22 @@ jobs:
 
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+  smoke:
+    name: Smoke checks on production
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Read-only checks (never signs in, never writes). When a ref was deployed by hand, don't wait for a commit.
+      - name: Run smoke checks
+        run: |
+          expect=""
+          if [ -z "${{ github.event.inputs.deploy_ref }}" ]; then expect="--expect-commit=${GITHUB_SHA}"; fi
+          node scripts/smoke.mjs "${{ vars.PRODUCTION_URL || 'https://etur.rabaz.co.il' }}" $expect
