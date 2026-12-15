@@ -98,14 +98,15 @@ jobs:
           E2E_BASE_URL: https://${{ env.PREVIEW_ALIAS }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           E2E_NEXTAUTH_SECRET: ${{ secrets.E2E_NEXTAUTH_SECRET }}
-          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
-          E2E_USER_ID: ${{ secrets.E2E_USER_ID }}
+          # Default: the dev-only admin "E2E בדיקות" (exists only in the dev Neon DB; not secret).
+          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL || 'e2e@etur.test' }}
+          E2E_USER_ID: ${{ secrets.E2E_USER_ID || 'd6d05a17-2ff9-4d45-9fe4-8952e20c1e13' }}
           # Fallback for the secret / DB URL (user id lookup): the dev preview env pulled above.
           E2E_VERCEL_ENV_FILE: .vercel/.env.preview.local
           E2E_ALLOW_WRITES: ${{ vars.E2E_ALLOW_WRITES }}
         run: |
-          if [ -z "$E2E_USER_EMAIL" ]; then
-            echo "::warning title=Signed-in flow tests skipped::Add the repo secret E2E_USER_EMAIL (and E2E_NEXTAUTH_SECRET) to run them. See e2e/README.md. Public flow tests still run."
+          if [ -z "$E2E_NEXTAUTH_SECRET" ]; then
+            echo "::warning title=Signed-in flow tests skipped::Add the repo secret E2E_NEXTAUTH_SECRET (the dev NEXTAUTH_SECRET) to run them. See e2e/README.md. Public flow tests still run."
           fi
           npx playwright test
 
