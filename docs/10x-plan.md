@@ -48,3 +48,22 @@ per request, not 5×.** The big wins are fewer round trips per screen and fewer 
 - Server: run the dev server with `DB_QUERY_LOG=1` (launch config `etur-dev-querylog`) — one log line per query.
 - Network: `curl -w "%{time_starttransfer}"` against the page or API; `/api/health` reports `dbMs`.
 - Before/after numbers go in this file.
+
+## Results so far
+
+- Lever 1 (shell data with the page): officers main 7 → 2 browser requests, candidate file 10 → 2, home 5 → 1.
+- Lever 4: flow tests run after every dev deploy (40 checks incl. signed-in screens, as the dev-only user
+  "E2E בדיקות"). First signed-in run found a real bug (tasks calendar / archive rendered differently on the
+  UTC server and in Israel time) — fixed.
+
+## Ideas for later (proposed, not decided)
+
+- **Protect `main`** so production only takes changes from `dev`, after its checks pass: require a PR,
+  a check that fails unless the PR comes from `dev`, required status = the dev deploy + flow tests, no
+  force-push / delete; admins can bypass in an emergency. Reason: anyone with repo access can push straight
+  to production today. (Discussed 2026-12-16; "not yet".)
+- **Deep health check in production**: a token-protected endpoint that runs one read-only query per module
+  and reports ok/fail per module — after every production deploy and in the 15-minute uptime check. The
+  token opens no user and changes nothing (safer than signing tests in to production).
+- **Read-only signed-in checks on production** with a view-only user and its own sign-in mechanism — only if
+  dev-only tests keep missing data-dependent bugs.
