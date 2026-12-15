@@ -48,8 +48,9 @@ jobs:
       - name: Run preview functions in Frankfurt (next to the dev DB)
         run: node -e "const f='vercel.json';const j=JSON.parse(require('fs').readFileSync(f,'utf8'));j.regions=['fra1'];require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
 
+      # next/font/google downloads fonts at build time and sometimes fails on the runner; retry once.
       - name: Build
-        run: vercel build --token="$VERCEL_TOKEN"
+        run: vercel build --token="$VERCEL_TOKEN" || { echo "Build failed; retrying once in 20s"; sleep 20; vercel build --token="$VERCEL_TOKEN"; }
 
       - name: Deploy preview
         id: deploy
