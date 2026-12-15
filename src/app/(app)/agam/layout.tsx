@@ -3,7 +3,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AgamSectionNav } from "@/modules/agam/components/section-nav";
 import { AgamThemeRoot } from "@/modules/agam/theme/theme-root";
+import { AgamThemeScript } from "@/modules/agam/theme/theme-script";
 import { AgamAccessService } from "@/modules/agam/services/access.service";
+
+/** Design-direction preview (switcher + themes): Vercel preview deployments and local dev only, never production. */
+const DESIGN_PREVIEW = process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development";
 
 export default async function AgamLayout({ children }: { children: ReactNode }) {
   const accessService = new AgamAccessService();
@@ -23,7 +27,8 @@ export default async function AgamLayout({ children }: { children: ReactNode }) 
   if (isCandidate) {
     return (
       <div className="agam-scope relative min-h-[70vh]">
-        <AgamThemeRoot />
+        {DESIGN_PREVIEW ? <AgamThemeScript /> : null}
+        <AgamThemeRoot preview={DESIGN_PREVIEW} />
         {children}
       </div>
     );
@@ -36,7 +41,8 @@ export default async function AgamLayout({ children }: { children: ReactNode }) 
     }
     return (
       <div className="agam-scope relative min-h-[70vh]">
-        <AgamThemeRoot />
+        {DESIGN_PREVIEW ? <AgamThemeScript /> : null}
+        <AgamThemeRoot preview={DESIGN_PREVIEW} />
         {children}
       </div>
     );
@@ -44,7 +50,8 @@ export default async function AgamLayout({ children }: { children: ReactNode }) 
 
   return (
     <div className="agam-scope relative min-h-[70vh] pb-24 md:pb-6 md:ps-[4.75rem] lg:ps-[5.25rem]">
-      <AgamThemeRoot />
+      {DESIGN_PREVIEW ? <AgamThemeScript /> : null}
+      <AgamThemeRoot preview={DESIGN_PREVIEW} />
       <AgamSectionNav role={access.role} />
       {children}
     </div>

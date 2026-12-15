@@ -52,7 +52,10 @@ Everything is **additive**: utilities have new names (`bg-tone-success-soft`, `r
 `src/modules/agam/theme/` holds three switchable directions on top of the same tokens and components:
 א "רשמי ושקט" (paper, navy, gold, Frank Ruhl Libre titles), ב "מודרני ובטוח" (matured violet, bold
 hierarchy, soft elevation), ג "חמ״ל" (sand/olive/gold, IBM Plex Sans Hebrew, compact, solid status chips).
-`<AgamThemeRoot>` (mounted in `src/app/(app)/agam/layout.tsx`) sets `<html data-agam-theme>` while an
-officers screen is open. Pick with `?agam-theme=a|b|c|base`; `?agam-theme-picker=1` shows a switcher.
+`<AgamThemeRoot preview>` and `<AgamThemeScript>` are mounted in `src/app/(app)/agam/layout.tsx`. The layout turns them on
+only when `VERCEL_ENV === "preview"` or `NODE_ENV === "development"`; production renders neither and keeps the base look.
+When on, a floating switcher (לפני | א | ב | ג, collapsible) sets `<html data-agam-theme>` while an officers screen is
+open; the choice persists in localStorage, `?agam-theme=a|b|c|base` overrides it, and the inline script applies it
+before first paint.
 Themes retune tokens and the `ds-*` hook classes only; fonts are self-hosted (OFL, licenses beside them).
 Once a direction is chosen, its values move into `design-system.css` and the switch is removed.
