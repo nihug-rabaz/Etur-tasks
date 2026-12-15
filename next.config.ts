@@ -37,6 +37,14 @@ function allowedDevOrigins(): string[] {
 const nextConfig: NextConfig = {
   allowedDevOrigins: allowedDevOrigins(),
   serverExternalPackages: ["sharp"],
+  // The tracer copies sharp.node but not the libvips shared library it dlopen()s at runtime,
+  // so on Vercel sharp fails with "libvips-cpp.so: cannot open shared object file".
+  outputFileTracingIncludes: {
+    "/**": [
+      "./node_modules/@img/sharp-linux-x64/**/*",
+      "./node_modules/@img/sharp-libvips-linux-x64/**/*",
+    ],
+  },
   images: {
     qualities: [75, 95],
   },
