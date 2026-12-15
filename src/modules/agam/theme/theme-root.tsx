@@ -4,20 +4,21 @@ import { useEffect, useState } from "react";
 import { ChevronDown, Palette } from "lucide-react";
 import "./themes.css";
 
-export type AgamTheme = "base" | "a" | "b" | "c";
+export type AgamTheme = "base" | "a" | "b" | "c" | "d";
 
 const THEMES: Array<{ key: AgamTheme; label: string; hint: string }> = [
   { key: "base", label: "לפני", hint: "העיצוב הנוכחי" },
   { key: "a", label: "א", hint: "רשמי ושקט" },
   { key: "b", label: "ב", hint: "מודרני ובטוח" },
   { key: "c", label: "ג", hint: "חמ״ל" },
+  { key: "d", label: "ד", hint: "כמו המשימות" },
 ];
 
 export const AGAM_THEME_KEY = "agam-theme";
 const COLLAPSED_KEY = "agam-theme-switcher-collapsed";
 
 function isTheme(value: string | null): value is AgamTheme {
-  return value === "base" || value === "a" || value === "b" || value === "c";
+  return value === "base" || value === "a" || value === "b" || value === "c" || value === "d";
 }
 
 /** Applies a theme instantly (no colour fade): block transitions, set, flush styles, unblock. */
@@ -37,8 +38,8 @@ function applyTheme(theme: AgamTheme) {
  * `preview` is decided on the server (agam layout): true only on Vercel preview deployments and in
  * local development. When false nothing renders and no theme is applied, so production keeps the
  * current look. When true:
- * - a floating switcher (לפני | א | ב | ג) lets reviewers change direction live;
- * - the choice persists in localStorage, `?agam-theme=a|b|c|base` overrides it;
+ * - a floating switcher (לפני | א | ב | ג | ד) lets reviewers change direction live;
+ * - the choice persists in localStorage, `?agam-theme=a|b|c|d|base` overrides it;
  * - <AgamThemeScript> applies the stored choice before first paint, so there is no flash.
  * <html data-agam-theme> is removed when the officers screens unmount, so other modules never get it.
  */
@@ -126,7 +127,7 @@ export function AgamThemeRoot({ preview }: { preview: boolean }) {
                   aria-checked={active}
                   title={item.hint}
                   onClick={() => choose(item.key)}
-                  className={`min-h-8 min-w-9 rounded-full px-2.5 text-xs font-bold transition-colors ${
+                  className={`min-h-8 min-w-8 rounded-full px-2 text-xs sm:min-w-9 sm:px-2.5 font-bold transition-colors ${
                     active ? "bg-white text-[#16181d]" : "text-white/80 hover:bg-white/15 hover:text-white"
                   }`}
                 >

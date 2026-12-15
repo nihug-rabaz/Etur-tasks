@@ -49,9 +49,10 @@ Everything is **additive**: utilities have new names (`bg-tone-success-soft`, `r
 
 ## Design directions (officers, for the commander's choice)
 
-`src/modules/agam/theme/` holds three switchable directions on top of the same tokens and components:
+`src/modules/agam/theme/` holds four switchable directions on top of the same tokens and components:
 א "רשמי ושקט" (paper, navy, gold, Frank Ruhl Libre titles), ב "מודרני ובטוח" (matured violet, bold
-hierarchy, soft elevation), ג "חמ״ל" (sand/olive/gold, IBM Plex Sans Hebrew, compact, solid status chips).
+hierarchy, soft elevation), ג "חמ״ל" (sand/olive/gold, IBM Plex Sans Hebrew, compact, solid status chips),
+ד "כמו המשימות" (the tasks module look: white rounded panels, filled tab pills, solid glowing status chips).
 `<AgamThemeRoot preview>` and `<AgamThemeScript>` are mounted in `src/app/(app)/agam/layout.tsx`. The layout turns them on
 only when `VERCEL_ENV === "preview"` or `NODE_ENV === "development"`; production renders neither and keeps the base look.
 When on, a floating switcher (לפני | א | ב | ג, collapsible) sets `<html data-agam-theme>` while an officers screen is

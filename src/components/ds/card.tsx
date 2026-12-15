@@ -72,7 +72,7 @@ export function SectionHeader({
       {Icon ? (
         <span
           className={cx(
-            "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-surface-2",
+            "ds-section-icon inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-surface-2",
             toneInkClass[tone],
           )}
         >

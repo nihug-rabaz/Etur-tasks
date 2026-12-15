@@ -524,3 +524,141 @@ html[data-agam-theme]:not(.dark) .agam-timeline {
   --tl-span-rail: color-mix(in srgb, var(--accent-primary) 50%, var(--surface-1));
   --tl-span-accent: var(--accent-primary);
 }
+
+/* =====================================================================
+ * ד · כמו המשימות — the look of the tasks module, the system's most used screens.
+ * Light grey page, big white panels with large rounded corners and a soft shadow (no outline),
+ * bold 24px titles in a white header panel, separate filled tab pills (purple active, grey idle),
+ * solid status chips with a soft glow, purple icon squares on section heads, orange create button.
+ * Copies the look, not the code: everything below retunes tokens and ds-* hooks only.
+ * ===================================================================== */
+
+html[data-agam-theme="d"] {
+  --radius-chip: 0.625rem;
+  --radius-control: 0.75rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 1.5rem;
+}
+
+html[data-agam-theme="d"]:not(.dark) {
+  --background: #f4f5f7;
+  --surface-1: #ffffff;
+  --surface-2: #f0f1f4;
+  --text-primary: #16181d;
+  --text-secondary: #565a66;
+  --text-muted: #8b909c;
+  --accent-primary: #8b5cf6;
+  --tone-accent: #8b5cf6;
+  --tone-accent-ink: #6d28d9;
+  --tone-success: #10b981;
+  --tone-success-ink: #065f46;
+  --tone-warning: #f59e0b;
+  --tone-warning-ink: #92400e;
+  --tone-danger: #f43f5e;
+  --tone-danger-ink: #9f1239;
+  --ds-hairline: transparent;
+  --ds-hairline-strong: #d9dce3;
+  --ds-divider: rgba(22, 24, 29, 0.06);
+  --ds-shadow-card: 0 12px 32px rgba(22, 24, 29, 0.08);
+  --ds-shadow-raised: 0 16px 40px rgba(22, 24, 29, 0.12);
+  --ds-shadow-pop: 0 24px 56px -16px rgba(22, 24, 29, 0.28);
+  --ds-shadow-inset: none;
+}
+
+html[data-agam-theme="d"] .agam-scope {
+  --agam-orange: #fb923c;
+}
+
+/* Header: a white panel with a bold title, like "משימות פעילות". */
+html[data-agam-theme="d"] .ds-page-header {
+  padding: 1rem 1rem 1.1rem;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+  box-shadow: var(--ds-shadow-card);
+}
+@media (min-width: 640px) {
+  html[data-agam-theme="d"] .ds-page-header {
+    padding: 1.25rem 1.25rem 1.25rem;
+  }
+}
+html[data-agam-theme="d"] .ds-kicker {
+  display: none;
+}
+html[data-agam-theme="d"] .ds-title,
+html[data-agam-theme="d"] .ds-display {
+  font-size: calc(24px * var(--app-font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0;
+}
+html[data-agam-theme="d"] .ds-section-title {
+  font-weight: 700;
+}
+html[data-agam-theme="d"] .ds-section-head {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Section icons: solid purple squares with white glyphs, like the domain groups on the board. */
+html[data-agam-theme="d"] span.ds-section-icon {
+  background: var(--accent-primary);
+  color: #fff;
+  border-radius: 0.75rem;
+}
+html[data-agam-theme="d"] svg.ds-section-icon {
+  box-sizing: content-box;
+  padding: 0.4rem;
+  border-radius: 0.75rem;
+  background: var(--accent-primary);
+  color: #fff;
+}
+
+/* Tabs: separate filled pills, purple when active, grey when idle. */
+html[data-agam-theme="d"] .ds-tabs {
+  gap: 0.5rem;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-agam-theme="d"] .ds-tab[data-variant="pill"] {
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  color: var(--text-secondary);
+}
+html[data-agam-theme="d"] .ds-tab[data-variant="pill"]:hover {
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+html[data-agam-theme="d"] .ds-tab[data-variant="pill"][data-active] {
+  background: var(--accent-primary);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(22, 24, 29, 0.08);
+}
+
+/* Status chips: solid with a soft glow, like the task status buttons. */
+html[data-agam-theme="d"] .ds-badge[data-tone="success"] {
+  background: var(--tone-success);
+  color: #fff;
+  box-shadow: 0 4px 14px -4px rgba(16, 185, 129, 0.75);
+}
+html[data-agam-theme="d"] .ds-badge[data-tone="warning"] {
+  background: var(--tone-warning);
+  color: #fff;
+  box-shadow: 0 4px 14px -4px rgba(245, 158, 11, 0.75);
+}
+html[data-agam-theme="d"] .ds-badge[data-tone="danger"] {
+  background: var(--tone-danger);
+  color: #fff;
+  box-shadow: 0 4px 14px -4px rgba(244, 63, 94, 0.7);
+}
+html[data-agam-theme="d"] .ds-badge > span[aria-hidden] {
+  background: currentColor;
+  opacity: 0.8;
+}
+
+/* Tables: no grey head band, airy rows. */
+html[data-agam-theme="d"] .ds-table thead {
+  background: transparent;
+}
+html[data-agam-theme="d"] .ds-table {
+  padding-inline: 0.25rem;
+}
