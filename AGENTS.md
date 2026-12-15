@@ -20,6 +20,10 @@ Hard rules:
 4. Git commits: human identity only (`liad07` / session override) — never Cursor Agent authorship.
 5. Never commit `.env*` or secrets.
 
+## Read before changing behavior
+
+→ **[`docs/system-map.md`](docs/system-map.md)** — modules, roles, data model, glossary (preferred terms) and known inconsistencies. Use the preferred terms in UI text; update the map when you add or rename a concept.
+
 ## Layout (for coding agents)
 
 | Area | Path |
