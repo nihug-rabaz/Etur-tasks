@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { NotificationSettings } from "@/modules/agam/components/notification-settings";
+import { ProcessTaskSettings } from "@/modules/agam/components/process-task-settings";
 import { TimelineEventsSettings } from "@/modules/agam/components/timeline-events-settings";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import {
@@ -32,9 +33,9 @@ import type {
   AgamStaffMember,
 } from "@/modules/agam/types";
 
-type Tab = "pre" | "interview" | "criteria" | "timeline" | "notifications" | "settings" | "export";
+type Tab = "pre" | "interview" | "criteria" | "timeline" | "notifications" | "manager-notifications" | "settings" | "export";
 
-const VALID_TABS: Tab[] = ["pre", "interview", "criteria", "timeline", "notifications", "settings", "export"];
+const VALID_TABS: Tab[] = ["pre", "interview", "criteria", "timeline", "notifications", "manager-notifications", "settings", "export"];
 
 function tabFromSearch(value: string | null): Tab {
   if (value && VALID_TABS.includes(value as Tab)) return value as Tab;
@@ -97,7 +98,8 @@ export function AgamAdminPage() {
     ["interview", "שאלות ראיון"],
     ["criteria", "קריטריונים"],
     ["timeline", "אירועים קבועים"],
-    ["notifications", "התראות"],
+    ["notifications", "התראות למועמדים"],
+    ["manager-notifications", "התראות למנהלים"],
     ["settings", "הגדרות"],
     ["export", "ייצוא"],
   ];
@@ -137,6 +139,13 @@ export function AgamAdminPage() {
       {tab === "criteria" ? <CriteriaTab criteria={criteria} onChanged={() => void load()} /> : null}
       {tab === "timeline" ? <TimelineEventsSettings /> : null}
       {tab === "notifications" ? <NotificationSettings candidates={candidates} /> : null}
+      {tab === "manager-notifications" ? (
+        <ProcessTaskSettings
+          managerNames={staff
+            .filter((member) => (settings?.process_manager_ids ?? []).includes(member.user_id))
+            .map((member) => member.name)}
+        />
+      ) : null}
       {tab === "settings" ? <SettingsTab org={settings} staff={staff} onChanged={() => void load()} /> : null}
       {tab === "export" ? (
         <ExportTab candidates={candidates} questions={questions} criteria={criteria} />
@@ -628,7 +637,8 @@ function SettingsTab({
       <fieldset className="space-y-2">
         <legend className="text-sm font-bold text-text-secondary">מנהלי תהליך</legend>
         <p className="text-xs text-text-muted">
-          המשימות שנוצרות אוטומטית לפי תאריכי המחזור ישובצו לכל המסומנים. בלי סימון — למי שקבע את התאריך.
+          ההתראות למנהלים (משימות שנוצרות אוטומטית לפי תאריכי המחזור) משובצות לכל המסומנים. שינוי כאן מעביר גם משימות פתוחות
+          שכבר נוצרו. בלי סימון — למי שקבע את התאריך.
         </p>
         {staff.length === 0 ? (
           <p className="text-xs text-text-muted">אין אנשי צוות עם הרשאה למודול.</p>
@@ -655,7 +665,7 @@ function SettingsTab({
         type="button"
         className={primaryButtonClass}
         onClick={async () => {
-          await agamFetch("/api/agam/settings", {
+          const result = await agamFetch<{ reassigned?: number }>("/api/agam/settings", {
             method: "PUT",
             body: JSON.stringify({
               unit_name: unitName,
@@ -663,7 +673,11 @@ function SettingsTab({
               process_manager_ids: managerIds,
             }),
           });
-          toast.success("ההגדרות נשמרו");
+          toast.success(
+            result.reassigned
+              ? `ההגדרות נשמרו · ${result.reassigned} משימות פתוחות עברו למנהלי התהליך`
+              : "ההגדרות נשמרו",
+          );
           onChanged();
         }}
       >

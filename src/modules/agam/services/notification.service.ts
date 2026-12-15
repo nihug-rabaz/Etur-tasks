@@ -103,7 +103,8 @@ export class AgamNotificationService extends BaseService {
     const base = findRuleDefault(key);
     if (!base) return null;
     const rows = await this.loadRows();
-    const merged: NotificationRuleDef = { ...toDef(base, rows.get(key)), ...patch };
+    const defined = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
+    const merged: NotificationRuleDef = { ...toDef(base, rows.get(key)), ...defined };
     const db = this.getDb();
     await db`
       insert into agam_notification_rules (key, enabled, anchor, offset_days, send_time, audience, title, body, link_url, updated_at)

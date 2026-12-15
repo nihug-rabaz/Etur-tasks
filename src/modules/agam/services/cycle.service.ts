@@ -1,6 +1,6 @@
 import { BaseService } from "@/services/base.service";
 import { generateCycleInviteSlug } from "@/modules/agam/lib/cycle-invite";
-import { normalizeCycleSchedule } from "@/modules/agam/lib/cycle-schedule";
+import { CYCLE_SCHEDULE_FIELDS, normalizeCycleSchedule } from "@/modules/agam/lib/cycle-schedule";
 import { normalizeExamOpenings } from "@/modules/agam/lib/exam-openings";
 import {
   YEARBOOK_MONTHS,
@@ -181,8 +181,8 @@ export class AgamCycleService extends BaseService {
     await db`update agam_cycles set schedule = ${schedule}::text::jsonb, updated_at = now() where id = ${id}`;
     const updated = await this.getById(id);
     if (updated && date && date !== previous) {
-      const { AgamTaskLinkService } = await import("@/modules/agam/services/task-link.service");
-      await new AgamTaskLinkService()
+      const { AgamProcessTaskService } = await import("@/modules/agam/services/process-task.service");
+      await new AgamProcessTaskService()
         .ensureForScheduleDate({
           cycleId: id,
           key,
@@ -260,12 +260,10 @@ export class AgamCycleService extends BaseService {
     `;
     const updated = rows[0] ? await this.getById(id) : null;
     if (updated && input.schedule) {
-      const { AgamTaskLinkService, AUTO_TASK_SCHEDULE_KEYS } = await import(
-        "@/modules/agam/services/task-link.service"
-      );
-      const tasks = new AgamTaskLinkService();
+      const { AgamProcessTaskService } = await import("@/modules/agam/services/process-task.service");
+      const tasks = new AgamProcessTaskService();
       const actor = actorId ?? existing.created_by_id ?? null;
-      for (const key of AUTO_TASK_SCHEDULE_KEYS) {
+      for (const { key } of CYCLE_SCHEDULE_FIELDS) {
         const next = nextSchedule[key] ?? null;
         const prev = previousSchedule[key] ?? null;
         if (next && next !== prev) {

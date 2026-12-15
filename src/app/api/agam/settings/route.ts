@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AgamAccessService } from "@/modules/agam/services/access.service";
 import { AgamOrgSettingsService } from "@/modules/agam/services/org-settings.service";
+import { AgamProcessTaskService } from "@/modules/agam/services/process-task.service";
 import { ModuleRoleService } from "@/shared/services/module-role.service";
 
 export async function GET() {
@@ -35,10 +36,15 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Validation failed" }, { status: 400 });
   }
   const service = new AgamOrgSettingsService();
+  const previousManagers = await service.getProcessManagerIds();
   await service.upsert(parsed.data.unit_name, parsed.data.logo_url);
+  let reassigned = 0;
   if (parsed.data.process_manager_ids) {
-    await service.setProcessManagers(parsed.data.process_manager_ids);
+    const next = [...new Set(parsed.data.process_manager_ids)];
+    await service.setProcessManagers(next);
+    const changed = next.length !== previousManagers.length || next.some((id) => !previousManagers.includes(id));
+    if (changed) reassigned = await new AgamProcessTaskService().reassignOpenTasks(next);
   }
   const settings = await service.getSingleton();
-  return NextResponse.json({ settings });
+  return NextResponse.json({ settings, reassigned });
 }
