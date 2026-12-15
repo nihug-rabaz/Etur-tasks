@@ -121,5 +121,9 @@ export function isMorningSummaryDue(
   if (!match) return false;
   const start = Number.parseInt(match[1], 10) * 60 + Number.parseInt(match[2], 10);
   const now = hour * 60 + minute;
-  return now >= start;
+  // One-hour catch-up window (the cron ticks every 10 min). Without an upper bound the whole
+  // morning job — rollover, digest queries, image rendering — re-ran every tick until midnight.
+  return now >= start && now < start + MORNING_SUMMARY_WINDOW_MINUTES;
 }
+
+const MORNING_SUMMARY_WINDOW_MINUTES = 60;
