@@ -177,7 +177,7 @@ export function AgamCandidatePortalPage() {
       <AgamPublicChrome>
         <div className="mx-auto max-w-md space-y-4 p-6">
           <div className={`${panelClass} space-y-4 p-6`}>
-            <h1 className="text-2xl font-extrabold text-text-primary">פורטל מועמד</h1>
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">פורטל מועמד</h1>
             <p className="text-sm text-text-secondary">
               הזינו מספר אישי וטלפון למילוי פרטים וחלק הראיון שלכם.
             </p>
@@ -214,7 +214,7 @@ export function AgamCandidatePortalPage() {
       <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
         <header className={`${panelClass} p-5`}>
           <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">פורטל מועמד</p>
-          <h1 className="mt-1 text-3xl font-extrabold text-text-primary">
+          <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
             {candidate?.full_name ?? "מועמד"}
           </h1>
           <p className="mt-1 text-sm text-text-secondary" dir="ltr">

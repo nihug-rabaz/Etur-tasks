@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Archive, ArrowRight, CalendarDays, Plus } from "lucide-react";
@@ -106,7 +107,7 @@ export function AgamCyclesPage() {
     router.push(archived ? "/agam/cycles?archived=1" : "/agam/cycles");
   };
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
 
   return (
     <div className={pageShellClass}>
@@ -122,7 +123,7 @@ export function AgamCyclesPage() {
                 <ArrowRight size={14} />
                 כל השנתונים
               </button>
-              <h1 className="text-2xl font-extrabold text-text-primary sm:text-3xl">
+              <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                 {activeCohort.label}
               </h1>
               <p className="mt-0.5 text-sm text-text-secondary">
@@ -131,7 +132,7 @@ export function AgamCyclesPage() {
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-extrabold text-text-primary sm:text-3xl">
+              <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                 {archived ? "ארכיון שנתונים" : "שנתונים"}
               </h1>
               <p className="mt-0.5 text-sm text-text-secondary">

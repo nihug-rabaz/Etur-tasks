@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -64,7 +65,7 @@ export function AgamBahad1PrepPage() {
     }
   };
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
   if (!payload) {
     return (
       <div className="mx-auto max-w-3xl p-6">
@@ -93,7 +94,7 @@ export function AgamBahad1PrepPage() {
             <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
               מחזור · {payload.cycle.name}
             </p>
-            <h1 className="mt-1 text-3xl font-extrabold text-text-primary sm:text-4xl">
+            <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               הכנות לבה״ד 1
             </h1>
             <p className="mt-2 text-sm text-text-secondary">

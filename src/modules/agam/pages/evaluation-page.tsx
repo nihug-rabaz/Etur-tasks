@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft } from "lucide-react";
@@ -148,7 +149,7 @@ export function AgamEvaluationPage({
     }
   };
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
   if (criteria.length === 0) {
     return (
       <div className={embedded ? "" : formShellClass}>
@@ -178,7 +179,7 @@ export function AgamEvaluationPage({
                 <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
                   תיק מועמד
                 </p>
-                <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
+                <h1 className="mt-1.5 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                   הערכת יום מיונים
                 </h1>
               </>

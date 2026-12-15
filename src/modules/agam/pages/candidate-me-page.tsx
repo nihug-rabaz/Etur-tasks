@@ -217,7 +217,7 @@ export function AgamCandidateMePage() {
   if (error || !payload) {
     return (
       <div className={`${caseCardClass} px-5 py-8 text-center`}>
-        <h1 className="text-xl font-extrabold text-text-primary">אין תיק מקושר</h1>
+        <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">אין תיק מקושר</h1>
         <p className="mt-2 text-sm leading-relaxed text-text-secondary">
           {error || "לא נמצא תיק מועמד לחשבון זה. התחברו עם אותו מייל Google שנרשמתם בשאלון המקדים."}
         </p>
@@ -285,7 +285,7 @@ export function AgamCandidateMePage() {
       <section className={`${caseCardClass} px-4 py-4 sm:px-5`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-[1.35rem] font-extrabold leading-tight tracking-tight text-text-primary sm:text-2xl">
+            <h1 className="truncate text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               {candidate.full_name}
             </h1>
             <p className="mt-1 text-sm font-semibold text-text-secondary">

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -91,7 +92,7 @@ export function AgamAdminPage() {
     void load();
   }, []);
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
 
   const tabs: Array<[Tab, string]> = [
     ["pre", "שאלון מקדים"],
@@ -107,7 +108,7 @@ export function AgamAdminPage() {
   return (
     <div className="flex w-full flex-col gap-5 px-3 py-5 sm:px-4 lg:px-5">
       <div>
-        <h1 className="text-3xl font-extrabold text-text-primary">פאנל ניהול</h1>
+        <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">פאנל ניהול</h1>
         <p className="mt-1 text-sm text-text-secondary">שאלון, קריטריונים, ציר זמן, התראות, הגדרות וייצוא</p>
       </div>
       <div className="flex flex-wrap gap-2">

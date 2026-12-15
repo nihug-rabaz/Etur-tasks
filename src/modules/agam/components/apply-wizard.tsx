@@ -124,7 +124,7 @@ export function AgamApplyWizard({ inviteSlug }: { inviteSlug?: string }) {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-tone-danger/10 text-tone-danger-ink">
             <CalendarDays size={28} />
           </div>
-          <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-text-primary">הקישור אינו פעיל</h1>
+          <h1 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">הקישור אינו פעיל</h1>
           <p className="mt-2 text-sm leading-relaxed text-text-secondary">
             {cycleError}. בקשו מהצוות קישור הרשמה מעודכן למחזור שלכם.
           </p>
@@ -151,7 +151,7 @@ export function AgamApplyWizard({ inviteSlug }: { inviteSlug?: string }) {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-2 text-text-primary">
             <CheckCircle2 size={28} />
           </div>
-          <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-text-primary">תודה</h1>
+          <h1 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">תודה</h1>
           <p className="mt-2 text-sm leading-relaxed text-text-secondary">
             {cycle
               ? `השאלון התקבל ונרשמתם למחזור «${cycle.name}». מחכים לפגוש אתכם ביום המיונים.`
@@ -190,7 +190,7 @@ export function AgamApplyWizard({ inviteSlug }: { inviteSlug?: string }) {
         <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
           שאלון מקדים
         </p>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
+        <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
           {cycle ? cycle.name : "יום מיונים · קורס קציני דת"}
         </h1>
         <p className="mt-2 text-sm text-text-secondary">

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Archive, CalendarDays, Check, ChevronDown, Flag, Link2, ListTodo, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2, Trophy, UserPlus, Users } from "lucide-react";
@@ -86,7 +87,7 @@ export function AgamCycleDetailPage() {
     return counts;
   }, [candidates]);
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
   if (!payload) {
     return (
       <div className="mx-auto max-w-3xl p-6">
@@ -195,7 +196,7 @@ export function AgamCycleDetailPage() {
               <CalendarDays size={18} />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-2xl font-extrabold tracking-tight text-text-primary">
+              <h1 className="truncate text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                 {cycle.name}
               </h1>
               {metaLine ? (

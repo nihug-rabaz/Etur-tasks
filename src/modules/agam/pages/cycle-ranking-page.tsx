@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Reorder, useDragControls } from "framer-motion";
@@ -99,7 +100,7 @@ export function AgamCycleRankingPage() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
   if (!payload) {
     return (
       <div className="mx-auto max-w-3xl p-6">
@@ -174,7 +175,7 @@ export function AgamCycleRankingPage() {
               <Trophy size={20} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold tracking-tight text-text-primary">דירוג מועמדים</h1>
+              <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">דירוג מועמדים</h1>
               <p className="mt-0.5 text-sm text-text-secondary">
                 {editable ? "גררו את הכרטיסים או השתמשו בחיצים כדי לקבוע את הסדר" : "הדירוג של המחזור"}
                 <span className="mx-1.5 opacity-40">·</span>
