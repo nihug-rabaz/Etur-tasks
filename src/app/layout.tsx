@@ -35,9 +35,22 @@ const fredoka = Fredoka({
   weight: ["400", "500", "600", "700"],
 });
 
+// Link previews (WhatsApp, Telegram…) need absolute URLs; NEXTAUTH_URL is the site's own
+// origin on production and on the dev preview.
+const siteUrl = process.env.NEXTAUTH_URL || "https://etur.rabaz.co.il";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "מערכת ניהול משימות",
   description: "ניהול משימות ידידותי ליחידה ארגונית.",
+  // The image comes from app/opengraph-image.jpg (the department logo, 1200×630).
+  openGraph: {
+    type: "website",
+    locale: "he_IL",
+    siteName: "מדור אומ״ץ",
+    title: "מדור אומ״ץ",
+    description: "מערכת העבודה של מדור אומ״ץ — הרבנות הצבאית",
+  },
   applicationName: "משימות",
   appleWebApp: {
     capable: true,
