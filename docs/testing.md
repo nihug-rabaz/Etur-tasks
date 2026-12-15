@@ -20,9 +20,11 @@ with as little manual checking as possible and no risk to real data.
   **both** dev and main. They catch: site down, DB down or slow, broken build, an API that
   crashes (500) instead of refusing (401), missing static files, broken sign-in configuration.
 - **Flow checks (user stories)** — sign in, click through a flow, save data. They run **only on dev**.
-  Today dev and production share one database, which is acceptable only while the area under test
-  holds no real data (true for the officers app now). Before flow checks touch an area with real
-  data (tasks, malshabim, nagadim, dovrut), dev needs its own database.
+  Since 15.12.2026 dev has its own database (the old Neon DB, eu-central-1; branch-scoped
+  `DATABASE_URL` for Preview / `dev` in Vercel), so writes on dev never touch production.
+  `/api/health` reports `dbProvider` (`neon` on dev, `supabase` on production) to confirm it.
+- **Migrations go to both databases:** production (Supabase MCP or the apply script) and the dev
+  Neon DB. Neon's data is an old copy — fine for testing, not a mirror of production.
 
 ## Next step: automate the user stories (dev only)
 
@@ -36,10 +38,9 @@ tests that run after the preview deploy:
 
 ## Setup still needed
 
-- **Preview smoke checks are skipped** until the preview can be reached by CI: `dev.etur.rabaz.co.il`
-  is behind Vercel deployment protection. In Vercel → project → Settings → Deployment Protection,
-  turn on *Protection Bypass for Automation*, then add the value as the GitHub secret
-  `VERCEL_AUTOMATION_BYPASS_SECRET`. Until then the preview run shows a warning, not a failure.
+- `dev.etur.rabaz.co.il` is behind Vercel deployment protection: CI passes it with the
+  `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret (set). People without a Vercel account
+  (Baruchi, Rabbi Kobi) see a Vercel login page instead of the app.
 - **Production smoke and uptime start working once these workflows are on `main`.**
 - Uptime alerts are GitHub failure emails (to whoever last changed `uptime.yml`). To get them,
   keep *Actions* notifications on in GitHub → Settings → Notifications.
