@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { AgamCreateMenu } from "@/modules/agam/components/create-menu";
@@ -11,7 +11,7 @@ import { CohortSpotlight } from "@/modules/agam/components/cohort-spotlight";
 import { AgamTimelineStrip } from "@/modules/agam/components/timeline-strip";
 import { AgamTaskRow } from "@/modules/agam/components/task-row";
 import { canAdmin, canEvaluate, canRamad } from "@/modules/agam/lib/permissions";
-import { panelClass, pageShellClass } from "@/modules/agam/lib/ui";
+import { Card, EmptyState, LoadingState, PageHeader, PageShell, SectionHeader, buttonClass } from "@/components/ds";
 import type { AgamCandidate, AgamCycle, AgamLinkedTask, AgamOrgSettings, AgamTimelineEventItem } from "@/modules/agam/types";
 import type { ModuleRole } from "@/shared/modules/types";
 
@@ -104,29 +104,23 @@ export function AgamDashboardPage({
   }, [hasSSR]);
 
   if (!loaded) {
-    return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+    return <LoadingState />;
   }
 
   return (
-    <div className={`${pageShellClass} gap-5`}>
-      <header className="flex flex-wrap items-center justify-between gap-4 px-1 pt-1">
-        <div className="flex min-w-0 items-center gap-3.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+    <PageShell>
+      <PageHeader
+        kicker="הרבנות הצבאית · מיון לקורס קציני דת"
+        title={settings?.unit_name ?? "קצינים"}
+        media={
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={settings?.logo_url || "/logo-mador-omtz.png"}
             alt=""
-            className="h-12 w-12 shrink-0 rounded-2xl bg-surface-1 object-contain p-1.5 shadow-sm ring-1 ring-black/[0.05] dark:ring-white/10"
+            className="h-12 w-12 shrink-0 rounded-card bg-surface-1 object-contain p-1.5 shadow-card"
           />
-          <div className="min-w-0">
-            <h1 className="truncate text-2xl font-black tracking-tight text-text-primary">
-              {settings?.unit_name ?? "קצינים"}
-            </h1>
-            <p className="truncate text-xs font-semibold text-text-muted">
-              הרבנות הצבאית · מיון לקורס קציני דת
-            </p>
-          </div>
-        </div>
-        {canEvaluate(role) ? (
+        }
+        actions={canEvaluate(role) ? (
           <AgamCreateMenu
             cycles={cycles}
             onCycleCreated={(cycle) => {
@@ -144,10 +138,10 @@ export function AgamDashboardPage({
             }}
           />
         ) : null}
-      </header>
+      />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="flex min-w-0 flex-col gap-5">
+      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <CohortSpotlight
             cycles={cycles}
             candidates={candidates}
@@ -180,7 +174,7 @@ export function AgamDashboardPage({
           />
         </div>
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-20">
+        <aside className="flex flex-col gap-4 sm:gap-5 lg:sticky lg:top-20">
           <AgamTimelineStrip
             events={timelineEvents}
             cycle={timelineCycle}
@@ -193,7 +187,7 @@ export function AgamDashboardPage({
           />
         </aside>
       </div>
-    </div>
+    </PageShell>
   );
 }
 
@@ -215,36 +209,31 @@ function GeneralTasksCard({
   const done = tasks.filter((task) => task.status === "completed");
   const visible = [...openTasks, ...done].slice(0, 6);
   return (
-    <article className={`${panelClass} px-5 pb-4 pt-4`}>
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setOpen((current) => !current)}
-          aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-2 text-start"
-        >
-          <h2 className="text-base font-extrabold text-text-primary">משימות</h2>
-          <span className="text-xs font-semibold text-text-muted">{openTasks.length} פתוחות</span>
-          <ChevronDown
-            size={16}
-            className={`ms-auto shrink-0 text-text-muted transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-          />
-        </button>
-        {canEdit ? (
-          <CreateAgamTaskDrawer
-            requireCycle
-            onCreated={onChanged}
-            triggerLabel="משימה"
-            triggerClassName="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-text-primary transition hover:bg-surface-2"
-          />
-        ) : null}
-      </div>
+    <Card as="article" padding="none">
+      <SectionHeader
+        icon={ListChecks}
+        tone="accent"
+        title="משימות"
+        meta={`${openTasks.length} פתוחות`}
+        open={open}
+        onToggle={() => setOpen((current) => !current)}
+        action={
+          canEdit ? (
+            <CreateAgamTaskDrawer
+              requireCycle
+              onCreated={onChanged}
+              triggerLabel="משימה"
+              triggerClassName={buttonClass({ variant: "ghost", size: "sm" })}
+            />
+          ) : null
+        }
+      />
       {open ? (
-        <ul className="mt-3 space-y-1.5">
-          {visible.length === 0 ? (
-            <li className="text-sm text-text-muted">אין משימות עדיין.</li>
-          ) : (
-            visible.map((task) => (
+        visible.length === 0 ? (
+          <EmptyState compact title="אין משימות עדיין." />
+        ) : (
+          <ul className="space-y-1.5 p-3 sm:p-4">
+            {visible.map((task) => (
               <AgamTaskRow
                 key={task.id}
                 task={task}
@@ -252,10 +241,10 @@ function GeneralTasksCard({
                 canAdmin={canAdmin}
                 onSaved={onChanged}
               />
-            ))
-          )}
-        </ul>
+            ))}
+          </ul>
+        )
       ) : null}
-    </article>
+    </Card>
   );
 }

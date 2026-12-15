@@ -90,7 +90,7 @@ export function AgamBahad1PrepPage() {
             <Flag size={22} />
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+            <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
               מחזור · {payload.cycle.name}
             </p>
             <h1 className="mt-1 text-3xl font-extrabold text-text-primary sm:text-4xl">
@@ -146,7 +146,7 @@ export function AgamBahad1PrepPage() {
                           } disabled:opacity-60`}
                         >
                           <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] ${
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-2xs ${
                               checked
                                 ? "border-text-primary bg-text-primary text-white"
                                 : "border-black/20 dark:border-white/25"

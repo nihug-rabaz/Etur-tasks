@@ -48,52 +48,53 @@ export function AgamSectionNav({ role }: { role: ModuleRole | null }) {
 
   return (
     <>
-      {/* Desktop: floating glass rail on the inline-end (right in RTL) */}
+      {/* Desktop: floating rail at the start edge (right in RTL) */}
       <aside
-        className="agam-float-nav pointer-events-none fixed start-2 top-1/2 z-30 hidden -translate-y-1/2 md:block lg:start-3"
+        className="pointer-events-none fixed start-2 top-1/2 z-30 hidden -translate-y-1/2 md:block lg:start-3"
         aria-label="ניווט קצינים"
       >
-        <nav className="agam-float-nav__panel pointer-events-auto flex w-[4.75rem] flex-col gap-1 p-2">
-          {items.map((item) => {
-            const active = isActive(pathname, item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={item.label}
-                className={`agam-float-nav__item ${active ? "agam-float-nav__item--active" : ""}`}
-              >
-                <Icon size={18} strokeWidth={2.1} className="text-inherit" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+        <nav className={`${PANEL} pointer-events-auto flex w-[4.75rem] flex-col gap-1 p-2`}>
+          {items.map((item) => (
+            <NavItem key={item.href} item={item} active={isActive(pathname, item.href)} />
+          ))}
         </nav>
       </aside>
 
-      {/* Mobile: floating glass dock */}
+      {/* Mobile: bottom dock */}
       <nav
-        className="agam-float-nav__mobile pointer-events-auto fixed inset-x-3 bottom-3 z-30 md:hidden"
+        className="pointer-events-auto fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 md:hidden"
         aria-label="ניווט קצינים"
       >
-        <div className="agam-float-nav__panel flex items-stretch justify-between gap-0.5 p-1.5">
-          {items.map((item) => {
-            const active = isActive(pathname, item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`agam-float-nav__item agam-float-nav__item--mobile ${active ? "agam-float-nav__item--active" : ""}`}
-              >
-                <Icon size={16} strokeWidth={2.1} className="text-inherit" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+        <div className={`${PANEL} flex items-stretch justify-between gap-0.5 p-1.5`}>
+          {items.map((item) => (
+            <NavItem key={item.href} item={item} active={isActive(pathname, item.href)} mobile />
+          ))}
         </div>
       </nav>
     </>
+  );
+}
+
+const PANEL =
+  "rounded-panel bg-[color-mix(in_srgb,var(--surface-glass)_90%,transparent)] shadow-raised backdrop-blur-xl";
+
+function NavItem({ item, active, mobile = false }: { item: (typeof ITEMS)[number]; active: boolean; mobile?: boolean }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      title={item.label}
+      aria-current={active ? "page" : undefined}
+      className={`ds-focus flex flex-col items-center justify-center gap-1 rounded-card text-center text-2xs font-bold leading-tight transition ${
+        mobile ? "min-w-0 flex-1 px-0.5 py-2" : "px-1 py-2.5"
+      } ${
+        active
+          ? "bg-accent-primary text-white shadow-[0_8px_18px_-10px_color-mix(in_srgb,var(--accent-primary)_80%,transparent)]"
+          : "text-text-secondary hover:bg-tone-accent-soft hover:text-text-primary"
+      }`}
+    >
+      <Icon size={mobile ? 17 : 18} strokeWidth={2.1} />
+      <span className="max-w-full truncate">{item.label}</span>
+    </Link>
   );
 }

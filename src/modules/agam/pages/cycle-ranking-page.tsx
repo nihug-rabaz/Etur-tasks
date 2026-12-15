@@ -28,9 +28,9 @@ import type { ModuleRole } from "@/shared/modules/types";
 type RankingPayload = { cycle: AgamCycle; rows: AgamRankingRow[]; role: ModuleRole };
 
 const PODIUM_TONES = [
-  "bg-amber-400/20 text-amber-800 ring-amber-500/30 dark:text-amber-200",
-  "bg-slate-300/30 text-slate-700 ring-slate-400/30 dark:text-slate-200",
-  "bg-orange-300/25 text-orange-800 ring-orange-400/30 dark:text-orange-200",
+  "bg-tone-warning/20 text-tone-warning-ink ring-tone-warning/30",
+  "bg-tone-neutral/30 text-tone-neutral-ink ring-tone-neutral/30",
+  "bg-tone-highlight/25 text-tone-highlight-ink ring-tone-highlight/30",
 ];
 
 function byDayScore(a: AgamRankingRow, b: AgamRankingRow): number {
@@ -170,7 +170,7 @@ export function AgamCycleRankingPage() {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-700 dark:text-amber-300">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-tone-warning/15 text-tone-warning-ink">
               <Trophy size={20} />
             </div>
             <div className="min-w-0">
@@ -257,7 +257,7 @@ export function AgamCycleRankingPage() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-extrabold text-text-primary">לא מדורגים</h2>
-              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold tabular-nums text-text-muted">
+              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-2xs font-bold tabular-nums text-text-muted">
                 {unranked.length}
               </span>
             </div>
@@ -325,7 +325,7 @@ function RankingItem({
       value={row}
       dragListener={false}
       dragControls={controls}
-      className="group relative flex items-center gap-3 rounded-2xl bg-surface-1 px-3 py-2.5 shadow-[0_1px_3px_rgba(22,24,29,0.08),inset_0_0_0_1px_rgba(22,24,29,0.05)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+      className="group relative flex items-center gap-3 rounded-2xl bg-surface-1 px-3 py-2.5 shadow-card"
       whileDrag={{ scale: 1.015, boxShadow: "0 14px 32px rgba(22,24,29,0.16)", zIndex: 10 }}
     >
       {editable ? (
@@ -373,7 +373,7 @@ function RankingItem({
             type="button"
             aria-label="הוצאה מהדירוג"
             title="הוצאה מהדירוג"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted opacity-0 transition hover:bg-rose-500/10 hover:text-rose-600 group-hover:opacity-100 focus-visible:opacity-100"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted opacity-0 transition hover:bg-tone-danger/10 hover:text-tone-danger-ink group-hover:opacity-100 focus-visible:opacity-100"
             onClick={onRemove}
           >
             <X size={15} />
@@ -402,7 +402,7 @@ function CandidateSummary({ row }: { row: AgamRankingRow }) {
         >
           {row.full_name}
         </Link>
-        <p className="text-[11px] text-text-muted">
+        <p className="text-2xs text-text-muted">
           <span dir="ltr" className="tabular-nums">
             {row.personal_number}
           </span>
@@ -415,7 +415,7 @@ function CandidateSummary({ row }: { row: AgamRankingRow }) {
           {metrics.map((metric) => (
             <div
               key={metric.label}
-              className="inline-flex items-baseline gap-1 rounded-lg bg-surface-2 px-2 py-1 text-[11px]"
+              className="inline-flex items-baseline gap-1 rounded-lg bg-surface-2 px-2 py-1 text-2xs"
             >
               <dt className="font-semibold text-text-muted">{metric.label}</dt>
               <dd className="font-extrabold tabular-nums text-text-primary">{metric.value}</dd>

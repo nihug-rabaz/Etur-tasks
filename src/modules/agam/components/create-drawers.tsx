@@ -345,7 +345,7 @@ export function CreateCandidateDrawer({
             </label>
           </div>
           {isExceptional ? (
-            <div className="ui-card flex items-start gap-2 rounded-2xl bg-rose-500/10 p-3.5 text-sm font-bold text-rose-700 dark:text-rose-200">
+            <div className="ui-card flex items-start gap-2 rounded-2xl bg-tone-danger/10 p-3.5 text-sm font-bold text-tone-danger-ink">
               <AlertTriangle size={18} className="mt-0.5 shrink-0" />
               חייל חריג: מדד תכנוני {planningIndex} ודפ״ר מתחת ל-30
             </div>

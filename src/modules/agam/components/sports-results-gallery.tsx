@@ -94,7 +94,7 @@ function SportsPhotoCard({
       </a>
       <div className="flex items-center gap-2 px-2 py-1.5">
         <label
-          className={`inline-flex min-w-0 flex-1 items-center gap-1.5 text-[10px] font-semibold ${
+          className={`inline-flex min-w-0 flex-1 items-center gap-1.5 text-2xs font-semibold ${
             canApprove ? "cursor-pointer text-text-secondary" : "text-text-muted"
           }`}
         >
@@ -107,9 +107,9 @@ function SportsPhotoCard({
               onChange={(event) => void setApproval(event.target.checked)}
             />
             <span
-              className={`flex h-4 w-4 items-center justify-center rounded border transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500/40 ${
+              className={`flex h-4 w-4 items-center justify-center rounded border transition peer-focus-visible:ring-2 peer-focus-visible:ring-tone-success/40 ${
                 approved
-                  ? "border-emerald-600 bg-emerald-600 text-white"
+                  ? "border-emerald-600 bg-tone-success text-white"
                   : "border-black/20 bg-surface-1 dark:border-white/25"
               } ${canApprove ? "" : "opacity-80"}`}
               aria-hidden
@@ -129,7 +129,7 @@ function SportsPhotoCard({
               : "אישור"}
           </span>
         </label>
-        <span className="shrink-0 text-[10px] font-semibold text-text-muted">{formatAgamDate(document.created_at)}</span>
+        <span className="shrink-0 text-2xs font-semibold text-text-muted">{formatAgamDate(document.created_at)}</span>
       </div>
     </div>
   );

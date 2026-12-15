@@ -56,7 +56,7 @@ function isAnswerCorrect(review: ReviewKey, questionId: string, answers: Candida
 
 const HEBREW_LETTERS = ["א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י"];
 
-const pillClass = "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold";
+const pillClass = "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-2xs font-bold";
 
 function ExamIcon({ examId, size }: { examId: string; size: number }) {
   return examId.startsWith("weapon") ? <Crosshair size={size} /> : <BookOpen size={size} />;
@@ -73,7 +73,7 @@ function StatusPill({ exam }: { exam: CandidateExamBoardItem }) {
   }
   if (exam.status === "submitted") {
     return (
-      <span className={`${pillClass} border-emerald-700/40 text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-300`}>
+      <span className={`${pillClass} border-emerald-700/40 text-tone-success-ink dark:border-emerald-400/40`}>
         <Check size={10} strokeWidth={3} />
         הוגש
       </span>
@@ -81,7 +81,7 @@ function StatusPill({ exam }: { exam: CandidateExamBoardItem }) {
   }
   if (exam.status === "in_progress") {
     return (
-      <span className={`${pillClass} border-amber-700/40 text-amber-800 dark:border-amber-400/40 dark:text-amber-300`}>
+      <span className={`${pillClass} border-amber-700/40 text-tone-warning-ink dark:border-amber-400/40`}>
         בתהליך
       </span>
     );
@@ -96,15 +96,15 @@ function ExamGroupHeader({ title, description }: { title: string; description: s
   return (
     <div className="border-b border-border-weak/50 pb-2.5">
       <h4 className="text-sm font-extrabold text-text-primary">{title}</h4>
-      <p className="mt-0.5 text-[12px] leading-relaxed text-text-secondary">{description}</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">{description}</p>
     </div>
   );
 }
 
 function scoreColor(score: number) {
-  if (score >= 80) return "text-emerald-800 dark:text-emerald-300";
-  if (score >= 60) return "text-amber-800 dark:text-amber-300";
-  return "text-rose-800 dark:text-rose-300";
+  if (score >= 80) return "text-tone-success-ink";
+  if (score >= 60) return "text-tone-warning-ink";
+  return "text-tone-danger-ink";
 }
 
 function ScoreBanner({ result }: { result: CandidateExamResult }) {
@@ -112,11 +112,11 @@ function ScoreBanner({ result }: { result: CandidateExamResult }) {
     <div className="flex items-center gap-4 rounded-lg border border-border-weak/60 bg-surface-2/50 px-4 py-3.5">
       <div className={`flex shrink-0 flex-col items-center leading-none ${scoreColor(result.score)}`}>
         <span className="text-[34px] font-black tabular-nums">{result.score}</span>
-        <span className="mt-1 text-[11px] font-bold opacity-80">מתוך 100</span>
+        <span className="mt-1 text-2xs font-bold opacity-80">מתוך 100</span>
       </div>
       <div className="min-w-0 border-s border-border-weak/70 ps-4">
         <p className="text-sm font-extrabold text-text-primary">הציון שלכם</p>
-        <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-text-secondary">
+        <p className="mt-0.5 text-sm font-semibold tabular-nums text-text-secondary">
           {result.correct} מתוך {result.total} תשובות נכונות
         </p>
       </div>
@@ -155,8 +155,8 @@ function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () =
             exam.locked
               ? "text-text-muted"
               : official
-                ? "text-violet-700 dark:text-violet-300"
-                : "text-sky-700 dark:text-sky-300"
+                ? "text-tone-accent-ink"
+                : "text-tone-info-ink"
           }
         >
           {exam.locked ? <Lock size={17} /> : <ExamIcon examId={exam.id} size={17} />}
@@ -167,16 +167,16 @@ function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () =
         </span>
       </div>
 
-      <h5 className={`mt-2.5 text-[15px] font-extrabold leading-snug ${exam.locked ? "text-text-secondary" : "text-text-primary"}`}>
+      <h5 className={`mt-2.5 text-sm font-extrabold leading-snug ${exam.locked ? "text-text-secondary" : "text-text-primary"}`}>
         {exam.title}
       </h5>
-      <p className="mt-1 text-[12px] leading-relaxed text-text-secondary">{exam.blurb}</p>
+      <p className="mt-1 text-xs leading-relaxed text-text-secondary">{exam.blurb}</p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-text-muted">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs font-semibold text-text-muted">
         <span>{exam.questionCount} שאלות</span>
         <span>{exam.category}</span>
         {exam.status === "in_progress" && !exam.locked ? (
-          <span className="text-amber-800 dark:text-amber-300">
+          <span className="text-tone-warning-ink">
             {exam.answeredCount}/{exam.questionCount} נענו
           </span>
         ) : null}
@@ -188,7 +188,7 @@ function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () =
           <span className={`text-lg font-black tabular-nums leading-none ${scoreColor(exam.result.score)}`}>
             {exam.result.score}
           </span>
-          <span className="text-[11px] font-semibold tabular-nums text-text-secondary">
+          <span className="text-2xs font-semibold tabular-nums text-text-secondary">
             ציון · {exam.result.correct}/{exam.result.total} נכונות
           </span>
         </div>
@@ -196,12 +196,12 @@ function ExamCard({ exam, onOpen }: { exam: CandidateExamBoardItem; onOpen: () =
 
       <div className="mt-auto pt-3">
         {exam.locked ? (
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-text-secondary">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
             <CalendarClock size={13} />
             {exam.opensOn ? `ייפתח ב־${formatAgamDate(exam.opensOn)}` : "מועד הפתיחה טרם נקבע"}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-text-primary underline-offset-4 group-hover:underline">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-text-primary underline-offset-4 group-hover:underline">
             <PenLine size={13} />
             {cta}
           </span>
@@ -444,7 +444,7 @@ export function CandidateKnowledgeExams({
           open={sectionOpen}
           onToggle={() => setSectionOpen((current) => !current)}
           action={
-            <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
+            <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-2xs font-bold tabular-nums text-text-muted">
               {exams.length}
             </span>
           }
@@ -572,7 +572,7 @@ export function CandidateKnowledgeExams({
               </div>
               <div className="flex flex-wrap gap-2">
                 {readOnly && !isPractice ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/40 px-3 py-2 text-xs font-bold text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/40 px-3 py-2 text-xs font-bold text-tone-success-ink dark:border-emerald-400/40">
                     <Check size={14} strokeWidth={3} />
                     המבחן הוגש
                   </span>
@@ -581,7 +581,7 @@ export function CandidateKnowledgeExams({
                     {nextMistake !== undefined ? (
                       <button
                         type="button"
-                        className={`${secondaryButtonClass} text-rose-700 dark:text-rose-300`}
+                        className={`${secondaryButtonClass} text-tone-danger-ink`}
                         onClick={() => setIndex(nextMistake)}
                       >
                         <X size={14} strokeWidth={2.75} />
@@ -644,10 +644,10 @@ export function CandidateKnowledgeExams({
                   {isPractice ? <Dumbbell size={16} /> : <ShieldCheck size={16} />}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-extrabold text-text-primary">
+                  <p className="text-sm font-extrabold text-text-primary">
                     {isPractice ? "מבחן תרגול" : "מבחן רשמי"}
                   </p>
-                  <p className="text-[12px] leading-relaxed text-text-secondary">
+                  <p className="text-xs leading-relaxed text-text-secondary">
                     {isPractice
                       ? review
                         ? "השאלות המסומנות באדום הן טעויות — התשובה הנכונה מסומנת בירוק."
@@ -658,7 +658,7 @@ export function CandidateKnowledgeExams({
               </div>
 
               <div>
-                <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-bold text-text-muted">
+                <div className="mb-2 flex items-center justify-between gap-2 text-2xs font-bold text-text-muted">
                   <span>
                     {doneIds.size} מתוך {total} נענו
                   </span>
@@ -684,17 +684,17 @@ export function CandidateKnowledgeExams({
                             : "bg-surface-2 text-text-muted hover:bg-surface-2/90"
                         : correct
                           ? active
-                            ? "bg-emerald-600 text-white"
-                            : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                            ? "bg-tone-success text-white"
+                            : "bg-tone-success/15 text-tone-success-ink"
                           : active
-                            ? "bg-rose-600 text-white"
-                            : "bg-rose-500/15 text-rose-800 dark:text-rose-200";
+                            ? "bg-tone-danger text-white"
+                            : "bg-tone-danger/15 text-tone-danger-ink";
                     return (
                       <button
                         key={question.id}
                         type="button"
                         onClick={() => goToQuestion(questionIndex)}
-                        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-[11px] font-extrabold tabular-nums transition ${tone}`}
+                        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-2xs font-extrabold tabular-nums transition ${tone}`}
                         aria-label={`שאלה ${questionIndex + 1}`}
                       >
                         {questionIndex + 1}
@@ -706,37 +706,37 @@ export function CandidateKnowledgeExams({
 
               <div className="rounded-lg border border-border-weak/60 bg-surface-2/40 px-4 py-4">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-[11px] font-bold text-text-muted">
+                  <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-2xs font-bold text-text-muted">
                     שאלה {index + 1}
                   </span>
                   {currentQuestion.multi ? (
-                    <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-[11px] font-bold text-text-primary">
+                    <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-2xs font-bold text-text-primary">
                       בחירה מרובה
                     </span>
                   ) : (
-                    <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-[11px] font-bold text-text-muted">
+                    <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-2xs font-bold text-text-muted">
                       בחירה אחת
                     </span>
                   )}
                   {review ? (
                     isAnswerCorrect(review, currentQuestion.id, answers) ? (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700/40 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700/40 px-2 py-0.5 text-2xs font-bold text-tone-success-ink dark:border-emerald-400/40">
                         <Check size={11} strokeWidth={3} />
                         ענית נכון
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-rose-700/40 px-2 py-0.5 text-[11px] font-bold text-rose-800 dark:border-rose-400/40 dark:text-rose-300">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-rose-700/40 px-2 py-0.5 text-2xs font-bold text-tone-danger-ink dark:border-rose-400/40">
                         <X size={11} strokeWidth={3} />
                         {(answers[currentQuestion.id]?.length ?? 0) > 0 ? "טעות" : "לא נענתה"}
                       </span>
                     )
                   ) : readOnly ? (
-                    <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-[11px] font-bold text-text-muted">
+                    <span className="rounded-md border border-border-weak/70 px-2 py-0.5 text-2xs font-bold text-text-muted">
                       לתצוגה בלבד
                     </span>
                   ) : null}
                 </div>
-                <p className="whitespace-pre-line text-[16px] font-extrabold leading-relaxed text-text-primary">
+                <p className="whitespace-pre-line text-base font-extrabold leading-relaxed text-text-primary">
                   {currentQuestion.prompt}
                 </p>
               </div>
@@ -749,18 +749,18 @@ export function CandidateKnowledgeExams({
                   const wrongPick = Boolean(review) && selected && !isKey;
                   const rowTone = review
                     ? isKey
-                      ? "bg-emerald-500/10 ring-1 ring-emerald-600/40"
+                      ? "bg-tone-success/10 ring-1 ring-tone-success/40"
                       : wrongPick
-                        ? "bg-rose-500/10 ring-1 ring-rose-600/40"
+                        ? "bg-tone-danger/10 ring-1 ring-tone-danger/40"
                         : "bg-surface-2/40 opacity-80"
                     : selected
                       ? "bg-surface-2 ring-1 ring-text-primary/50"
                       : "bg-surface-2/40 hover:bg-surface-2";
                   const badgeTone = review
                     ? isKey
-                      ? "bg-emerald-600 text-white"
+                      ? "bg-tone-success text-white"
                       : wrongPick
-                        ? "bg-rose-600 text-white"
+                        ? "bg-tone-danger text-white"
                         : "bg-surface-1 text-text-muted"
                     : selected
                       ? "bg-text-primary text-surface-1"
@@ -776,7 +776,7 @@ export function CandidateKnowledgeExams({
                         }`}
                       >
                         <span
-                          className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[12px] font-extrabold ${badgeTone}`}
+                          className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-extrabold ${badgeTone}`}
                         >
                           {wrongPick ? (
                             <X size={14} strokeWidth={3} />
@@ -792,8 +792,8 @@ export function CandidateKnowledgeExams({
                           </span>
                           {review && (isKey || wrongPick) ? (
                             <span
-                              className={`mt-1 block text-[11px] font-extrabold ${
-                                isKey ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"
+                              className={`mt-1 block text-2xs font-extrabold ${
+                                isKey ? "text-tone-success-ink" : "text-tone-danger-ink"
                               }`}
                             >
                               {isKey ? (selected ? "התשובה הנכונה · בחרת בה" : "התשובה הנכונה") : "הבחירה שלך"}

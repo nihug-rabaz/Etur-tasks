@@ -7,7 +7,7 @@ import { CreateCandidateDrawer } from "@/modules/agam/components/create-drawers"
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import type { AgamCandidate } from "@/modules/agam/types";
 import { canAdmin, canEvaluate, canRamad } from "@/modules/agam/lib/permissions";
-import { pageShellClass, panelClass, panelPadClass } from "@/modules/agam/lib/ui";
+import { LoadingState, PageHeader, PageShell } from "@/components/ds";
 import type { ModuleRole } from "@/shared/modules/types";
 
 export function AgamCandidatesPage({ archived }: { archived: boolean }) {
@@ -34,31 +34,19 @@ export function AgamCandidatesPage({ archived }: { archived: boolean }) {
   }, [load]);
 
   if (!loaded) {
-    return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+    return <LoadingState />;
   }
 
   return (
-    <div className={pageShellClass}>
-      <header className={`${panelClass} ${panelPadClass}`}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
-              קצינים
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-text-primary sm:text-[1.85rem]">
-              {archived ? "ארכיון מועמדים" : "מועמדים"}
-            </h1>
-            <p className="mt-1 text-sm text-text-secondary">
-              {archived
-                ? "מועמדים שהועברו לארכיון"
-                : `${candidates.length} מועמדים · חיפוש, סינון ומעבר מהיר לתיק`}
-            </p>
-          </div>
-          {!archived && canEvaluate(role) ? (
-            <CreateCandidateDrawer onCreated={() => void load()} />
-          ) : null}
-        </div>
-      </header>
+    <PageShell>
+      <PageHeader
+        kicker="קצינים"
+        title={archived ? "ארכיון מועמדים" : "מועמדים"}
+        subtitle={
+          archived ? "מועמדים שהועברו לארכיון" : `${candidates.length} מועמדים · חיפוש, סינון ומעבר מהיר לתיק`
+        }
+        actions={!archived && canEvaluate(role) ? <CreateCandidateDrawer onCreated={() => void load()} /> : null}
+      />
 
       <AgamCandidatesTable
         candidates={candidates}
@@ -67,6 +55,6 @@ export function AgamCandidatesPage({ archived }: { archived: boolean }) {
         showArchived={archived}
         onChanged={() => void load()}
       />
-    </div>
+    </PageShell>
   );
 }

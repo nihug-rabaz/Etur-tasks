@@ -21,7 +21,7 @@ export type CycleExamOpeningRow = {
 function StatusBadge({ row }: { row: CycleExamOpeningRow }) {
   if (row.open) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-200">
+      <span className="inline-flex items-center gap-1 rounded-full bg-tone-success/15 px-2 py-0.5 text-2xs font-extrabold text-tone-success-ink">
         <Unlock size={11} />
         פתוח למועמדים
       </span>
@@ -29,14 +29,14 @@ function StatusBadge({ row }: { row: CycleExamOpeningRow }) {
   }
   if (row.opensOn) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/12 px-2 py-0.5 text-[11px] font-extrabold text-violet-800 dark:text-violet-200">
+      <span className="inline-flex items-center gap-1 rounded-full bg-tone-accent/12 px-2 py-0.5 text-2xs font-extrabold text-tone-accent-ink">
         <CalendarClock size={11} />
         ייפתח ב־{formatAgamDate(row.opensOn)}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-200">
+    <span className="inline-flex items-center gap-1 rounded-full bg-tone-warning/15 px-2 py-0.5 text-2xs font-extrabold text-tone-warning-ink">
       <Lock size={11} />
       לא נקבע מועד
     </span>
@@ -78,7 +78,7 @@ export function CycleExamOpeningsPanel({
   return (
     <section className={`${panelClass} ${panelPadClass}`}>
       <div className="flex items-start gap-2.5">
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/12 text-violet-700 dark:text-violet-300">
+        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-tone-accent/12 text-tone-accent-ink">
           <ShieldCheck size={17} />
         </span>
         <div className="min-w-0">
@@ -103,7 +103,7 @@ export function CycleExamOpeningsPanel({
                   <span className="text-sm font-extrabold text-text-primary">{row.title}</span>
                   <StatusBadge row={row} />
                 </div>
-                <p className="mt-1 text-[11px] font-semibold text-text-muted">
+                <p className="mt-1 text-2xs font-semibold text-text-muted">
                   {row.questionCount} שאלות ·{" "}
                   {row.source === "custom"
                     ? "מועד שנקבע ידנית"

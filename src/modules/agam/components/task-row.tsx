@@ -12,7 +12,7 @@ const actionBtnClass =
   "inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-primary transition hover:bg-accent-primary/12 disabled:opacity-50";
 
 const dangerBtnClass =
-  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 transition hover:bg-rose-500/10 disabled:opacity-50";
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-tone-danger-ink transition hover:bg-tone-danger/10 disabled:opacity-50";
 
 export function AgamTaskRow({
   task,
@@ -121,7 +121,7 @@ export function AgamTaskRow({
             aria-label={done ? "פתיחה מחדש" : "סימון כבוצע"}
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition disabled:cursor-default disabled:opacity-50 ${
               done
-                ? "bg-emerald-500/15 text-emerald-700"
+                ? "bg-tone-success/15 text-tone-success-ink"
                 : "bg-accent-primary/12 text-text-primary hover:bg-accent-primary/20"
             }`}
           >
@@ -136,7 +136,7 @@ export function AgamTaskRow({
             >
               {task.title}
             </p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-text-muted">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs font-semibold text-text-muted">
               {task.cycle_name ? <span>{task.cycle_name}</span> : null}
               {task.cycle_name && task.due_date ? <span className="opacity-40">·</span> : null}
               {task.due_date ? <span dir="ltr">{formatAgamDate(task.due_date)}</span> : null}

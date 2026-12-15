@@ -63,7 +63,7 @@ export function Switch({ checked, disabled, onChange, label }: { checked: boolea
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition disabled:opacity-50 ${
-        checked ? "bg-emerald-600" : "bg-text-muted/35"
+        checked ? "bg-tone-success" : "bg-text-muted/35"
       }`}
     >
       <span
@@ -97,12 +97,12 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 function PushPreview({ title, body, name }: { title: string; body: string; name: string }) {
   return (
     <div className="rounded-xl bg-surface-2 p-3">
-      <p className="mb-2 text-[11px] font-bold text-text-muted">כך זה ייראה אצל המועמד</p>
+      <p className="mb-2 text-2xs font-bold text-text-muted">כך זה ייראה אצל המועמד</p>
       <div className="flex items-start gap-3 rounded-xl bg-surface-1 p-3 shadow-sm">
-        <Bell size={18} className="mt-0.5 shrink-0 text-sky-600" />
+        <Bell size={18} className="mt-0.5 shrink-0 text-tone-info-ink" />
         <div className="min-w-0">
           <p className="text-sm font-extrabold text-text-primary">{title || "כותרת"}</p>
-          <p className="mt-0.5 whitespace-pre-line text-[13px] leading-relaxed text-text-secondary">
+          <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-text-secondary">
             {personalize(body, name) || "תוכן ההודעה"}
           </p>
         </div>
@@ -241,7 +241,7 @@ function RecipientsModal({
                   <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">{candidate.full_name}</span>
                   {candidate.cycle_name ? <span className="shrink-0 text-xs text-text-muted">{candidate.cycle_name}</span> : null}
                   {candidate.linked_user_id === null ? (
-                    <span className="shrink-0 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                    <span className="shrink-0 text-2xs font-semibold text-tone-warning-ink">
                       עוד לא נכנס לאתר
                     </span>
                   ) : null}
@@ -373,7 +373,7 @@ function RuleCard({
           </span>
         </button>
         {rule.sentCount > 0 ? (
-          <span className="hidden shrink-0 text-xs font-semibold text-emerald-700 sm:inline dark:text-emerald-300">
+          <span className="hidden shrink-0 text-xs font-semibold text-tone-success-ink sm:inline">
             נשלח ל־{rule.sentCount}
           </span>
         ) : null}
@@ -462,7 +462,7 @@ function RuleCard({
               ) : null}
             </div>
             {draft.audience === "selected" && rule.selectedCount === 0 ? (
-              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+              <p className="text-xs font-semibold text-tone-warning-ink">
                 עוד לא נבחרו מועמדים — ההתראה לא תישלח לאף אחד.
               </p>
             ) : null}
@@ -482,7 +482,7 @@ function RuleCard({
                   maxLength={600}
                   onChange={(event) => patch({ body: event.target.value })}
                 />
-                <span className="block text-[11px] text-text-muted">
+                <span className="block text-2xs text-text-muted">
                   {"{שם}"} מוחלף בשם הפרטי של המועמד.
                 </span>
               </label>
@@ -495,7 +495,7 @@ function RuleCard({
                   value={draft.linkUrl}
                   onChange={(event) => patch({ linkUrl: event.target.value })}
                 />
-                <span className="block text-[11px] text-text-muted">
+                <span className="block text-2xs text-text-muted">
                   נתיב באתר (למשל /agam/me) או קישור מלא, למשל לחוברת ההכנה. ריק = התיק האישי.
                 </span>
               </label>
@@ -565,7 +565,7 @@ export function NotificationSettings({ candidates }: { candidates: AgamCandidate
     <div className="space-y-4">
       <section className={`${panelClass} p-4 sm:p-5`}>
         <div className="flex items-start gap-3">
-          <BellRing size={22} className="mt-0.5 shrink-0 text-sky-600" />
+          <BellRing size={22} className="mt-0.5 shrink-0 text-tone-info-ink" />
           <div className="min-w-0">
             <h2 className="text-lg font-extrabold text-text-primary">התראות למועמדים</h2>
             <p className="mt-1 text-sm leading-relaxed text-text-secondary">

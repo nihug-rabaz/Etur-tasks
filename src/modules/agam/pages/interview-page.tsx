@@ -99,7 +99,7 @@ export function AgamInterviewPage({
             <ChevronLeft size={14} className="rotate-180" />
             חזרה ליום המיונים
           </Link>
-          <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">תיק מועמד</p>
+          <p className="mt-4 text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">תיק מועמד</p>
           <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
             ראיון
           </h1>
@@ -114,7 +114,7 @@ export function AgamInterviewPage({
           <dl className="grid gap-2 sm:grid-cols-2">
             {Object.entries(candidateAnswers).map(([key, value]) => (
               <div key={key} className="rounded-xl bg-surface-2/70 px-3 py-2.5">
-                <dt className="text-[11px] text-text-muted">{key}</dt>
+                <dt className="text-2xs text-text-muted">{key}</dt>
                 <dd className="mt-1 text-sm font-semibold text-text-primary">{String(value ?? "—")}</dd>
               </div>
             ))}

@@ -150,15 +150,15 @@ export function timelineEventDayKey(value: string | Date | null | undefined): st
 }
 
 export const TIMELINE_EVENT_DOT: Record<AgamDashboardTimelineEventType, string> = {
-  hasbara: "bg-sky-400",
-  selection_day: "bg-orange-400",
-  fitness_test: "bg-amber-400",
-  prep_day: "bg-emerald-400",
+  hasbara: "bg-tone-info",
+  selection_day: "bg-tone-highlight",
+  fitness_test: "bg-tone-warning",
+  prep_day: "bg-tone-success",
   theory_test: "bg-indigo-400",
-  smach: "bg-violet-400",
-  smach_test: "bg-violet-300",
+  smach: "bg-tone-accent",
+  smach_test: "bg-tone-accent/40",
   mabdak: "bg-teal-400",
   raan_interview: "bg-cyan-500",
-  bahad1: "bg-rose-400",
-  general: "bg-slate-400",
+  bahad1: "bg-tone-danger",
+  general: "bg-tone-neutral",
 };

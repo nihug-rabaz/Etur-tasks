@@ -20,8 +20,8 @@ function Outcome({ value }: { value: boolean | null }) {
     <span
       className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-bold ${
         value
-          ? "border-emerald-700/40 text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-300"
-          : "border-rose-700/40 text-rose-800 dark:border-rose-400/40 dark:text-rose-300"
+          ? "border-emerald-700/40 text-tone-success-ink dark:border-emerald-400/40"
+          : "border-rose-700/40 text-tone-danger-ink dark:border-rose-400/40"
       }`}
     >
       {value ? "עבר" : "לא עבר"}
@@ -41,7 +41,7 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
 
 function Paragraph({ children }: { children: string }) {
   return (
-    <p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-text-primary">{children}</p>
+    <p className="whitespace-pre-wrap break-words text-sm leading-7 text-text-primary">{children}</p>
   );
 }
 
@@ -228,7 +228,7 @@ function FeedbackRow({
     >
       <Icon size={18} className={`shrink-0 ${iconClass}`} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-extrabold text-text-primary">{title}</span>
+        <span className="block text-sm font-extrabold text-text-primary">{title}</span>
         <span className="block text-xs font-medium text-text-muted">
           {count > 0 ? (count === 1 ? "משוב אחד" : `${count} משובים`) : "עדיין אין משוב"}
         </span>
@@ -247,8 +247,8 @@ export function CandidateFeedbackCard({ feedback }: { feedback: CandidateFeedbac
   return (
     <>
       <section className={`${caseCardClass} divide-y ${hairline}`}>
-        <FeedbackRow icon={ClipboardCheck} iconClass="text-violet-700 dark:text-violet-300" title="יום מיונים" count={selectionCount} onClick={() => setOpen("selection")} />
-        <FeedbackRow icon={GraduationCap} iconClass="text-sky-700 dark:text-sky-300" title="יום מכין" count={prepCount} onClick={() => setOpen("prep")} />
+        <FeedbackRow icon={ClipboardCheck} iconClass="text-tone-accent-ink" title="יום מיונים" count={selectionCount} onClick={() => setOpen("selection")} />
+        <FeedbackRow icon={GraduationCap} iconClass="text-tone-info-ink" title="יום מכין" count={prepCount} onClick={() => setOpen("prep")} />
       </section>
 
       <Modal open={open === "selection"} onClose={() => setOpen(null)} title="יום מיונים" subtitle="משוב המעריכים" size="md">

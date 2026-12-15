@@ -279,7 +279,7 @@ function QuestionsTab({
                 </button>
                 <button
                   type="button"
-                  className="text-xs font-bold text-rose-600"
+                  className="text-xs font-bold text-tone-danger-ink"
                   onClick={async () => {
                     await agamFetch(`/api/agam/questions?id=${question.id}`, { method: "DELETE" });
                     onChanged();
@@ -459,7 +459,7 @@ function CriteriaTab({
   return (
     <div className="space-y-4">
       <div className={`${panelClass} p-4`}>
-        <p className={weightSum === 100 ? "text-sm text-emerald-700" : "text-sm text-amber-700"}>
+        <p className={weightSum === 100 ? "text-sm text-tone-success-ink" : "text-sm text-tone-warning-ink"}>
           סכום משקלים פעילים: {weightSum}% {weightSum !== 100 ? "(מומלץ 100%)" : ""}
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -529,7 +529,7 @@ function CriteriaTab({
                 </button>
                 <button
                   type="button"
-                  className="text-xs font-bold text-rose-600"
+                  className="text-xs font-bold text-tone-danger-ink"
                   onClick={async () => {
                     await agamFetch(`/api/agam/criteria?id=${row.id}`, { method: "DELETE" });
                     onChanged();

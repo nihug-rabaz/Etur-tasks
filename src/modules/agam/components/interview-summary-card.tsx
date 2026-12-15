@@ -62,7 +62,7 @@ function RecommendationPill({ value }: { value: string | null }) {
   if (!value) return null;
   return (
     <span
-      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+      className={`shrink-0 rounded-full px-2.5 py-0.5 text-2xs font-extrabold ${
         RECOMMENDATION_TONES[value] ?? "bg-surface-1 text-text-secondary"
       }`}
     >
@@ -100,7 +100,7 @@ export function InterviewSummaryCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-text-primary">{evaluator}</p>
-            <p className="text-[11px] text-text-muted">{formatAgamDate(interview.created_at)}</p>
+            <p className="text-2xs text-text-muted">{formatAgamDate(interview.created_at)}</p>
           </div>
           <RecommendationPill value={interview.recommendation} />
         </div>
@@ -109,7 +109,7 @@ export function InterviewSummaryCard({
           <dl className="mt-2.5 space-y-2">
             {previewFields.map((field) => (
               <div key={field.key}>
-                <dt className="text-[11px] font-bold text-text-muted">{field.label}</dt>
+                <dt className="text-2xs font-bold text-text-muted">{field.label}</dt>
                 <dd className="mt-0.5 line-clamp-2 whitespace-pre-line text-xs leading-relaxed text-text-primary">
                   {field.text}
                 </dd>
@@ -163,7 +163,7 @@ export function InterviewSummaryCard({
               <div className="space-y-2.5">
                 {group.items.map((field) => (
                   <section key={field.key} className="rounded-2xl bg-surface-2/60 px-4 py-3">
-                    <h4 className="text-[13px] font-extrabold text-text-primary">{field.label}</h4>
+                    <h4 className="text-sm font-extrabold text-text-primary">{field.label}</h4>
                     <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-7 text-text-secondary">
                       {field.text}
                     </p>

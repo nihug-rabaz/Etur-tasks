@@ -336,7 +336,7 @@ function CalendarPanel({
             {WEEKDAYS.map((day, index) => (
               <div
                 key={day}
-                className={`py-2.5 text-center text-[11px] font-extrabold ${
+                className={`py-2.5 text-center text-2xs font-extrabold ${
                   index === 6 ? "text-accent-primary" : "text-text-muted"
                 }`}
               >

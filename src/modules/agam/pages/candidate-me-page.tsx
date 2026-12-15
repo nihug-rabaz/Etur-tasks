@@ -48,14 +48,14 @@ type IconType = ComponentType<{ size?: number; className?: string }>;
 
 function PassPill({ value }: { value: boolean | null | undefined }) {
   if (value == null) {
-    return <span className="text-[11px] font-semibold text-text-muted">טרם נקבע</span>;
+    return <span className="text-2xs font-semibold text-text-muted">טרם נקבע</span>;
   }
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-2xs font-bold ${
         value
-          ? "border-emerald-700/40 text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-300"
-          : "border-rose-700/40 text-rose-800 dark:border-rose-400/40 dark:text-rose-300"
+          ? "border-emerald-700/40 text-tone-success-ink dark:border-emerald-400/40"
+          : "border-rose-700/40 text-tone-danger-ink dark:border-rose-400/40"
       }`}
     >
       {value ? "עבר" : "לא עבר"}
@@ -85,8 +85,8 @@ function FieldChip({
 }) {
   return (
     <div className={`rounded-lg bg-surface-2/80 px-3 py-2.5 ${wide ? "col-span-full" : ""}`}>
-      <p className="text-[11px] font-semibold text-text-muted">{label}</p>
-      <p className="mt-0.5 break-words text-[14px] font-extrabold text-text-primary" dir={ltr ? "ltr" : undefined}>
+      <p className="text-2xs font-semibold text-text-muted">{label}</p>
+      <p className="mt-0.5 break-words text-sm font-extrabold text-text-primary" dir={ltr ? "ltr" : undefined}>
         {value || "—"}
       </p>
     </div>
@@ -303,7 +303,7 @@ export function AgamCandidateMePage() {
         </div>
 
         <div className="mt-4">
-          <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold text-text-muted">
+          <div className="mb-2 flex items-center gap-1.5 text-2xs font-extrabold text-text-muted">
             <Route size={12} />
             מסלול המיון
           </div>
@@ -320,8 +320,8 @@ export function AgamCandidateMePage() {
                 }`}
               >
                 <span className="truncate">{stage.name}</span>
-                <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-text-muted">
-                  {stage.state === "done" ? <Check size={12} strokeWidth={3} className="text-emerald-700 dark:text-emerald-300" /> : null}
+                <span className="flex shrink-0 items-center gap-1 text-2xs font-semibold text-text-muted">
+                  {stage.state === "done" ? <Check size={12} strokeWidth={3} className="text-tone-success-ink" /> : null}
                   {stage.state === "done" ? "הושלם" : stage.state === "current" ? "נוכחי" : "ממתין"}
                 </span>
               </li>
@@ -336,7 +336,7 @@ export function AgamCandidateMePage() {
         tone="slate"
         iconTone="sky"
         badge={
-          <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
+          <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-2xs font-bold tabular-nums text-text-muted">
             {personalDetails.reduce((sum, section) => sum + section.fields.length, 0)}
           </span>
         }
@@ -347,7 +347,7 @@ export function AgamCandidateMePage() {
           <div className="space-y-4">
             {personalDetails.map((section) => (
               <div key={section.section}>
-                <p className="mb-2 text-[11px] font-extrabold tracking-wide text-text-muted">{section.section}</p>
+                <p className="mb-2 text-2xs font-extrabold tracking-wide text-text-muted">{section.section}</p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {section.fields.map((field) => (
                     <FieldChip
@@ -377,7 +377,7 @@ export function AgamCandidateMePage() {
         tone="slate"
         iconTone="violet"
         badge={
-          <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
+          <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-2xs font-bold tabular-nums text-text-muted">
             {sportsResults.length > 0 ? `${sportsResults.length} תמונות` : "ספורט"}
           </span>
         }
@@ -387,7 +387,7 @@ export function AgamCandidateMePage() {
 
           {scores.smach.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-[11px] font-extrabold text-text-muted">סמ״ח</p>
+              <p className="text-2xs font-extrabold text-text-muted">סמ״ח</p>
               {scores.smach.map((row, index) => (
                 <div key={`smach-${index}`} className="space-y-2 rounded-lg bg-surface-2/70 px-3 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -416,11 +416,11 @@ export function AgamCandidateMePage() {
           ) : null}
 
           <div className="rounded-lg border border-border-weak/60 bg-surface-2/40 px-3 py-3">
-            <p className="mb-1 flex items-center gap-1.5 text-[11px] font-extrabold text-text-primary">
+            <p className="mb-1 flex items-center gap-1.5 text-2xs font-extrabold text-text-primary">
               <Activity size={13} />
               תמונות תוצאות ספורט
             </p>
-            <p className="mb-3 text-[11px] leading-relaxed text-text-secondary">
+            <p className="mb-3 text-2xs leading-relaxed text-text-secondary">
               העלו צילום של תוצאות הריצה / שכיבות סמיכה. המנהל יראה אותן בתיק.
             </p>
             {sportsResults.length > 0 ? (
@@ -435,7 +435,7 @@ export function AgamCandidateMePage() {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.href} alt={item.name} className="aspect-[3/4] w-full object-cover" />
-                    <p className="truncate px-2 py-1.5 text-[10px] font-semibold text-text-muted">
+                    <p className="truncate px-2 py-1.5 text-2xs font-semibold text-text-muted">
                       {formatAgamDate(item.created_at)}
                     </p>
                   </a>
@@ -471,7 +471,7 @@ export function AgamCandidateMePage() {
             >
               <Info size={15} strokeWidth={2.5} />
             </button>
-            <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
+            <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-2xs font-bold tabular-nums text-text-muted">
               {requiredDone}/{documents.required.length}
             </span>
           </span>
@@ -487,20 +487,20 @@ export function AgamCandidateMePage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-extrabold text-text-primary">{doc.type}</p>
-                  <p className="mt-0.5 text-[11px] text-text-muted">{doc.reason}</p>
+                  <p className="mt-0.5 text-2xs text-text-muted">{doc.reason}</p>
                   {doc.documentName ? (
                     <p className="mt-1 truncate text-xs font-semibold text-text-secondary">{doc.documentName}</p>
                   ) : null}
                 </div>
                 {doc.approved ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-200">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-extrabold text-tone-success-ink">
                     <Check size={12} strokeWidth={3} />
                     אושר
                   </span>
                 ) : doc.uploaded ? (
-                  <span className="shrink-0 text-[11px] font-bold text-amber-700 dark:text-amber-200">ממתין לאישור</span>
+                  <span className="shrink-0 text-2xs font-bold text-tone-warning-ink">ממתין לאישור</span>
                 ) : (
-                  <span className="shrink-0 text-[11px] font-bold text-text-muted">חסר</span>
+                  <span className="shrink-0 text-2xs font-bold text-text-muted">חסר</span>
                 )}
               </div>
               <button
@@ -547,7 +547,7 @@ export function AgamCandidateMePage() {
 
         {documents.uploaded.length > 0 ? (
           <div className="mt-4">
-            <p className="mb-2 text-[11px] font-extrabold text-text-muted">כל המסמכים שהועלו</p>
+            <p className="mb-2 text-2xs font-extrabold text-text-muted">כל המסמכים שהועלו</p>
             <ul className="space-y-1.5">
               {documents.uploaded.map((doc) => (
                 <li

@@ -1,0 +1,164 @@
+/*
+ * Etur design system — tokens.
+ *
+ * One place for colors (incl. status), type scale, radius and shadows. Additive only: every
+ * utility below has a NEW name (tone-*, hairline, rounded-chip/control/card/panel, shadow-card…,
+ * text-2xs), so nothing outside the screens that adopt them changes. The officers module (agam) is
+ * the first adopter; other modules move over one by one (docs/design-audit.md §6.3).
+ *
+ * Components that use these tokens live in src/components/ds/.
+ *
+ * Rules of thumb
+ *  - Status color = meaning, never decoration: success (עבר/ממליץ), warning (ממתין/בהסתייגות),
+ *    danger (לא עבר/לא ממליץ/מחיקה), info (מידע/בתהליך), neutral (ללא סטטוס), accent (פעיל/נבחר).
+ *    Each tone has three shades: base (dots, icons, bars), ink (text on a soft fill), soft (fill).
+ *  - Hairlines are box-shadows, not borders (globals.css makes every border transparent).
+ *  - Sizes respect the user's font-size setting (--app-font-scale): use text-2xs…text-4xl,
+ *    never text-[11px].
+ *  - Spacing is Tailwind's 4px grid. Page gutter = px-3 sm:px-4 lg:px-6; card padding = p-4 sm:p-5;
+ *    gap between blocks = gap-4 (mobile) / gap-5 (desktop).
+ */
+
+:root {
+  /* Hairlines */
+  --ds-hairline: #e3e6eb;
+  --ds-hairline-strong: #cfd3db;
+  --ds-divider: rgba(22, 24, 29, 0.07);
+
+  /* Status tones: base / ink (text on soft fill) */
+  --tone-success: #16a34a;
+  --tone-success-ink: #166534;
+  --tone-warning: #f59e0b;
+  --tone-warning-ink: #92400e;
+  --tone-danger: #ef4444;
+  --tone-danger-ink: #b91c1c;
+  --tone-info: #0ea5e9;
+  --tone-info-ink: #075985;
+  --tone-neutral: #64748b;
+  --tone-neutral-ink: #475569;
+  --tone-accent: var(--accent-primary);
+  --tone-accent-ink: #6d28d9;
+  --tone-highlight: #fb923c;
+  --tone-highlight-ink: #9a3412;
+
+  /* Shadows */
+  --ds-shadow-card: 0 0 0 1px var(--ds-hairline), 0 6px 20px -12px rgba(22, 24, 29, 0.16);
+  --ds-shadow-raised: 0 0 0 1px var(--ds-hairline), 0 14px 34px -16px rgba(22, 24, 29, 0.24);
+  --ds-shadow-pop: 0 0 0 1px var(--ds-hairline), 0 24px 56px -16px rgba(22, 24, 29, 0.28);
+  --ds-shadow-inset: inset 0 0 0 1px var(--ds-hairline-strong);
+}
+
+.dark {
+  --ds-hairline: rgba(255, 255, 255, 0.12);
+  --ds-hairline-strong: rgba(255, 255, 255, 0.2);
+  --ds-divider: rgba(255, 255, 255, 0.08);
+
+  --tone-success: #22c55e;
+  --tone-success-ink: #86efac;
+  --tone-warning: #fbbf24;
+  --tone-warning-ink: #fcd34d;
+  --tone-danger: #f87171;
+  --tone-danger-ink: #fca5a5;
+  --tone-info: #38bdf8;
+  --tone-info-ink: #7dd3fc;
+  --tone-neutral: #94a3b8;
+  --tone-neutral-ink: #cbd5e1;
+  --tone-accent-ink: #c4b5fd;
+  --tone-highlight: #fdba74;
+  --tone-highlight-ink: #fed7aa;
+
+  --ds-shadow-card: 0 0 0 1px var(--ds-hairline), 0 10px 26px -14px rgba(0, 0, 0, 0.6);
+  --ds-shadow-raised: 0 0 0 1px var(--ds-hairline), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  --ds-shadow-pop: 0 0 0 1px var(--ds-hairline), 0 28px 64px -12px rgba(0, 0, 0, 0.6);
+}
+
+@theme inline {
+  /* Status tones → bg-tone-success, text-tone-danger-ink, bg-tone-warning-soft … */
+  --color-tone-success: var(--tone-success);
+  --color-tone-success-ink: var(--tone-success-ink);
+  --color-tone-success-soft: color-mix(in srgb, var(--tone-success) 13%, transparent);
+  --color-tone-warning: var(--tone-warning);
+  --color-tone-warning-ink: var(--tone-warning-ink);
+  --color-tone-warning-soft: color-mix(in srgb, var(--tone-warning) 16%, transparent);
+  --color-tone-danger: var(--tone-danger);
+  --color-tone-danger-ink: var(--tone-danger-ink);
+  --color-tone-danger-soft: color-mix(in srgb, var(--tone-danger) 12%, transparent);
+  --color-tone-info: var(--tone-info);
+  --color-tone-info-ink: var(--tone-info-ink);
+  --color-tone-info-soft: color-mix(in srgb, var(--tone-info) 13%, transparent);
+  --color-tone-neutral: var(--tone-neutral);
+  --color-tone-neutral-ink: var(--tone-neutral-ink);
+  --color-tone-neutral-soft: color-mix(in srgb, var(--tone-neutral) 12%, transparent);
+  --color-tone-accent: var(--tone-accent);
+  --color-tone-accent-ink: var(--tone-accent-ink);
+  --color-tone-accent-soft: color-mix(in srgb, var(--tone-accent) 12%, transparent);
+  --color-tone-highlight: var(--tone-highlight);
+  --color-tone-highlight-ink: var(--tone-highlight-ink);
+  --color-tone-highlight-soft: color-mix(in srgb, var(--tone-highlight) 16%, transparent);
+
+  /* Hairlines as colors (for ring-* / shadow color) */
+  --color-hairline: var(--ds-hairline);
+  --color-hairline-strong: var(--ds-hairline-strong);
+  --color-divider: var(--ds-divider);
+
+  /* Radius → rounded-chip / rounded-control / rounded-card / rounded-panel */
+  --radius-chip: 0.5rem;
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+
+  /* Shadows → shadow-card / shadow-raised / shadow-pop / shadow-inset */
+  --shadow-card: var(--ds-shadow-card);
+  --shadow-raised: var(--ds-shadow-raised);
+  --shadow-pop: var(--ds-shadow-pop);
+  --shadow-inset: var(--ds-shadow-inset);
+
+  /* Type: one size below text-xs that still follows the user's font-size setting */
+  --text-2xs: calc(11px * var(--app-font-scale, 1));
+  --text-2xs--line-height: 1.45;
+}
+
+/* Hairline dividers between stacked rows (box-shadow, since borders are transparent app-wide). */
+.ds-rows > * + * {
+  box-shadow: inset 0 1px 0 var(--ds-divider);
+}
+
+.ds-divider-b {
+  box-shadow: inset 0 -1px 0 var(--ds-divider);
+}
+
+.ds-divider-t {
+  box-shadow: inset 0 1px 0 var(--ds-divider);
+}
+
+/* Field: white fill + inset hairline, accent ring on focus. */
+.ds-field {
+  box-shadow: inset 0 0 0 1px var(--ds-hairline-strong);
+}
+
+.ds-field:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-hairline-strong) 60%, var(--text-muted));
+}
+
+.ds-field:focus,
+.ds-field:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent-primary),
+    0 0 0 3px color-mix(in srgb, var(--accent-primary) 20%, transparent);
+}
+
+/* Visible keyboard focus for every DS control. */
+.ds-focus:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* Horizontal scroll strips (tabs on mobile) without a visible scrollbar. */
+.ds-scroll-x {
+  scrollbar-width: none;
+}
+
+.ds-scroll-x::-webkit-scrollbar {
+  display: none;
+}

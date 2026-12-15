@@ -7,7 +7,7 @@ export function AgamPublicChrome({ children }: { children: ReactNode }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-mador-omtz.png" alt="מדור אומ״ץ" className="h-10 w-auto object-contain sm:h-11" />
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-muted">
+          <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-text-muted">
             הרבנות הצבאית
           </p>
           <p className="text-sm font-extrabold text-text-primary">קצינים</p>

@@ -132,9 +132,9 @@ export function CandidateNotificationsPrompt() {
       subtitle="קורס קציני דת"
       icon={
         mode === "done" ? (
-          <Check size={22} className="shrink-0 text-emerald-600" />
+          <Check size={22} className="shrink-0 text-tone-success-ink" />
         ) : (
-          <Bell size={22} className="shrink-0 text-sky-600" />
+          <Bell size={22} className="shrink-0 text-tone-info-ink" />
         )
       }
       footer={footer}
@@ -151,7 +151,7 @@ export function CandidateNotificationsPrompt() {
           <ul className="space-y-2">
             {BENEFITS.map((text) => (
               <li key={text} className="flex items-start gap-2.5 text-sm font-semibold text-text-primary">
-                <Check size={16} className="mt-0.5 shrink-0 text-emerald-600" />
+                <Check size={16} className="mt-0.5 shrink-0 text-tone-success-ink" />
                 {text}
               </li>
             ))}
@@ -160,7 +160,7 @@ export function CandidateNotificationsPrompt() {
           {mode === "install" ? (
             <div className="space-y-3 rounded-xl bg-surface-2 p-4">
               <p className="flex items-center gap-2 text-sm font-extrabold text-text-primary">
-                <Smartphone size={16} className="text-sky-600" />
+                <Smartphone size={16} className="text-tone-info-ink" />
                 באייפון צריך קודם להוסיף את האתר למסך הבית
               </p>
               <Steps

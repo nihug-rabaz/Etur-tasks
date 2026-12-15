@@ -31,12 +31,12 @@ function Email({ value }: { value: string | null }) {
 function StatusNotice({ state }: { state: EvaluatorLoginState }) {
   if (state.kind === "pending") {
     return (
-      <div role="status" className="rounded-2xl bg-amber-500/10 px-4 py-3.5 text-start">
+      <div role="status" className="rounded-2xl bg-tone-warning/10 px-4 py-3.5 text-start">
         <p className="flex items-center gap-2 text-sm font-extrabold text-text-primary">
-          <Clock3 size={16} className="shrink-0 text-amber-600" />
+          <Clock3 size={16} className="shrink-0 text-tone-warning-ink" />
           ממתין לאישור מנהל
         </p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
+        <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
           נכנסתם עם <Email value={state.email} />. עדיין אין לכם הרשאת מעריך — הבקשה נשלחה ומופיעה למנהל המערכת
           ברשימת ניהול המשתמשים. מיד כשיאשרו אתכם, תיכנסו מכאן ישירות למחזור הפעיל.
         </p>
@@ -45,16 +45,16 @@ function StatusNotice({ state }: { state: EvaluatorLoginState }) {
   }
   if (state.kind === "rejected") {
     return (
-      <div role="alert" className="rounded-2xl bg-amber-500/10 px-4 py-3.5 text-start">
+      <div role="alert" className="rounded-2xl bg-tone-warning/10 px-4 py-3.5 text-start">
         <p className="flex items-center gap-2 text-sm font-extrabold text-text-primary">
-          <AlertCircle size={16} className="shrink-0 text-amber-600" />
+          <AlertCircle size={16} className="shrink-0 text-tone-warning-ink" />
           הבקשה להרשאת מעריך נדחתה
         </p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
+        <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
           <Email value={state.email} /> מחובר למערכת, אבל מנהל המערכת לא אישר את הכניסה כמעריך. לבירור פנו לצוות
           הקורס.
         </p>
-        <Link href="/" className="mt-2 inline-block text-[13px] font-extrabold text-sky-700 hover:underline dark:text-sky-300">
+        <Link href="/" className="mt-2 inline-block text-sm font-extrabold text-tone-info-ink hover:underline">
           מעבר למערכת ←
         </Link>
       </div>
@@ -62,14 +62,14 @@ function StatusNotice({ state }: { state: EvaluatorLoginState }) {
   }
   if (state.kind === "candidate") {
     return (
-      <div className="rounded-2xl bg-sky-500/10 px-4 py-3.5 text-start">
+      <div className="rounded-2xl bg-tone-info/10 px-4 py-3.5 text-start">
         <p className="text-sm font-extrabold text-text-primary">אתם מחוברים כמועמדים</p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
+        <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
           <Email value={state.email} /> מקושר לתיק מועמד. כניסת מעריכים מיועדת לצוות הממיינים.
         </p>
         <Link
           href="/agam/me"
-          className="mt-2 inline-block text-[13px] font-extrabold text-sky-700 hover:underline dark:text-sky-300"
+          className="mt-2 inline-block text-sm font-extrabold text-tone-info-ink hover:underline"
         >
           לתיק האישי שלי ←
         </Link>
@@ -85,9 +85,9 @@ export function AgamEvaluatorLoginPage({ state }: { state: EvaluatorLoginState }
   return (
     <AgamPublicChrome>
       <div className="w-full max-w-md pt-2 sm:pt-8">
-        <section className="overflow-hidden rounded-[28px] bg-surface-1 shadow-[0_0_0_1px_rgba(22,24,29,0.05),0_24px_60px_-28px_rgba(22,24,29,0.35)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
-          <div className="relative overflow-hidden bg-gradient-to-bl from-emerald-500/12 via-sky-500/8 to-transparent px-6 pb-6 pt-7 text-center">
-            <span className="relative mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-1 text-emerald-700 shadow-sm dark:text-emerald-300">
+        <section className="overflow-hidden rounded-[28px] bg-surface-1 shadow-raised dark:bg-[#181a22]">
+          <div className="relative overflow-hidden bg-gradient-to-bl from-tone-success/12 via-tone-info/8 to-transparent px-6 pb-6 pt-7 text-center">
+            <span className="relative mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-1 text-tone-success-ink shadow-sm">
               <ShieldCheck size={28} />
             </span>
             <h1 className="relative mt-4 text-[1.6rem] font-extrabold leading-tight tracking-tight text-text-primary">
@@ -103,12 +103,12 @@ export function AgamEvaluatorLoginPage({ state }: { state: EvaluatorLoginState }
               <ul className="space-y-2.5">
                 {PERKS.map(({ icon: Icon, title, text }) => (
                   <li key={title} className="flex items-start gap-3">
-                    <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                    <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-tone-success/10 text-tone-success-ink">
                       <Icon size={15} />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[13px] font-extrabold text-text-primary">{title}</span>
-                      <span className="block text-[12px] leading-relaxed text-text-muted">{text}</span>
+                      <span className="block text-sm font-extrabold text-text-primary">{title}</span>
+                      <span className="block text-xs leading-relaxed text-text-muted">{text}</span>
                     </span>
                   </li>
                 ))}
@@ -120,7 +120,7 @@ export function AgamEvaluatorLoginPage({ state }: { state: EvaluatorLoginState }
                 label={signedIn ? "התחברות עם חשבון אחר" : "כניסה עם Google"}
                 callbackUrl={CALLBACK}
               />
-              <p className="text-center text-[12px] leading-relaxed text-text-muted">
+              <p className="text-center text-xs leading-relaxed text-text-muted">
                 היכנסו עם חשבון ה־Google שאיתו צוות הקורס הגדיר אתכם.
               </p>
             </div>
@@ -129,7 +129,7 @@ export function AgamEvaluatorLoginPage({ state }: { state: EvaluatorLoginState }
               <button
                 type="button"
                 onClick={() => void signOut({ callbackUrl: CALLBACK })}
-                className="w-full text-center text-[12px] font-bold text-text-muted transition hover:text-text-primary"
+                className="w-full text-center text-xs font-bold text-text-muted transition hover:text-text-primary"
               >
                 יציאה מהחשבון הנוכחי
               </button>
@@ -137,7 +137,7 @@ export function AgamEvaluatorLoginPage({ state }: { state: EvaluatorLoginState }
           </div>
         </section>
 
-        <p className="mt-5 text-center text-[12px] leading-relaxed text-text-muted">
+        <p className="mt-5 text-center text-xs leading-relaxed text-text-muted">
           מועמדים?{" "}
           <Link href="/agam/login" className="font-extrabold text-text-secondary hover:text-text-primary hover:underline">
             כניסה לתיק המועמד

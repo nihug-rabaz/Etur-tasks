@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Archive,
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
   FolderOpen,
   Gavel,
   Trash2,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
@@ -21,14 +22,18 @@ import {
   downloadExcel,
 } from "@/modules/agam/lib/csv";
 import type { AgamQuestion } from "@/modules/agam/types";
-import { STAGE_VIEWS, STATUS_LABELS, STATUS_TONES } from "@/modules/agam/lib/stages";
+import { STAGE_VIEWS, STATUS_LABELS, STATUS_TONE } from "@/modules/agam/lib/stages";
 import {
-  dividerClass,
-  dividerTopClass,
-  fieldClass,
-  panelClass,
-  secondaryButtonClass,
-} from "@/modules/agam/lib/ui";
+  Avatar,
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  EmptyState,
+  SearchField,
+  Tabs,
+  buttonClass,
+} from "@/components/ds";
 import type { AgamCandidate, AgamStageKey, AgamStageSummary } from "@/modules/agam/types";
 
 const RANK_COLOR_LABELS: Record<string, string> = {
@@ -37,41 +42,13 @@ const RANK_COLOR_LABELS: Record<string, string> = {
   red: "אדום",
 };
 
-const ghostIconClass =
-  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition hover:bg-surface-2 hover:text-text-primary";
+const ghostIconClass = buttonClass({ variant: "ghost", size: "icon-sm" });
 
-const ghostDangerClass =
-  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition hover:bg-rose-500/10 hover:text-rose-700";
-
-function candidateInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2);
-  return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`;
-}
-
-function FilterChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`relative shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-        active ? "text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface-2/80"
-      }`}
-    >
-      {children}
-      {active ? <span className="absolute inset-x-2.5 -bottom-px h-0.5 rounded-full bg-text-primary" /> : null}
-    </button>
-  );
-}
+const ghostDangerClass = buttonClass({
+  variant: "ghost",
+  size: "icon-sm",
+  className: "hover:bg-tone-danger-soft hover:text-tone-danger-ink",
+});
 
 export function AgamCandidatesTable({
   candidates,
@@ -138,11 +115,11 @@ export function AgamCandidatesTable({
   }, [candidates]);
 
   return (
-    <div className="space-y-5">
-      <section className={`${panelClass} p-4 sm:p-5`}>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <input
-            className={`${fieldClass} lg:max-w-sm`}
+    <div className="flex flex-col gap-4 sm:gap-5">
+      <Card className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <SearchField
+            className="w-full lg:max-w-sm"
             placeholder="חיפוש לפי שם, מספר אישי או מחזור"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -150,15 +127,11 @@ export function AgamCandidatesTable({
           <div className="flex flex-wrap items-center gap-2">
             {isRamad ? (
               <>
-                <Link
-                  href={showArchived ? "/agam/candidates" : "/agam/candidates/archive"}
-                  className={secondaryButtonClass}
-                >
+                <ButtonLink href={showArchived ? "/agam/candidates" : "/agam/candidates/archive"} icon={<Archive size={15} />}>
                   {showArchived ? "פעילים" : "ארכיון"}
-                </Link>
-                <button
-                  type="button"
-                  className={secondaryButtonClass}
+                </ButtonLink>
+                <Button
+                  icon={<FileSpreadsheet size={15} />}
                   onClick={() => {
                     void (async () => {
                       try {
@@ -187,48 +160,44 @@ export function AgamCandidatesTable({
                     })();
                   }}
                 >
-                  <FileSpreadsheet size={14} />
                   ייצוא
-                </button>
+                </Button>
               </>
             ) : null}
           </div>
         </div>
 
-        <div className={`mt-4 flex flex-wrap items-center gap-1 pt-4 ${dividerTopClass}`}>
-          {(
-            [
-              ["all", "הכל", statusCounts.all],
-              ["pending", "ממתין", statusCounts.pending],
-              ["passed", "עבר", statusCounts.passed],
-              ["not_passed", "לא עבר", statusCounts.not_passed],
-            ] as const
-          ).map(([value, label, count]) => (
-            <FilterChip key={value} active={status === value} onClick={() => setStatus(value)}>
-              {label}
-              <span className="ms-1.5 text-[10px] font-semibold text-text-muted">{count}</span>
-            </FilterChip>
-          ))}
-        </div>
-      </section>
+        <Tabs
+          label="סינון לפי סטטוס"
+          variant="underline"
+          size="sm"
+          value={status}
+          onChange={setStatus}
+          className="ds-divider-t pt-3"
+          items={[
+            { key: "all", label: "הכל", count: statusCounts.all },
+            { key: "pending", label: STATUS_LABELS.pending, count: statusCounts.pending },
+            { key: "passed", label: STATUS_LABELS.passed, count: statusCounts.passed },
+            { key: "not_passed", label: STATUS_LABELS.not_passed, count: statusCounts.not_passed },
+          ]}
+        />
+      </Card>
 
-      <section className={`${panelClass} overflow-hidden`}>
-        <div className={`flex gap-1 overflow-x-auto px-4 pt-3 sm:px-5 ${dividerClass}`}>
-          <FilterChip active={stageView === "overview"} onClick={() => setStageView("overview")}>
-            סקירה
-          </FilterChip>
-          {STAGE_VIEWS.map((stage) => (
-            <FilterChip
-              key={stage.key}
-              active={stageView === stage.key}
-              onClick={() => {
-                setStageView(stage.key);
-                void loadStage(stage.key);
-              }}
-            >
-              {stage.label}
-            </FilterChip>
-          ))}
+      <Card padding="none" className="overflow-hidden">
+        <div className="ds-divider-b px-4 py-3 sm:px-5">
+          <Tabs
+            label="תצוגת שלב"
+            value={stageView}
+            size="sm"
+            onChange={(key) => {
+              setStageView(key as AgamStageKey | "overview");
+              if (key !== "overview") void loadStage(key as AgamStageKey);
+            }}
+            items={[
+              { key: "overview", label: "סקירה" },
+              ...STAGE_VIEWS.map((stage) => ({ key: stage.key, label: stage.label })),
+            ]}
+          />
         </div>
 
         <div className="p-4 sm:p-5">
@@ -241,10 +210,7 @@ export function AgamCandidatesTable({
           </div>
 
           {filtered.length === 0 ? (
-            <div className="py-14 text-center">
-              <p className="text-sm font-semibold text-text-primary">לא נמצאו מועמדים</p>
-              <p className="mt-1 text-xs text-text-muted">נסו לשנות חיפוש או סינון</p>
-            </div>
+            <EmptyState icon={Users} title="לא נמצאו מועמדים" hint="נסו לשנות חיפוש או סינון" />
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {filtered.map((candidate) => {
@@ -257,15 +223,10 @@ export function AgamCandidatesTable({
                 return (
                   <article
                     key={candidate.id}
-                    className="group flex flex-col rounded-2xl bg-surface-2/50 p-4 transition hover:bg-surface-2"
+                    className="group flex flex-col rounded-card bg-surface-1 p-4 shadow-card transition hover:shadow-raised"
                   >
                     <div className="flex items-start gap-3">
-                      <div
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-1 text-xs font-extrabold tracking-wide text-text-primary shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--text-primary)_8%,transparent)]"
-                        aria-hidden
-                      >
-                        {candidateInitials(candidate.full_name)}
-                      </div>
+                      <Avatar name={candidate.full_name} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <Link
@@ -274,11 +235,9 @@ export function AgamCandidatesTable({
                           >
                             {candidate.full_name}
                           </Link>
-                          <span
-                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_TONES[candidate.status]}`}
-                          >
+                          <Badge tone={STATUS_TONE[candidate.status] ?? "neutral"} dot>
                             {STATUS_LABELS[candidate.status]}
-                          </span>
+                          </Badge>
                         </div>
                         <p className="mt-1 truncate text-xs text-text-muted" dir="ltr">
                           {candidate.personal_number}
@@ -304,7 +263,7 @@ export function AgamCandidatesTable({
                       ) : null}
                       {exceptional ? (
                         <div className="flex items-center gap-1.5 pt-0.5 font-semibold text-text-primary">
-                          <AlertTriangle size={12} className="text-rose-600" />
+                          <AlertTriangle size={13} className="text-tone-danger-ink" />
                           חריג
                         </div>
                       ) : null}
@@ -337,7 +296,7 @@ export function AgamCandidatesTable({
             </div>
           )}
         </div>
-      </section>
+      </Card>
     </div>
   );
 }
@@ -388,13 +347,10 @@ function CandidateActionBar({
   };
 
   return (
-    <div className={`mt-4 flex items-center justify-between gap-2 pt-3 ${dividerTopClass}`}>
-      <Link
-        href={`/agam/candidates/${candidate.id}`}
-        className="text-xs font-bold text-text-primary transition hover:opacity-70"
-      >
+    <div className="ds-divider-t mt-4 flex items-center justify-between gap-2 pt-3">
+      <ButtonLink href={`/agam/candidates/${candidate.id}`} variant="soft" size="sm">
         פתח תיק
-      </Link>
+      </ButtonLink>
 
       <div className="flex items-center gap-0.5">
         {actions.map((action) => {

@@ -41,9 +41,9 @@ const SCORE_LABEL: Record<EvaluatorEntryKind, string> = {
 };
 
 const RECOMMENDATION_DOT: Record<AgamRecommendation, string> = {
-  ממליץ: "bg-emerald-500",
-  "ממליץ בהסתייגות": "bg-amber-500",
-  "לא ממליץ": "bg-rose-500",
+  ממליץ: "bg-tone-success",
+  "ממליץ בהסתייגות": "bg-tone-warning",
+  "לא ממליץ": "bg-tone-danger",
 };
 
 function formatScore(value: number): string {
@@ -94,12 +94,12 @@ function EntryRow({
   const summary = entrySummary(meta, entry, recommendation);
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5 [&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(20,33,43,0.06)] dark:[&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
+    <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5 [&:not(:first-child)]:ds-divider-t dark:[&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span
           className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
             tone === "mine"
-              ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+              ? "bg-tone-success/12 text-tone-success-ink"
               : "bg-surface-2 text-text-secondary"
           }`}
         >
@@ -109,18 +109,18 @@ function EntryRow({
           <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-extrabold text-text-primary">
             {meta.title}
             {date ? (
-              <span className="text-[11px] font-semibold tabular-nums text-text-muted">{formatAgamDate(date)}</span>
+              <span className="text-2xs font-semibold tabular-nums text-text-muted">{formatAgamDate(date)}</span>
             ) : null}
           </p>
           <p
             className={`mt-0.5 text-xs font-bold ${
-              tone === "mine" ? "text-emerald-700 dark:text-emerald-300" : "text-text-secondary"
+              tone === "mine" ? "text-tone-success-ink" : "text-text-secondary"
             }`}
           >
             {summary.text}
           </p>
           {summary.detail.length > 0 ? (
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold text-text-muted">
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-2xs font-semibold text-text-muted">
               {meta.shared && recommendation && tone !== "empty" ? (
                 <span className={`h-1.5 w-1.5 rounded-full ${RECOMMENDATION_DOT[recommendation]}`} />
               ) : null}
@@ -132,7 +132,7 @@ function EntryRow({
 
       {canEvaluate ? (
         lockedByOther ? (
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-text-muted sm:max-w-[11rem]">
+          <span className="inline-flex items-center gap-1.5 text-2xs font-bold text-text-muted sm:max-w-[11rem]">
             <Lock size={12} className="shrink-0" />
             רק כותב הראיון יכול לערוך
           </span>
@@ -287,7 +287,7 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
         </button>
 
         <header className={`${panelClass} ${panelPadClass}`}>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+          <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
             {formMeta.title} · מחזור {cycleName}
           </p>
           <h1 className="mt-1 truncate text-2xl font-extrabold tracking-tight text-text-primary">
@@ -315,7 +315,7 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
       <header className={`${panelClass} ${panelPadClass}`}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+            <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
               מחזור {cycleName}
             </p>
             <h1 className="mt-1 truncate text-2xl font-extrabold tracking-tight text-text-primary sm:text-[1.85rem]">
@@ -340,10 +340,10 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
         </div>
       </header>
 
-      <section className="overflow-hidden rounded-2xl bg-surface-1 shadow-[0_0_0_1px_rgba(20,33,43,0.07),0_8px_24px_rgba(20,33,43,0.04)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
+      <section className="overflow-hidden rounded-2xl bg-surface-1 shadow-card dark:bg-[#181a22]">
         <div className="flex items-center justify-between gap-3 bg-surface-2/60 px-4 py-2.5 sm:px-5">
-          <h2 className="text-[11px] font-extrabold text-text-muted">ההערכות שלי</h2>
-          <span className="text-[11px] font-extrabold tabular-nums text-text-muted">
+          <h2 className="text-2xs font-extrabold text-text-muted">ההערכות שלי</h2>
+          <span className="text-2xs font-extrabold tabular-nums text-text-muted">
             {doneCount} מתוך {EVALUATOR_ENTRIES.length}
           </span>
         </div>

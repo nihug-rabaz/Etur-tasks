@@ -8,15 +8,15 @@ import { STATUS_LABELS } from "@/modules/agam/lib/stages";
 import type { AgamCandidate, AgamCandidateStatus, AgamStageSummary } from "@/modules/agam/types";
 
 const PODIUM_TONES = [
-  "bg-amber-400/20 text-amber-800 ring-amber-500/30 dark:text-amber-200",
-  "bg-slate-300/30 text-slate-700 ring-slate-400/30 dark:text-slate-200",
-  "bg-orange-300/25 text-orange-800 ring-orange-400/30 dark:text-orange-200",
+  "bg-tone-warning/20 text-tone-warning-ink ring-tone-warning/30",
+  "bg-tone-neutral/30 text-tone-neutral-ink ring-tone-neutral/30",
+  "bg-tone-highlight/25 text-tone-highlight-ink ring-tone-highlight/30",
 ];
 
 const STATUS_DOT: Record<AgamCandidateStatus, string> = {
-  pending: "bg-amber-500",
-  passed: "bg-emerald-500",
-  not_passed: "bg-rose-500",
+  pending: "bg-tone-warning",
+  passed: "bg-tone-success",
+  not_passed: "bg-tone-danger",
 };
 
 /** Ranked first (1..n), then unranked by name. */
@@ -50,11 +50,11 @@ export function CandidateRosterTable({
     const query = params.toString();
     return `/agam/candidates/${id}${query ? `?${query}` : ""}`;
   };
-  const thClass = "px-3 py-2.5 text-start text-[11px] font-extrabold text-text-muted first:ps-4 last:pe-4";
+  const thClass = "px-3 py-2.5 text-start text-2xs font-extrabold text-text-muted first:ps-4 last:pe-4";
   const showStage = Boolean(stageColumnHeader);
 
   return (
-    <div className="overflow-x-auto rounded-2xl bg-surface-1 shadow-[0_0_0_1px_rgba(20,33,43,0.07),0_8px_24px_rgba(20,33,43,0.04)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
+    <div className="overflow-x-auto rounded-2xl bg-surface-1 shadow-card dark:bg-[#181a22]">
       <table className="w-full min-w-[36rem] border-collapse text-sm">
         <thead className="bg-surface-2/60">
           <tr>
@@ -78,7 +78,7 @@ export function CandidateRosterTable({
               <tr
                 key={candidate.id}
                 onClick={() => router.push(href)}
-                className="group cursor-pointer transition-colors hover:bg-accent-primary/[0.04] [&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(20,33,43,0.06)] dark:[&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
+                className="group cursor-pointer transition-colors hover:bg-accent-primary/[0.04] [&:not(:first-child)]:ds-divider-t dark:[&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
               >
                 <td className="py-3 pe-3 ps-4">
                   {rank != null ? (
@@ -103,7 +103,7 @@ export function CandidateRosterTable({
                   >
                     {candidate.full_name}
                   </Link>
-                  <span className="text-[11px] font-semibold tabular-nums text-text-muted" dir="ltr">
+                  <span className="text-2xs font-semibold tabular-nums text-text-muted" dir="ltr">
                     {candidate.personal_number}
                   </span>
                 </td>
@@ -121,7 +121,7 @@ export function CandidateRosterTable({
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-text-primary">{summary.text}</p>
                         {summary.detail ? (
-                          <p className="truncate text-[11px] font-semibold text-text-muted">{summary.detail}</p>
+                          <p className="truncate text-2xs font-semibold text-text-muted">{summary.detail}</p>
                         ) : null}
                       </div>
                     ) : (
@@ -129,7 +129,7 @@ export function CandidateRosterTable({
                     )
                   ) : gaps.length > 0 ? (
                     <span
-                      className="inline-flex max-w-[12rem] items-center gap-1 rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200"
+                      className="inline-flex max-w-[12rem] items-center gap-1 rounded-full bg-tone-warning/12 px-2 py-0.5 text-2xs font-bold text-tone-warning-ink"
                       title={gaps.join(" · ")}
                     >
                       <AlertTriangle size={11} className="shrink-0" />

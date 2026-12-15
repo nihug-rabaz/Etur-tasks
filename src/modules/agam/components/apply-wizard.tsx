@@ -121,7 +121,7 @@ export function AgamApplyWizard({ inviteSlug }: { inviteSlug?: string }) {
     return (
       <AgamPublicChrome>
         <div className={`${panelClass} w-full max-w-lg p-8 text-center sm:p-10`}>
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-600">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-tone-danger/10 text-tone-danger-ink">
             <CalendarDays size={28} />
           </div>
           <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-text-primary">הקישור אינו פעיל</h1>
@@ -187,7 +187,7 @@ export function AgamApplyWizard({ inviteSlug }: { inviteSlug?: string }) {
   return (
     <AgamPublicChrome>
       <div className={`${panelClass} w-full p-5 sm:p-7`}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+        <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
           שאלון מקדים
         </p>
         <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
@@ -209,7 +209,7 @@ export function AgamApplyWizard({ inviteSlug }: { inviteSlug?: string }) {
               </span>
             ) : null}
             {cycle.cohortYear ? (
-              <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-bold text-text-primary dark:bg-black/20">
+              <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-2xs font-bold text-text-primary dark:bg-black/20">
                 שנתון {cycle.cohortYear}
               </span>
             ) : null}
@@ -233,7 +233,7 @@ export function AgamApplyWizard({ inviteSlug }: { inviteSlug?: string }) {
             {sections.map(([key, section], index) => (
               <span
                 key={key}
-                className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                className={`rounded-full px-2.5 py-1 text-2xs font-bold ${
                   index === step
                     ? "bg-text-primary text-white"
                     : index < step
@@ -266,7 +266,7 @@ export function AgamApplyWizard({ inviteSlug }: { inviteSlug?: string }) {
             ))}
         </div>
 
-        {error ? <p className="mt-4 text-sm font-semibold text-rose-600">{error}</p> : null}
+        {error ? <p className="mt-4 text-sm font-semibold text-tone-danger-ink">{error}</p> : null}
 
         <div className="ui-divider-top mt-8 flex justify-between gap-3 pt-5">
           <button
