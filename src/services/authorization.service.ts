@@ -161,25 +161,38 @@ export class AuthorizationService extends BaseService {
     return this.isTaskAssignee(profile.id, taskId);
   }
 
-  public async canAccessTask(profile: Profile, taskId: string): Promise<boolean> {
-    const access = await this.getTaskAccessContext(profile);
+  /**
+   * Unrestricted (admin, not impersonated) → always. Otherwise the user needs a
+   * user_subtopic_permissions row for any subtopic linked in task_subtopics, or — only when the
+   * task has no task_subtopics rows — for the legacy tasks.subtopic_id. One query.
+   */
+  public async canAccessTask(
+    profile: Profile,
+    taskId: string,
+    accessContext?: TaskAccessContext,
+  ): Promise<boolean> {
+    const access =
+      accessContext && accessContext.userId === profile.id
+        ? accessContext
+        : await this.getTaskAccessContext(profile);
     if (access.unrestricted) return true;
     const db = this.getDb();
-    const linked = await db<Array<{ subtopic_id: string }>>`
-      select subtopic_id from task_subtopics where task_id = ${taskId}
+    const rows = await db<Array<{ allowed: boolean }>>`
+      select exists (
+        select 1
+        from user_subtopic_permissions usp
+        where usp.user_id = ${profile.id}
+          and usp.subtopic_id in (
+            select ts.subtopic_id from task_subtopics ts where ts.task_id = ${taskId}
+            union all
+            select t.subtopic_id
+            from tasks t
+            where t.id = ${taskId}
+              and not exists (select 1 from task_subtopics ts2 where ts2.task_id = ${taskId})
+          )
+      ) as allowed
     `;
-    const subtopicIds =
-      linked.length > 0
-        ? linked.map((row) => row.subtopic_id)
-        : (
-            await db<Array<{ subtopic_id: string }>>`
-              select subtopic_id from tasks where id = ${taskId} limit 1
-            `
-          ).map((row) => row.subtopic_id);
-    for (const subtopicId of subtopicIds) {
-      if (await this.canAccessSubtopic(profile.id, subtopicId)) return true;
-    }
-    return false;
+    return rows[0]?.allowed === true;
   }
 
   public async canAccessProject(profile: Profile, projectId: string): Promise<boolean> {

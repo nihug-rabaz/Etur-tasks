@@ -12,6 +12,8 @@ type TaskListFilters = {
   projectId?: string;
   requiresNoProject?: boolean;
   taskId?: string;
+  /** Restrict to these ids (also scopes the assignee aggregate to them). */
+  taskIds?: string[];
   assigneeUserId?: string;
   origin?: "tasks" | "dovrut" | "agam" | null;
   orderBy?: "due_date_asc" | "updated_at_desc" | "updated_at_asc" | "created_at_desc";
@@ -38,6 +40,8 @@ export class TaskService extends BaseService {
     const exactStatus = filters.exactStatus ?? null;
     const origin = filters.origin ?? null;
     const limit = filters.limit ?? null;
+    const hasTaskIds = Array.isArray(filters.taskIds);
+    const taskIds = filters.taskIds ?? [];
 
     return db<TaskWithRelations[]>`
       select
@@ -80,6 +84,7 @@ export class TaskService extends BaseService {
           (array_agg(ta.user_id order by ta.user_id))[1] as first_assignee
         from task_assignees ta
         join profiles pr on pr.id = ta.user_id
+        where (not ${hasTaskIds}::boolean or ta.task_id = any(${taskIds}::uuid[]))
         group by ta.task_id
       ) agg on agg.task_id = t.id
       where (
@@ -94,6 +99,7 @@ export class TaskService extends BaseService {
         and (${projectId}::uuid is null or t.project_id = ${projectId}::uuid)
         and (not ${requiresNoProject}::boolean or t.project_id is null)
         and (${taskId}::uuid is null or t.id = ${taskId}::uuid)
+        and (not ${hasTaskIds}::boolean or t.id = any(${taskIds}::uuid[]))
         and (${origin}::text is null or t.origin = ${origin})
         and (
           ${subtopicId}::uuid is null
@@ -138,9 +144,37 @@ export class TaskService extends BaseService {
     since: Date,
     limit = 100,
   ): Promise<TaskWithRelations[]> {
+    // Step 1: cheap id scan (no assignee aggregation) — polled per visible tab.
+    // Same visibility rules as queryTaskDetails (inner joins on subtopics/domains + access).
+    const db = this.getDb();
+    const sinceIso = since.toISOString();
+    const idRows = await db<Array<{ id: string }>>`
+      select t.id
+      from tasks t
+      join subtopics s on s.id = t.subtopic_id
+      join domains d on d.id = s.domain_id
+      where t.updated_at > ${sinceIso}::timestamptz
+        and (
+          ${access.unrestricted}::boolean
+          or t.subtopic_id in (
+            select subtopic_id from user_subtopic_permissions where user_id = ${access.userId}
+          )
+          or exists (
+            select 1
+            from task_subtopics ts
+            join user_subtopic_permissions usp on usp.subtopic_id = ts.subtopic_id
+            where ts.task_id = t.id and usp.user_id = ${access.userId}
+          )
+        )
+      order by t.updated_at asc nulls last, t.id asc
+      limit ${limit}
+    `;
+    if (idRows.length === 0) return [];
+    // Step 2: details only for those ids (same columns / order as before).
     return this.queryTaskDetails(access, {
       statusMode: "any",
       updatedAfter: since,
+      taskIds: idRows.map((row) => row.id),
       orderBy: "updated_at_asc",
       limit,
     });

@@ -24,7 +24,7 @@ interface TasksLiveSyncValue {
 const TasksLiveSyncContext = createContext<TasksLiveSyncValue | null>(null);
 
 const LIVE_PREFIXES = ["/dashboard", "/tasks", "/projects", "/subtopics", "/domains"];
-const POLL_MS = 8_000;
+const POLL_MS = 15_000;
 
 function shouldPoll(pathname: string): boolean {
   return LIVE_PREFIXES.some(

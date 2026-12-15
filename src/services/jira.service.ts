@@ -82,6 +82,7 @@ export class JiraService {
       ...init,
       headers,
       body: init?.formData ?? init?.body,
+      signal: init?.signal ?? AbortSignal.timeout(10_000),
     });
 
     if (!response.ok) {

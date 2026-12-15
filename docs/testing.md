@@ -1,0 +1,53 @@
+# Testing — what runs where
+
+Goal: very fast rounds of **develop → check on dev → ship to production → check production**,
+with as little manual checking as possible and no risk to real data.
+
+## The loop
+
+| Step | Where | What runs | Who | Blocks? |
+|---|---|---|---|---|
+| 1. Develop | local (`npm run dev`) | `npx tsc --noEmit`, `npm run lint`, manual check of the changed screen | developer / agent | yes, before push |
+| 2. Push to `dev` | GitHub → Vercel preview → `dev.etur.rabaz.co.il` | `vercel build` (type-check + build), then `scripts/smoke.mjs` on the preview | `deploy-preview-dev.yml` | the run fails if smoke fails |
+| 3. Check on dev | `dev.etur.rabaz.co.il` | the user stories of the changed area, by hand for now (later automated, see below) | Yoel / the requester | decides on merge |
+| 4. Merge `dev` → `main` | GitHub → Vercel production | production build | `deploy-production.yml` | — |
+| 5. Check production | `etur.rabaz.co.il` | `scripts/smoke.mjs --expect-commit` (waits for the new deploy, then 12 read-only checks) | `deploy-production.yml` job "Smoke checks on production" | red run = roll back (redeploy the previous commit) |
+| 6. Keep watching | production | `/api/health` every 15 minutes, one retry | `uptime.yml` | a failed run emails the alert |
+
+## Two kinds of checks, on purpose
+
+- **Read-only checks (smoke)** — never sign in, never write. Safe on production, so they run on
+  **both** dev and main. They catch: site down, DB down or slow, broken build, an API that
+  crashes (500) instead of refusing (401), missing static files, broken sign-in configuration.
+- **Flow checks (user stories)** — sign in, click through a flow, save data. They run **only on dev**.
+  Today dev and production share one database, which is acceptable only while the area under test
+  holds no real data (true for the officers app now). Before flow checks touch an area with real
+  data (tasks, malshabim, nagadim, dovrut), dev needs its own database.
+
+## Next step: automate the user stories (dev only)
+
+The user stories in `docs/kobi-meeting-pack.md` (once Rabbi Kobi confirms them) become Playwright
+tests that run after the preview deploy:
+
+1. A dedicated test user (approved, officers-app admin) and a test cycle named `בדיקות אוטומטיות`.
+2. CI signs in without Google by minting a NextAuth session cookie for that test user with
+   `NEXTAUTH_SECRET` (a preview-only GitHub secret). Production never gets this secret path.
+3. Each test creates what it needs inside the test cycle and deletes it at the end.
+
+## Setup still needed
+
+- **Preview smoke checks are skipped** until the preview can be reached by CI: `dev.etur.rabaz.co.il`
+  is behind Vercel deployment protection. In Vercel → project → Settings → Deployment Protection,
+  turn on *Protection Bypass for Automation*, then add the value as the GitHub secret
+  `VERCEL_AUTOMATION_BYPASS_SECRET`. Until then the preview run shows a warning, not a failure.
+- **Production smoke and uptime start working once these workflows are on `main`.**
+- Uptime alerts are GitHub failure emails (to whoever last changed `uptime.yml`). To get them,
+  keep *Actions* notifications on in GitHub → Settings → Notifications.
+
+## Run by hand
+
+```
+node scripts/smoke.mjs http://localhost:3000
+node scripts/smoke.mjs https://etur.rabaz.co.il
+node scripts/smoke.mjs https://etur.rabaz.co.il --health-only
+```

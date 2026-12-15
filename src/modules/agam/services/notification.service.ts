@@ -44,6 +44,8 @@ type CandidateRow = {
 };
 
 const MAX_ATTEMPTS_PER_RUN = 250;
+/** Parallel pushes per batch (each batch is one reservation insert + ≤10 OneSignal calls). */
+const SEND_BATCH_SIZE = 10;
 
 function toDef(base: NotificationRuleDef, row: RuleRow | undefined): NotificationRuleDef {
   if (!row) return { ...base };
@@ -204,12 +206,11 @@ export class AgamNotificationService extends BaseService {
     const done = await this.loadCompletion(skipKinds);
 
     const nowLocal = israelLocalNow(now);
-    let attempted = 0;
-    let sent = 0;
+    const jobs: Array<{ logKey: string; ruleKey: string; candidateId: string; userId: string; text: string; url: string | undefined }> = [];
 
-    for (const rule of rules) {
+    collect: for (const rule of rules) {
       for (const candidate of candidates) {
-        if (attempted >= MAX_ATTEMPTS_PER_RUN) return { attempted, sent, rules: rules.length };
+        if (jobs.length >= MAX_ATTEMPTS_PER_RUN) break collect;
         if (rule.audience === "needs_sakmar" && candidate.needs_sakmar !== true) continue;
         if (rule.audience === "selected" && !targeted.has(`${rule.key}:${candidate.id}`)) continue;
 
@@ -237,19 +238,64 @@ export class AgamNotificationService extends BaseService {
         if (logged.has(`${logKey}:${candidate.id}`)) continue;
         if (rule.skipWhen && done[rule.skipWhen].has(candidate.id)) continue;
 
-        attempted += 1;
+        jobs.push({
+          logKey,
+          ruleKey: rule.key,
+          candidateId: candidate.id,
+          userId: candidate.linked_user_id,
+          text: `${rule.title}\n${personalize(rule.body, candidate.full_name)}`,
+          url: absoluteUrl(rule.linkUrl),
+        });
+      }
+    }
+
+    const attempted = jobs.length;
+    let sent = 0;
+    for (let i = 0; i < jobs.length; i += SEND_BATCH_SIZE) {
+      const batch = jobs.slice(i, i + SEND_BATCH_SIZE);
+      // Reserve log rows first (PK rule_key+candidate_id): an overlapping run that already
+      // reserved the same occurrence gets nothing back and skips it — no double send.
+      const reservedRows = await db<{ rule_key: string; candidate_id: string }[]>`
+        insert into agam_notification_log (rule_key, candidate_id)
+        select * from unnest(
+          ${batch.map((job) => job.logKey)}::text[],
+          ${batch.map((job) => job.candidateId)}::uuid[]
+        )
+        on conflict do nothing
+        returning rule_key, candidate_id
+      `;
+      const reserved = new Set(reservedRows.map((row) => `${row.rule_key}:${row.candidate_id}`));
+      const toSend = batch.filter((job) => reserved.has(`${job.logKey}:${job.candidateId}`));
+
+      const failed: typeof toSend = [];
+      await Promise.all(
+        toSend.map(async (job) => {
+          try {
+            // false = no push subscription yet. Release the reservation so the candidate still
+            // gets it once they turn notifications on (candidates often subscribe after signing up).
+            const ok = await push.sendTextToUser(job.userId, job.text, job.url);
+            if (ok) sent += 1;
+            else failed.push(job);
+          } catch (error) {
+            console.error("[agam-notifications]", job.ruleKey, job.candidateId, error);
+            failed.push(job);
+          }
+        }),
+      );
+
+      if (failed.length > 0) {
+        // Release reservations of failed or not-subscribed sends so the next run retries them.
         try {
-          const text = `${rule.title}\n${personalize(rule.body, candidate.full_name)}`;
-          const ok = await push.sendTextToUser(candidate.linked_user_id, text, absoluteUrl(rule.linkUrl));
-          if (!ok) continue;
           await db`
-            insert into agam_notification_log (rule_key, candidate_id)
-            values (${logKey}, ${candidate.id})
-            on conflict do nothing
+            delete from agam_notification_log l
+            using unnest(
+              ${failed.map((job) => job.logKey)}::text[],
+              ${failed.map((job) => job.candidateId)}::uuid[]
+            ) as f(rule_key, candidate_id)
+            where l.rule_key = f.rule_key and l.candidate_id = f.candidate_id
           `;
-          sent += 1;
         } catch (error) {
-          console.error("[agam-notifications]", rule.key, candidate.id, error);
+          console.error("[agam-notifications] release failed reservations", error);
         }
       }
     }

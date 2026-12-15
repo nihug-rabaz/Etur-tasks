@@ -7,6 +7,26 @@ import { ModuleRoleService } from "@/shared/services/module-role.service";
 import { isMalshabimCandidateApprover } from "@/modules/malshabim/lib/approvers";
 import type { NotificationImageService } from "@/services/notification-image.service";
 
+/** Runs `worker` over `items` with at most `limit` in flight (limit 1 = sequential). */
+async function forEachWithConcurrency<T>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  let next = 0;
+  const lanes = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
+    while (next < items.length) {
+      const item = items[next];
+      next += 1;
+      await worker(item);
+    }
+  });
+  await Promise.all(lanes);
+}
+
+/** Chat-message fan-out: per-recipient push / email calls in flight at once. */
+const TASK_MESSAGE_CONCURRENCY = 5;
+
 interface TaskNotificationInput {
   taskId: string;
   title: string;
@@ -115,6 +135,8 @@ export class NotificationService extends BaseService {
       url,
       (userId) =>
         `task-message:${input.taskId}:${userId}:${Date.now()}`,
+      undefined,
+      TASK_MESSAGE_CONCURRENCY,
     );
     const safeBody = input.body
       .trim()
@@ -130,7 +152,7 @@ export class NotificationService extends BaseService {
         `<p style="margin:16px 0;padding:12px;background:#f4f4f5;border-radius:8px">${safeBody || "—"}</p>` +
         (url ? `<p><a href="${url}">לפתיחת המשימה</a></p>` : "") +
         `</div>`,
-    });
+    }, TASK_MESSAGE_CONCURRENCY);
     return sent;
   }
 
@@ -613,6 +635,7 @@ export class NotificationService extends BaseService {
   private async emailUsers(
     userIds: string[],
     input: { subject: string; bodyHtml: string },
+    concurrency = 1,
   ): Promise<number> {
     const uniqueIds = [...new Set(userIds.filter(Boolean))];
     if (uniqueIds.length === 0 || !this.push.isReady()) return 0;
@@ -621,16 +644,16 @@ export class NotificationService extends BaseService {
       select id, email from profiles where id = any(${uniqueIds}::uuid[])
     `;
     let sent = 0;
-    for (const row of rows) {
+    await forEachWithConcurrency(rows, concurrency, async (row) => {
       const address = (row.email ?? "").trim();
-      if (!address) continue;
+      if (!address) return;
       const ok = await this.push.sendEmailToAddress({
         email: address,
         subject: input.subject,
         bodyHtml: input.bodyHtml,
       });
       if (ok) sent += 1;
-    }
+    });
     return sent;
   }
 
@@ -695,12 +718,13 @@ export class NotificationService extends BaseService {
     url: string | undefined,
     keyForUser: (userId: string) => string,
     imageUrl?: string,
+    concurrency = 1,
   ): Promise<number> {
     const uniqueIds = [...new Set(userIds.filter(Boolean))];
     let sent = 0;
-    for (const userId of uniqueIds) {
+    await forEachWithConcurrency(uniqueIds, concurrency, async (userId) => {
       const key = keyForUser(userId);
-      if (!(await this.reserveDelivery(key))) continue;
+      if (!(await this.reserveDelivery(key))) return;
       try {
         const delivered = await this.push.sendTextToUser(userId, text, url, imageUrl);
         if (delivered) {
@@ -712,7 +736,7 @@ export class NotificationService extends BaseService {
         await this.releaseDelivery(key);
         console.error("[notification-send]", key, error);
       }
-    }
+    });
     return sent;
   }
 

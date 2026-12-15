@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { NeonDatabase } from "@/lib/db/neon";
 import { AuthorizationService } from "@/services/authorization.service";
@@ -54,32 +54,38 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     const message = await new TaskMessageService().create(taskId, profile.id, parsed.data.body);
 
-    try {
-      const db = NeonDatabase.createClient();
-      const taskRows = await db<
-        Array<{ title: string; created_by: string | null }>
-      >`
-        select title, created_by from tasks where id = ${taskId} limit 1
-      `;
-      const assigneeRows = await db<Array<{ user_id: string }>>`
-        select user_id from task_assignees where task_id = ${taskId}
-      `;
-      const recipientIds = [
-        ...assigneeRows.map((row) => row.user_id),
-        taskRows[0]?.created_by,
-      ].filter((id): id is string => Boolean(id));
+    // Push/email fan-out runs after the response is sent so the chat doesn't wait on OneSignal.
+    const authorId = profile.id;
+    const authorName = profile.name || "משתמש";
+    const body = parsed.data.body;
+    after(async () => {
+      try {
+        const db = NeonDatabase.createClient();
+        const [taskRows, assigneeRows] = await Promise.all([
+          db<Array<{ title: string; created_by: string | null }>>`
+            select title, created_by from tasks where id = ${taskId} limit 1
+          `,
+          db<Array<{ user_id: string }>>`
+            select user_id from task_assignees where task_id = ${taskId}
+          `,
+        ]);
+        const recipientIds = [
+          ...assigneeRows.map((row) => row.user_id),
+          taskRows[0]?.created_by,
+        ].filter((id): id is string => Boolean(id));
 
-      await new NotificationService().notifyTaskMessage({
-        taskId,
-        title: taskRows[0]?.title || "משימה",
-        body: parsed.data.body,
-        authorId: profile.id,
-        authorName: profile.name || "משתמש",
-        recipientIds,
-      });
-    } catch (error) {
-      console.error("[task-message-notify]", taskId, error);
-    }
+        await new NotificationService().notifyTaskMessage({
+          taskId,
+          title: taskRows[0]?.title || "משימה",
+          body,
+          authorId,
+          authorName,
+          recipientIds,
+        });
+      } catch (error) {
+        console.error("[task-message-notify]", taskId, error);
+      }
+    });
 
     return NextResponse.json({ message });
   } catch {
