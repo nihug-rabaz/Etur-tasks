@@ -51,10 +51,9 @@ export interface NotificationRuleConfig extends NotificationRuleDef {
 }
 
 export const PHASE_META: Array<{ key: NotificationPhase; label: string; hint: string }> = [
-  { key: "registration", label: "אחרי ההרשמה", hint: "תזכורות מסמכים" },
-  { key: "after_selection", label: "אחרי יום המיונים", hint: "הכנה ליום המכין והנחיות" },
-  { key: "after_prep", label: "אחרי יום המכין", hint: "המשך תהליך" },
-  { key: "after_smach", label: "אחרי סמ״ח", hint: "הכנה לבה״ד 1" },
+  { key: "registration", label: "בהרשמה", hint: "מסמכים ראשוניים" },
+  { key: "after_selection", label: "אחרי יום המיונים", hint: "תוצאות כושר והכנה ליום המכין" },
+  { key: "after_prep", label: "אחרי יום המכין", hint: "תוצאות כושר והכנה לבה״ד 1" },
   { key: "bahad1_intake", label: "יום הקליטה לבה״ד 1", hint: "שאלוני קליטה" },
 ];
 
@@ -87,32 +86,18 @@ export const DEFAULT_LINK = "/agam/me";
 
 const DEFAULTS: NotificationRuleDef[] = [
   {
-    key: "reg_upload_870",
+    key: "reg_initial_documents",
     phase: "registration",
-    label: "תזכורת להעלאת חוו״ד 870",
+    label: "העלאת מסמכים ראשוניים — חוו״ד 870 וסכמ״ר",
     anchor: "registration",
-    offsetDays: 1,
+    offsetDays: 0,
     sendTime: "10:00",
     audience: "all",
     enabled: false,
-    title: "תזכורת: העלאת חוו״ד 870",
-    body: "{שם}, נא להעלות את חוו״ד 870 לתיק האישי שלך באתר.",
+    title: "העלאת מסמכים ראשוניים",
+    body: "{שם}, יש להעלות לאפליקציה את חוו״ד 870, ולמי שנדרש גם סכמ״ר סא״ל/אל״מ. יש לוודא שהמסמכים ברורים וקריאים.",
     linkUrl: DEFAULT_LINK,
     skipWhen: "doc_870",
-  },
-  {
-    key: "reg_upload_sakmar",
-    phase: "registration",
-    label: "תזכורת להעלאת סכמ״ר",
-    anchor: "registration",
-    offsetDays: 1,
-    sendTime: "10:05",
-    audience: "needs_sakmar",
-    enabled: false,
-    title: "תזכורת: העלאת סכמ״ר",
-    body: "{שם}, נדרש להעלות סכמ״ר לתיק האישי שלך באתר.",
-    linkUrl: DEFAULT_LINK,
-    skipWhen: "doc_sakmar",
   },
   {
     key: "sel_results_videos",
@@ -128,9 +113,9 @@ const DEFAULTS: NotificationRuleDef[] = [
     linkUrl: DEFAULT_LINK,
   },
   {
-    key: "sel_upload_presentations",
+    key: "prep_upload_presentation",
     phase: "after_selection",
-    label: "העלאת מצגות לאפליקציה",
+    label: "העלאת המצגת — 3 ימים לפני יום המכין",
     anchor: "prep_day",
     offsetDays: -3,
     sendTime: "10:00",
