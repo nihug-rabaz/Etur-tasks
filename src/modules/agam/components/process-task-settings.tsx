@@ -258,7 +258,9 @@ export function ProcessTaskSettings({ managerNames }: { managerNames: string[] }
       </section>
 
       {CYCLE_SCHEDULE_FIELDS.map((field) => {
-        const list = rules.filter((rule) => rule.anchor === field.key);
+        const list = rules
+          .filter((rule) => rule.anchor === field.key)
+          .sort((a, b) => a.offsetDays - b.offsetDays);
         if (list.length === 0) return null;
         return (
           <section key={field.key} className="space-y-2">
