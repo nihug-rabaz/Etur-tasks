@@ -103,14 +103,17 @@ export class AgamNotificationService extends BaseService {
     const base = findRuleDefault(key);
     if (!base) return null;
     const rows = await this.loadRows();
-    const defined = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
-    const merged: NotificationRuleDef = { ...toDef(base, rows.get(key)), ...defined };
+    // postgres rejects undefined params — ignore unset patch fields so toggles don't wipe defaults.
+    const cleanPatch = Object.fromEntries(
+      Object.entries(patch).filter(([, value]) => value !== undefined),
+    ) as Partial<NotificationRuleSettings>;
+    const merged: NotificationRuleDef = { ...toDef(base, rows.get(key)), ...cleanPatch };
     const db = this.getDb();
     await db`
       insert into agam_notification_rules (key, enabled, anchor, offset_days, send_time, audience, title, body, link_url, updated_at)
       values (
         ${key}, ${merged.enabled}, ${merged.anchor}, ${merged.offsetDays}, ${merged.sendTime},
-        ${merged.audience}, ${merged.title}, ${merged.body}, ${merged.linkUrl}, now()
+        ${merged.audience}, ${merged.title}, ${merged.body}, ${merged.linkUrl ?? null}, now()
       )
       on conflict (key) do update set
         enabled = excluded.enabled,

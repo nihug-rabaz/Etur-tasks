@@ -26,10 +26,11 @@ export async function PUT(request: Request, context: { params: Promise<{ key: st
   if (!parsed.success) {
     return NextResponse.json({ error: "נתונים לא תקינים" }, { status: 400 });
   }
-  const patch =
-    parsed.data.linkUrl === undefined
-      ? parsed.data
-      : { ...parsed.data, linkUrl: parsed.data.linkUrl === "" ? null : parsed.data.linkUrl };
+  const { linkUrl: linkUrlRaw, ...rest } = parsed.data;
+  const patch = {
+    ...rest,
+    ...(linkUrlRaw !== undefined ? { linkUrl: linkUrlRaw === "" ? null : linkUrlRaw } : {}),
+  };
   if (patch.anchor === "registration" && (patch.offsetDays ?? 0) < 0) {
     return NextResponse.json({ error: "אי אפשר לשלוח לפני ההרשמה" }, { status: 400 });
   }
