@@ -476,7 +476,7 @@ function CaseHero({
             <HeroGaps candidate={candidate} canEdit={canEvaluate} onSaved={onSaved} />
           </div>
 
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           {candidate.cycle_id && candidate.cycle_rank != null && candidate.cycle_rank_total ? (
             <Link
               href={`/agam/cycles/${candidate.cycle_id}/ranking`}

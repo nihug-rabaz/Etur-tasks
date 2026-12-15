@@ -246,7 +246,7 @@ export function AgamCandidatesTable({
                       </div>
                     </div>
 
-                    <div className="mt-3 space-y-1.5 text-xs">
+                    <div className="mb-4 mt-3 space-y-1.5 text-xs">
                       <div className="flex justify-between gap-2">
                         <span className="text-text-muted">מחזור</span>
                         <span className="truncate font-semibold text-text-primary">
@@ -347,12 +347,12 @@ function CandidateActionBar({
   };
 
   return (
-    <div className="ds-divider-t mt-4 flex items-center justify-between gap-2 pt-3">
+    <div className="ds-divider-t mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
       <ButtonLink href={`/agam/candidates/${candidate.id}`} variant="soft" size="sm">
         פתח תיק
       </ButtonLink>
 
-      <div className="flex items-center gap-0.5">
+      <div className="flex flex-wrap items-center justify-end gap-0.5">
         {actions.map((action) => {
           const Icon = action.icon;
           if (action.disabled) {
