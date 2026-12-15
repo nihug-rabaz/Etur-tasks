@@ -1,4 +1,5 @@
 import { BaseService } from "@/services/base.service";
+import { CYCLE_SCHEDULE_FIELDS, normalizeCycleSchedule } from "@/modules/agam/lib/cycle-schedule";
 import { addDaysToDateKey, israelDateKey } from "@/modules/agam/lib/notification-rules";
 import {
   PROCESS_TASK_RULE_DEFAULTS,
@@ -139,6 +140,38 @@ export class AgamProcessTaskService extends BaseService {
       created.push(task);
     }
     return created;
+  }
+
+  /**
+   * Reset a cycle's manager tasks: delete its open process tasks, then create the current enabled
+   * rules for every milestone that has a date (past-due ones are skipped, as usual). Completed tasks
+   * stay, and a rule whose task was completed is not created again.
+   */
+  public async resetCycle(cycleId: string, actorId: string): Promise<{ removed: number; created: number } | null> {
+    const db = this.getDb();
+    const cycles = await db<{ schedule: Record<string, string | null> | null }[]>`
+      select schedule from agam_cycles where id = ${cycleId} and deleted_at is null limit 1
+    `;
+    if (!cycles[0]) return null;
+
+    const removed = await db<{ id: string }[]>`
+      delete from tasks
+      where id in (
+        select l.task_id from agam_process_task_links l
+        join tasks t on t.id = l.task_id
+        where l.cycle_id = ${cycleId} and t.status <> 'completed'
+      )
+      returning id
+    `;
+
+    const schedule = normalizeCycleSchedule(cycles[0].schedule);
+    let created = 0;
+    for (const { key } of CYCLE_SCHEDULE_FIELDS) {
+      const date = schedule[key] ?? null;
+      if (!date) continue;
+      created += (await this.ensureForScheduleDate({ cycleId, key, date, createdBy: actorId })).length;
+    }
+    return { removed: removed.length, created };
   }
 
   /**

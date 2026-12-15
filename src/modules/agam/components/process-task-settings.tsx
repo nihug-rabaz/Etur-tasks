@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, ClipboardList, Loader2, Undo2 } from "lucide-react";
+import { Check, ChevronDown, ClipboardList, Loader2, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/modules/agam/components/notification-settings";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { CYCLE_SCHEDULE_FIELDS } from "@/modules/agam/lib/cycle-schedule";
 import { processTaskTimingSentence, type ProcessTaskRuleConfig } from "@/modules/agam/lib/process-task-rules";
 import { fieldClass, panelClass, primaryButtonClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
-import type { AgamCycleScheduleKey } from "@/modules/agam/types";
+import type { AgamCycle, AgamCycleScheduleKey } from "@/modules/agam/types";
 
 const cardClass = "ui-card rounded-xl bg-surface-1";
 
@@ -208,6 +208,93 @@ function RuleCard({ rule, onChange }: { rule: ProcessTaskRuleConfig; onChange: (
   );
 }
 
+/** Delete a cycle's open manager tasks and recreate them from the current settings. */
+function ResetCyclePanel({ onDone }: { onDone: () => void }) {
+  const [cycles, setCycles] = useState<AgamCycle[]>([]);
+  const [cycleId, setCycleId] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    agamFetch<{ cycles: AgamCycle[] }>("/api/agam/cycles")
+      .then((data) => {
+        const active = data.cycles
+          .filter((cycle) => !cycle.archived)
+          .sort((a, b) => String(a.cycle_date).localeCompare(String(b.cycle_date)));
+        setCycles(active);
+      })
+      .catch(() => setCycles([]));
+  }, []);
+
+  const selected = cycles.find((cycle) => cycle.id === cycleId);
+
+  const reset = async () => {
+    setBusy(true);
+    try {
+      const result = await agamFetch<{ removed: number; created: number }>("/api/agam/process-tasks/reset", {
+        method: "POST",
+        body: JSON.stringify({ cycleId }),
+      });
+      toast.success(`המשימות אופסו · נמחקו ${result.removed} משימות פתוחות · נוצרו ${result.created}`);
+      setConfirming(false);
+      onDone();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "האיפוס נכשל");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className={`${panelClass} space-y-3 p-4 sm:p-5`}>
+      <div>
+        <h3 className="text-sm font-extrabold text-text-primary">איפוס משימות למחזור</h3>
+        <p className="mt-1 text-xs leading-relaxed text-text-muted">
+          מוחק את המשימות הפתוחות של המחזור ויוצר אותן מחדש לפי ההגדרות כאן ולפי תאריכי המחזור. משימות שהושלמו נשארות ולא
+          נוצרות שוב. משימות שמועד היעד שלהן כבר עבר לא נוצרות.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          value={cycleId}
+          onChange={(event) => {
+            setCycleId(event.target.value);
+            setConfirming(false);
+          }}
+          className={`${fieldClass} !w-auto`}
+          aria-label="מחזור"
+        >
+          <option value="">בחירת מחזור…</option>
+          {cycles.map((cycle) => (
+            <option key={cycle.id} value={cycle.id}>
+              {cycle.name}
+            </option>
+          ))}
+        </select>
+        {!confirming ? (
+          <button type="button" className={secondaryButtonClass} disabled={!cycleId} onClick={() => setConfirming(true)}>
+            <RotateCcw size={15} />
+            איפוס
+          </button>
+        ) : (
+          <>
+            <span className="text-xs font-bold text-amber-700 dark:text-amber-300">
+              למחוק את המשימות הפתוחות של {selected?.name} וליצור מחדש?
+            </span>
+            <button type="button" className={primaryButtonClass} disabled={busy} onClick={() => void reset()}>
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+              כן, לאפס
+            </button>
+            <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => setConfirming(false)}>
+              ביטול
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /** "משימות למנהלים": the automatic process tasks, configured like the candidate notifications. */
 export function ProcessTaskSettings({ managerNames }: { managerNames: string[] }) {
   const [rules, setRules] = useState<ProcessTaskRuleConfig[] | null>(null);
@@ -256,6 +343,8 @@ export function ProcessTaskSettings({ managerNames }: { managerNames: string[] }
           </div>
         </div>
       </section>
+
+      <ResetCyclePanel onDone={() => void load()} />
 
       {CYCLE_SCHEDULE_FIELDS.map((field) => {
         const list = rules
