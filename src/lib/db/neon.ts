@@ -13,25 +13,6 @@ function normalizeDatabaseUrl(raw: string): string {
   ) {
     url = url.slice(1, -1).trim();
   }
-  return toTransactionPooler(url);
-}
-
-/**
- * Supabase's pooler in session mode (port 5432) gives each client its own server connection, capped by
- * pool_size, so warm serverless instances run it out (EMAXCONNSESSION). Transaction mode (port 6543)
- * shares connections per query. Requires prepare: false (set below) and no session state, which this app
- * does not use. Non-Supabase URLs (local Neon) are left as they are.
- */
-function toTransactionPooler(url: string): string {
-  try {
-    const parsed = new URL(url);
-    if (parsed.hostname.endsWith(".pooler.supabase.com") && (parsed.port === "5432" || parsed.port === "")) {
-      parsed.port = "6543";
-      return parsed.toString();
-    }
-  } catch {
-    // Not a standard URL — keep it as given.
-  }
   return url;
 }
 
