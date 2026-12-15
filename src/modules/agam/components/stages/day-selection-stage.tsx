@@ -43,7 +43,7 @@ export function DaySelectionStage({
   const tabs: Array<{ id: TabId; label: string }> = [
     { id: "questionnaire", label: "שאלון מקדים" },
     { id: "interviews", label: `ראיונות (${interviews.length})` },
-    { id: "evaluations", label: `יום מיונים (${evaluations.length})` },
+    { id: "evaluations", label: `ציונים (${evaluations.length})` },
   ];
 
   return (
