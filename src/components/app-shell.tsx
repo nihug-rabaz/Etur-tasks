@@ -64,11 +64,14 @@ function getBreadcrumbHref(segments: string[], index: number): string | null {
     "/agam/cycles",
     "/agam/candidates",
     "/agam/candidates/archive",
+    "/agam/evaluate",
+    "/agam/me",
     "/agam/admin",
     "/agam/admin/users",
     "/malshabim",
     "/malshabim/interview",
     "/malshabim/waitlist",
+    "/malshabim/drafts",
     "/malshabim/board",
     "/malshabim/statistics",
     "/malshabim/admin/users",
@@ -360,10 +363,12 @@ export function AppShell({
 
   useEffect(() => {
     if (!moduleRolesLoaded || !session?.user || isHome || candidateMode || evaluatorMode) return;
+    // /settings/* is personal (profile, font size) — every signed-in user may open it, not only tasks users.
+    if (pathname.startsWith("/settings")) return;
     if (activeModuleId === "tasks" && !canAccessModule("tasks", access)) {
       router.replace("/");
     }
-  }, [moduleRolesLoaded, session?.user, isHome, activeModuleId, access, router, candidateMode, evaluatorMode]);
+  }, [moduleRolesLoaded, session?.user, isHome, activeModuleId, access, router, candidateMode, evaluatorMode, pathname]);
 
   if (candidateMode) {
     return <CandidateShell userLabel={userLabel}>{children}</CandidateShell>;

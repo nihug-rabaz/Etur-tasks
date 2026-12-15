@@ -73,6 +73,8 @@ export const dovrutModule: AppModuleDefinition = {
       label: "משתמשים",
       href: "/dovrut/admin/users",
       description: "ניהול משתמשים, אפליקציות והרשאות",
+      // The platform-wide users screen requires a platform admin; module admins were bounced out.
+      platformAdminOnly: true,
     },
     {
       label: "ניהול מאשרים",

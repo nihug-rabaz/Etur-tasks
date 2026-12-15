@@ -12,6 +12,8 @@ export interface ModuleNavItem {
   description?: string;
   roles?: ModuleRole[];
   adminOnly?: boolean;
+  /** Shown only to platform admins (e.g. the platform-wide users screen), not to module admins. */
+  platformAdminOnly?: boolean;
 }
 
 export interface AppModuleDefinition {
@@ -105,7 +107,9 @@ export function getModuleNavItems(
   });
 
   const adminItems =
-    showAdmin && moduleDef.adminNavItems ? moduleDef.adminNavItems : [];
+    showAdmin && moduleDef.adminNavItems
+      ? moduleDef.adminNavItems.filter((item) => !item.platformAdminOnly || access.isPlatformAdmin)
+      : [];
 
   return [...base, ...adminItems];
 }

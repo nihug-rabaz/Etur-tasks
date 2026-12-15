@@ -53,6 +53,8 @@ export const agamModule: AppModuleDefinition = {
       label: "משתמשים",
       href: "/agam/admin/users",
       description: "ניהול משתמשים ואפליקציות",
+      // The platform-wide users screen requires a platform admin; module admins were bounced out.
+      platformAdminOnly: true,
     },
   ],
   breadcrumbLabels: {
