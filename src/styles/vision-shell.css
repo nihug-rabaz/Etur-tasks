@@ -1,0 +1,460 @@
+/*
+ * Vision frame — the one shell every module sits in (src/components/shell/*).
+ * Built on the design tokens (design-system.css) so it follows light/dark and the design direction:
+ *   ד "כמו המשימות" (default) — white bands, one violet accent, soft depth, calm type;
+ *   ג "חמ״ל"                  — the same frame in sand/olive with a dark command bar.
+ * Module hues mark identity only (the tile, a thin rule). Actions and the active tab use the one accent.
+ * Logical properties only (RTL).
+ */
+
+/* ---------- module identity hues ---------- */
+[data-area] {
+  --mod: var(--accent-primary);
+}
+[data-area="tasks"] { --mod: #7c5cf0; }
+[data-area="dovrut"] { --mod: #e0663e; }
+[data-area="agam"] { --mod: #b7862a; }
+[data-area="malshabim"] { --mod: #14946f; }
+[data-area="nagadim"] { --mod: #3e6fe0; }
+[data-area="platform"] { --mod: #4b5568; }
+[data-area="personal"] { --mod: #4b5568; }
+[data-area="home"] { --mod: var(--accent-primary); }
+.dark [data-area="platform"],
+.dark [data-area="personal"] { --mod: #a3adc2; }
+
+.vs-tile {
+  color: var(--mod);
+  background: color-mix(in srgb, var(--mod) 12%, var(--surface-1));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mod) 16%, transparent);
+}
+
+/* ---------- layout ---------- */
+.vs-container {
+  width: 100%;
+  max-width: 96rem;
+  margin-inline: auto;
+  padding-inline: 0.75rem;
+}
+@media (min-width: 640px) {
+  .vs-container { padding-inline: 1.5rem; }
+}
+@media (min-width: 1024px) {
+  .vs-container { padding-inline: 2rem; }
+}
+
+/* ---------- top bar ---------- */
+.vs-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  box-shadow: 0 1px 0 var(--ds-divider, rgba(22, 24, 29, 0.07));
+}
+.vs-topbar-sep {
+  width: 1px;
+  height: 1.5rem;
+  background: var(--ds-divider, rgba(22, 24, 29, 0.08));
+  flex-shrink: 0;
+}
+.vs-icon-button {
+  display: inline-flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--text-secondary);
+  transition: background-color 150ms, color 150ms;
+}
+.vs-icon-button:hover {
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+.vs-switcher {
+  color: var(--text-primary);
+  transition: background-color 150ms;
+}
+.vs-switcher:hover,
+.vs-switcher[aria-expanded="true"] {
+  background: var(--surface-2);
+}
+.vs-user-button {
+  transition: background-color 150ms;
+}
+.vs-user-button:hover,
+.vs-user-button[aria-expanded="true"] {
+  background: var(--surface-2);
+}
+.vs-avatar {
+  background: color-mix(in srgb, var(--accent-primary) 14%, var(--surface-1));
+  color: var(--accent-primary);
+}
+.vs-direction {
+  background: var(--surface-2);
+}
+.vs-direction-option {
+  height: 1.75rem;
+  padding-inline: 0.65rem;
+  border-radius: 9999px;
+  font-size: calc(12px * var(--app-font-scale, 1));
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: background-color 150ms, color 150ms;
+}
+.vs-direction-option[data-active] {
+  background: var(--surface-1);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(22, 24, 29, 0.1);
+}
+
+/* ---------- area header: crumbs, identity, create, tabs ---------- */
+.vs-area {
+  background: var(--surface-1);
+}
+.vs-area-title {
+  font-size: calc(20px * var(--app-font-scale, 1));
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+@media (min-width: 640px) {
+  .vs-area-title { font-size: calc(24px * var(--app-font-scale, 1)); }
+}
+
+.vs-crumb {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.4rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: background-color 150ms, color 150ms;
+}
+a.vs-crumb:hover {
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+.vs-crumb[data-current] {
+  color: var(--text-secondary);
+}
+.vs-back {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.75rem;
+  padding-inline: 0.6rem 0.75rem;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  font-size: calc(12px * var(--app-font-scale, 1));
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: background-color 150ms, color 150ms;
+}
+.vs-back:hover {
+  background: color-mix(in srgb, var(--accent-primary) 12%, var(--surface-1));
+  color: var(--accent-primary);
+}
+
+.vs-tabs-wrap {
+  position: sticky;
+  top: 3.5rem;
+  z-index: 30;
+  background: color-mix(in srgb, var(--surface-1) 92%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  box-shadow: 0 1px 0 var(--ds-divider, rgba(22, 24, 29, 0.07)), 0 10px 24px -22px rgba(22, 24, 29, 0.35);
+}
+@media (min-width: 640px) {
+  .vs-tabs-wrap { top: 4rem; }
+}
+.vs-area:not(:has(+ .vs-tabs-wrap)) {
+  box-shadow: 0 1px 0 var(--ds-divider, rgba(22, 24, 29, 0.07));
+}
+.vs-tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin-inline: -0.25rem;
+}
+.vs-tabs::-webkit-scrollbar { display: none; }
+.vs-tab {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.8rem 0.75rem 0.85rem;
+  white-space: nowrap;
+  font-size: calc(14px * var(--app-font-scale, 1));
+  font-weight: 600;
+  color: var(--text-muted);
+  border-radius: 0.6rem 0.6rem 0 0;
+  transition: color 150ms;
+}
+.vs-tab:hover {
+  color: var(--text-primary);
+}
+.vs-tab::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.6rem;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  transition: background-color 150ms;
+}
+.vs-tab[data-active] {
+  color: var(--text-primary);
+  font-weight: 800;
+}
+.vs-tab[data-active]::after {
+  background: var(--accent-primary);
+}
+/* "ניהול" is always the last tab, set apart at the far end. */
+.vs-tab[data-admin] {
+  margin-inline-start: auto;
+}
+.vs-tab[data-admin]::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--text-muted) 55%, transparent);
+}
+
+/* ---------- create: "+ חדש" and the phone FAB ---------- */
+.vs-create-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.6rem;
+  padding-inline: 1rem 1.15rem;
+  border-radius: var(--radius-control, 0.75rem);
+  background: var(--accent-primary);
+  color: #fff;
+  font-size: calc(14px * var(--app-font-scale, 1));
+  font-weight: 800;
+  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--accent-primary) 85%, transparent);
+  transition: filter 150ms, transform 150ms;
+}
+.vs-create-button:hover { filter: brightness(1.06); }
+.vs-create-button:active { transform: translateY(1px); }
+.vs-fab {
+  position: fixed;
+  z-index: 65;
+  inset-inline-end: 1rem;
+  bottom: max(1.1rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+  display: inline-flex;
+  height: 3.5rem;
+  width: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--accent-primary);
+  color: #fff;
+  box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--accent-primary) 80%, transparent), 0 2px 6px rgba(22, 24, 29, 0.15);
+}
+.vs-create-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--radius-control, 0.75rem);
+  transition: background-color 150ms;
+}
+.vs-create-item:hover { background: var(--surface-2); }
+.vs-create-icon {
+  background: color-mix(in srgb, var(--accent-primary) 11%, var(--surface-1));
+  color: var(--accent-primary);
+}
+
+/* ---------- popovers, sheets, drawer ---------- */
+.vs-popover {
+  border-radius: 1.1rem;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--ds-divider, rgba(22, 24, 29, 0.07)), 0 24px 56px -18px rgba(22, 24, 29, 0.32);
+  animation: vs-pop 140ms ease-out;
+}
+@keyframes vs-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.vs-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-control, 0.75rem);
+  font-size: calc(14px * var(--app-font-scale, 1));
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color 150ms, color 150ms;
+}
+.vs-menu-item:hover {
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+.vs-menu-item-danger:hover {
+  background: color-mix(in srgb, var(--tone-danger, #e11d48) 10%, var(--surface-1));
+  color: var(--tone-danger-ink, #9f1239);
+}
+.vs-menu-sep {
+  height: 1px;
+  margin: 0.3rem 0.5rem;
+  background: var(--ds-divider, rgba(22, 24, 29, 0.07));
+}
+.vs-switch-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--radius-control, 0.75rem);
+  transition: background-color 150ms;
+}
+.vs-switch-item:hover { background: var(--surface-2); }
+.vs-switch-item[data-active] {
+  background: color-mix(in srgb, var(--accent-primary) 8%, var(--surface-1));
+}
+.vs-scrim {
+  background: rgba(12, 14, 20, 0.38);
+  backdrop-filter: blur(2px);
+  animation: vs-fade 160ms ease-out;
+}
+@keyframes vs-fade {
+  from { opacity: 0; }
+}
+.vs-sheet {
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--surface-1);
+  box-shadow: 0 -18px 50px -20px rgba(12, 14, 20, 0.4);
+  animation: vs-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes vs-rise {
+  from { transform: translateY(24px); opacity: 0; }
+}
+.vs-drawer {
+  background: var(--surface-1);
+  box-shadow: 0 0 60px -10px rgba(12, 14, 20, 0.35);
+  animation: vs-slide 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes vs-slide {
+  from { transform: translateX(16%); opacity: 0; }
+}
+.vs-drawer-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: var(--radius-control, 0.75rem);
+  font-size: calc(15px * var(--app-font-scale, 1));
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.vs-drawer-link[data-active] {
+  background: color-mix(in srgb, var(--accent-primary) 10%, var(--surface-1));
+  color: var(--accent-primary);
+  font-weight: 800;
+}
+.vs-drawer-foot {
+  box-shadow: 0 -1px 0 var(--ds-divider, rgba(22, 24, 29, 0.07));
+}
+
+/* ---------- home + hub cards ---------- */
+.vs-card {
+  border-radius: var(--radius-panel, 1.5rem);
+  background: var(--surface-1);
+  box-shadow: var(--ds-shadow-card, 0 12px 32px rgba(22, 24, 29, 0.08));
+}
+.vs-card-link {
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.vs-card-link:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ds-shadow-raised, 0 16px 40px rgba(22, 24, 29, 0.12));
+}
+.vs-module-card .vs-module-photo {
+  filter: grayscale(1) contrast(1.05);
+  opacity: 0.9;
+  transition: filter 300ms ease, transform 500ms ease;
+}
+.vs-module-card:hover .vs-module-photo {
+  filter: grayscale(0.15);
+  transform: scale(1.03);
+}
+.vs-module-card .vs-module-rule {
+  background: var(--mod);
+}
+.vs-section-label {
+  font-size: calc(12px * var(--app-font-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+/* =====================================================================
+ * ג · חמ״ל — the same frame on a dark olive command bar with gold marks.
+ * ===================================================================== */
+html[data-agam-theme="c"]:not(.dark) .vs-topbar {
+  background: var(--agam-command, #1f2619);
+  box-shadow: 0 1px 0 #2f3a25;
+  backdrop-filter: none;
+}
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .vs-brand span,
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .vs-switcher,
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .text-text-primary {
+  color: #f3efe0;
+}
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .text-text-muted,
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .text-text-secondary {
+  color: #b9b49e;
+}
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .vs-switcher:hover,
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .vs-user-button:hover,
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .vs-icon-button:hover,
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .vs-switcher[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.08);
+}
+html[data-agam-theme="c"]:not(.dark) .vs-topbar .vs-icon-button {
+  color: #d9d4c0;
+}
+html[data-agam-theme="c"]:not(.dark) .vs-topbar-sep {
+  background: rgba(255, 255, 255, 0.14);
+}
+html[data-agam-theme="c"]:not(.dark) .vs-direction {
+  background: rgba(255, 255, 255, 0.08);
+}
+html[data-agam-theme="c"]:not(.dark) .vs-direction-option { color: #b9b49e; }
+html[data-agam-theme="c"]:not(.dark) .vs-direction-option[data-active] {
+  background: var(--agam-gold, #c49a2c);
+  color: #1b2116;
+}
+html[data-agam-theme="c"] .vs-tab[data-active]::after {
+  background: var(--agam-gold, #c49a2c);
+  height: 3px;
+  border-radius: 0;
+}
+html[data-agam-theme="c"] .vs-area-title {
+  letter-spacing: 0.01em;
+}
+html[data-agam-theme="c"] .vs-tile {
+  color: #f3efe0;
+  background: var(--agam-command, #1f2619);
+  box-shadow: inset 0 -2px 0 var(--agam-gold, #c49a2c);
+}
+html[data-agam-theme="c"] .vs-popover,
+html[data-agam-theme="c"] .vs-card {
+  box-shadow: var(--ds-shadow-raised);
+}
+html[data-agam-theme="c"] .vs-module-card .vs-module-rule {
+  background: var(--agam-gold, #c49a2c);
+}

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { getModuleById } from "@/shared/modules/registry";
 import { AuthorizationService } from "@/services/authorization.service";
 import { UserService } from "@/services/user.service";
 import { NeonDatabase } from "@/lib/db/neon";
@@ -24,7 +26,8 @@ const domainLabelMap: Record<string, string> = {
   General: "כללי",
 };
 
-export async function UsersAdminScreen() {
+/** `moduleId`: show only that module's members and requests (the module's "ניהול" tab links here). */
+export async function UsersAdminScreen({ moduleId }: { moduleId?: string } = {}) {
   const authorizationService = new AuthorizationService();
   const adminProfile = await authorizationService.ensureAdmin();
   const userService = new UserService();
@@ -88,7 +91,11 @@ export async function UsersAdminScreen() {
     });
   }
 
-  const usersPayload = users.map((user) => ({
+  const inModule = (userId: string) =>
+    !moduleId ||
+    Boolean((moduleRolesByUser as Record<string, Record<string, unknown>>)[userId]?.[moduleId]) ||
+    (moduleRequestsByUser[userId] ?? []).some((request) => request.moduleId === moduleId);
+  const usersPayload = users.filter((user) => inModule(user.id)).map((user) => ({
     id: user.id,
     name: user.name ?? "",
     email: user.email ?? null,
@@ -104,6 +111,16 @@ export async function UsersAdminScreen() {
 
   return (
     <section className="pb-8">
+      {moduleId ? (
+        <div className="vs-card mb-4 flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+          <span className="flex-1 font-semibold text-text-secondary">
+            מוצגים רק חברי המודול <b className="text-text-primary">{getModuleById(moduleId)?.label ?? moduleId}</b> ({usersPayload.length})
+          </span>
+          <Link href="/platform/users" className="font-bold text-accent-primary hover:underline">
+            לכל המשתמשים
+          </Link>
+        </div>
+      ) : null}
       <UsersManagementPanel
         users={usersPayload}
         currentAdminId={adminProfile.id}

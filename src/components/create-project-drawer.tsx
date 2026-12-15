@@ -31,6 +31,10 @@ interface CreateProjectDrawerProps {
   allowedDomainSlug?: string;
   allowedSubtopicIds?: string[];
   allowedSubtopicLabels?: string[];
+  /** Controlled mode (the frame's "+ חדש" menu opens it): no trigger button of its own. */
+  hideTrigger?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function CreateProjectDrawer({
@@ -41,9 +45,17 @@ export function CreateProjectDrawer({
   allowedDomainSlug,
   allowedSubtopicIds,
   allowedSubtopicLabels,
+  hideTrigger = false,
+  open: openProp,
+  onOpenChange,
 }: CreateProjectDrawerProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setOpenState(next);
+    onOpenChange?.(next);
+  };
   const [subtopics, setSubtopics] = useState<OptionItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState("");
@@ -145,19 +157,19 @@ export function CreateProjectDrawer({
 
   return (
     <>
-      <button
+      {hideTrigger ? null : <button
         type="button"
         onClick={() => setOpen(true)}
         className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-500 dark:text-white dark:hover:bg-slate-400"
       >
         <Plus size={16} />
         {triggerLabel}
-      </button>
+      </button>}
 
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
-        title="יצירת פרויקט חדש"
+        title="פרויקט חדש"
         subtitle="ארגן משימות תחת פרויקט אחד מסודר"
       >
         <div className="space-y-4">

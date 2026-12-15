@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, LayoutGrid, Rows3, UserRound, Users } from "lucide-react";
 import { TaskCard } from "@/components/task-card";
 import { DomainTopicTabs } from "@/components/domain-topic-tabs";
-import { CreateTaskDrawer } from "@/components/create-task-drawer";
 import {
   DailyPlanDesktopColumn,
   DailyPlanMobileAccess,
@@ -115,7 +114,6 @@ export function ActiveTasksShell({ tasks: initialTasks, currentUserId }: ActiveT
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             <DailyPlanMobileAccess accentHex={accentHex} />
             <ViewModeToggle value={viewMode} onChange={setViewMode} />
-            <CreateTaskDrawer triggerLabel="משימה חדשה" />
           </div>
         </div>
         <div className="mt-4 min-w-0 space-y-4">

@@ -42,13 +42,28 @@ export function resolveActiveModuleId(pathname: string): string | null {
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/projects") ||
     pathname.startsWith("/domains") ||
-    pathname.startsWith("/subtopics") ||
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/settings")
+    pathname.startsWith("/subtopics")
   ) {
     return "tasks";
   }
   return null;
+}
+
+/**
+ * Where a path lives in the three-level frame: a module, the platform admin area, or the user's own settings.
+ * Platform admin (/platform, old /admin) and personal settings (/settings) are no longer filed under the tasks module.
+ */
+export type ShellArea =
+  | { kind: "module"; id: string }
+  | { kind: "platform" }
+  | { kind: "personal" }
+  | { kind: "home" };
+
+export function resolveShellArea(pathname: string): ShellArea {
+  if (pathname.startsWith("/platform") || pathname.startsWith("/admin")) return { kind: "platform" };
+  if (pathname.startsWith("/settings")) return { kind: "personal" };
+  const id = resolveActiveModuleId(pathname);
+  return id ? { kind: "module", id } : { kind: "home" };
 }
 
 export function canAccessModule(

@@ -39,7 +39,7 @@ export function ImpersonationBanner({ state, onStopped }: ImpersonationBannerPro
       }
       onStopped?.();
       router.refresh();
-      router.push("/admin/users");
+      router.push("/platform/users");
     });
   };
 

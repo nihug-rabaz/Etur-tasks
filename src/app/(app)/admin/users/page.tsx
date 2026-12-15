@@ -1,5 +1,6 @@
-import { UsersAdminScreen } from "@/components/admin/users-admin-screen";
+import { redirect } from "next/navigation";
 
-export default async function AdminUsersPage() {
-  return <UsersAdminScreen />;
+/** Moved: the platform users screen lives once, at /platform/users. */
+export default function AdminUsersPage() {
+  redirect("/platform/users");
 }

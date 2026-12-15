@@ -32,11 +32,7 @@ export const nagadimModule: AppModuleDefinition = {
     },
   ],
   adminNavItems: [
-    {
-      label: "משתמשים",
-      href: "/nagadim/admin/users",
-      description: "ניהול הרשאות מודול",
-    },
+    { label: "ניהול", href: "/nagadim/admin", description: "חברי המודול והרשאות" },
   ],
   breadcrumbLabels: {
     nagadim: "נגדים",

@@ -31,7 +31,7 @@ export const agamModule: AppModuleDefinition = {
       roles: ["admin", "ramad", "viewer"],
     },
     {
-      label: "פורטל מעריכים",
+      label: "מעריכים",
       href: "/agam/evaluate",
       description: "מועמדי המחזור הפעיל — ראיונות והערכות",
       roles: ["admin", "ramad", "user"],
@@ -49,13 +49,6 @@ export const agamModule: AppModuleDefinition = {
       href: "/agam/admin",
       description: "שאלון, קריטריונים והגדרות",
     },
-    {
-      label: "משתמשים",
-      href: "/agam/admin/users",
-      description: "ניהול משתמשים ואפליקציות",
-      // The platform-wide users screen requires a platform admin; module admins were bounced out.
-      platformAdminOnly: true,
-    },
   ],
   breadcrumbLabels: {
     agam: "קצינים",
@@ -69,6 +62,6 @@ export const agamModule: AppModuleDefinition = {
     users: "משתמשים",
     portal: "פורטל מועמד",
     bahad1: "הכנות לבה״ד 1",
-    evaluate: "פורטל מעריכים",
+    evaluate: "מעריכים",
   },
 };

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { DashboardAmbientBackground } from "@/components/main-tabs/dashboard-ambient-background";
-import { DovrutSectionNav } from "@/modules/dovrut/components/section-nav";
 import { DovrutAccessService } from "@/modules/dovrut/services/access.service";
 
 const APPROVER_PREFIXES = ["/dovrut/approvals", "/dovrut/approval/"];
@@ -25,10 +24,9 @@ export default async function DovrutLayout({ children }: { children: ReactNode }
   }
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.75rem))] [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden pb-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
       <DashboardAmbientBackground theme="dovrut" />
       <div className="relative z-[1] flex min-h-full min-w-0 flex-1 flex-col">
-        {access.role !== "approver" ? <DovrutSectionNav /> : null}
         {children}
       </div>
     </div>

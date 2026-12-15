@@ -11,6 +11,7 @@ import type { ModuleRole } from "@/shared/modules/types";
 const MODULE_ROLES: ModuleRole[] = ["admin", "user", "viewer", "approver", "ramad", "candidate"];
 
 function revalidateUsersPaths() {
+  revalidatePath("/platform/users");
   revalidatePath("/admin/users");
   revalidatePath("/dovrut/admin/users");
   revalidatePath("/agam/admin/users");

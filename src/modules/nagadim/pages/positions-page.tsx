@@ -1,5 +1,6 @@
 "use client";
 
+import { useNewAnchor } from "@/components/shell/use-new-anchor";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -185,6 +186,8 @@ export function NagadimPositionsPage({
     await load();
   };
 
+  useNewAnchor(!loading);
+
   if (loading) {
     return <p className="p-6 text-sm text-text-muted">טוען…</p>;
   }
@@ -228,7 +231,7 @@ export function NagadimPositionsPage({
       ) : null}
 
       {canEdit && !showStatusFilter ? (
-        <section className={`${panelClass} p-4 sm:p-5`}>
+        <section id="new" className={`${panelClass} scroll-mt-36 p-4 sm:p-5`}>
           <h2 className="text-sm font-bold text-text-primary">תקן חדש</h2>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {(

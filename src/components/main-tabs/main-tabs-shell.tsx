@@ -14,7 +14,6 @@ import {
 } from "@/components/main-tabs/dashboard-ambient-background";
 import { DomainTopicTabs } from "@/components/domain-topic-tabs";
 import { CreateProjectDrawer } from "@/components/create-project-drawer";
-import { CreateTaskDrawer } from "@/components/create-task-drawer";
 import {
   DailyPlanDesktopColumn,
   DailyPlanMobileAccess,
@@ -291,9 +290,7 @@ export function MainTabsShell({ tabs: initialTabs }: MainTabsShellProps) {
               onSelectTask={(task) => setSelectedTask(task)}
             />
             <DailyPlanMobileAccess accentHex={accentHex} />
-            <div className="shrink-0">
-              <CreateTaskDrawer triggerLabel="יצירה מהירה" compact accentHex={accentHex} />
-            </div>
+            {/* Vision: "משימה חדשה" lives in the frame's one "+ חדש" menu. */}
           </div>
       </div>
 
@@ -399,7 +396,7 @@ function TabBoardPanel({ tab, filters, onFiltersChange, onTaskClick, className =
         <h2 className="text-lg font-semibold text-text-primary sm:text-xl">סקציות ופרויקטים</h2>
         <div className="flex items-center gap-2">
           <CreateProjectDrawer
-            triggerLabel="פרויקט חדש בטאב"
+            triggerLabel="פרויקט חדש"
             allowedDomainId={tab.id}
             allowedDomainSlug={tab.slug}
           />

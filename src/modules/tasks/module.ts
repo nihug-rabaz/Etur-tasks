@@ -2,7 +2,7 @@ import type { AppModuleDefinition } from "@/shared/modules/types";
 
 export const tasksModule: AppModuleDefinition = {
   id: "tasks",
-  label: "ניהול משימות",
+  label: "משימות",
   description: "משימות, פרויקטים, תחומים ולו״ז יומי",
   href: "/dashboard",
   navItems: [
@@ -10,19 +10,9 @@ export const tasksModule: AppModuleDefinition = {
     { label: "משימות פעילות", href: "/tasks/active", description: "מה עובד עכשיו" },
     { label: "לוח זמנים", href: "/tasks/upcoming", description: "משימות, פגישות ולו״זים" },
     { label: "ארכיון", href: "/tasks/archive", description: "משימות שהושלמו" },
-    {
-      label: "משתמשים",
-      href: "/admin/users",
-      description: "ניהול חברי הצוות",
-      adminOnly: true,
-    },
   ],
   adminNavItems: [
-    {
-      label: "הגדרות מערכת",
-      href: "/admin/settings",
-      description: "איקונים ותצוגת טאבים",
-    },
+    { label: "ניהול", href: "/tasks/admin", description: "תצוגת הטאבים וחברי המודול" },
   ],
   breadcrumbLabels: {
     dashboard: "ראשי",

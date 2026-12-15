@@ -1,20 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
-import { signOut } from "next-auth/react";
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ImpersonationBanner, type ImpersonationViewState } from "@/components/admin/impersonation-banner";
-import { SideMenu, SideMenuTrigger, useSideMenu, type SideMenuItem } from "@/components/side-menu";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { PushNotificationsPanel } from "@/components/notifications/push-notifications-panel";
-import { AdminMessageComposer } from "@/components/notifications/admin-message-composer";
 import { CloseRequestsProvider } from "@/components/tasks/close-requests-context";
 import { AdminCloseRequestsInbox } from "@/components/tasks/admin-close-requests-inbox";
 import {
   canAccessModule,
-  getNavForPathname,
   listAccessibleModules,
   resolveActiveModuleId,
   type ModuleAccessContext,
@@ -22,149 +15,45 @@ import {
 } from "@/shared/modules/registry";
 import { DevelopedByCredit } from "@/components/developed-by-credit";
 import { useShellBootstrap } from "@/components/shell-bootstrap";
-import { CreateTaskDrawer } from "@/components/create-task-drawer";
 import { AssistantFloatingPanel } from "@/components/assistant/floating-panel";
 import { DevFeedbackFab } from "@/components/dev-feedback/dev-feedback-fab";
-import { DovrutCreateFabStack } from "@/modules/dovrut/components/dovrut-create-fab-stack";
 import { isAgamCandidateSoldier, isAgamEvaluatorOnly } from "@/modules/agam/lib/candidate-access";
 import { EvaluatorShell } from "@/modules/agam/components/evaluator-shell";
-import { previewKeyForHref } from "@/modules/dovrut/lib/nav-preview";
 import { TasksLiveSyncProvider } from "@/components/tasks/tasks-live-sync";
 import { writeLastModuleId } from "@/shared/modules/last-module";
+import { CreateMenu } from "@/components/shell/create-menu";
+import { DirectionSwitch } from "@/components/shell/direction";
+import { FocusedShell } from "@/components/shell/focused-shell";
+import {
+  AreaHeader,
+  Brand,
+  ModuleSwitcher,
+  PhoneMenu,
+  PhoneMenuButton,
+  UserMenu,
+  type SwitcherEntry,
+} from "@/components/shell/frame";
+import {
+  backHref,
+  buildCrumbs,
+  moduleEntryHref,
+  resolveFrameArea,
+  type FrameArea,
+} from "@/components/shell/frame-model";
 
-function getBreadcrumbHref(segments: string[], index: number): string | null {
-  const href = `/${segments.slice(0, index + 1).join("/")}`;
-  const exactRoutes = new Set([
-    "/",
-    "/dashboard",
-    "/tasks/active",
-    "/tasks/upcoming",
-    "/tasks/archive",
-    "/admin/users",
-    "/admin/settings",
-    "/settings/profile",
-    "/dovrut",
-    "/dovrut/projects",
-    "/dovrut/concepts",
-    "/dovrut/items",
-    "/dovrut/inquiry-subjects",
-    "/dovrut/campaigns",
-    "/dovrut/audiences",
-    "/dovrut/news",
-    "/dovrut/approvals",
-    "/dovrut/approval/branch-head",
-    "/dovrut/approval/deputy-commander",
-    "/dovrut/approval/chief-rabbi",
-    "/dovrut/admin/users",
-    "/dovrut/admin/approvers",
-    "/dovrut/tasks",
-    "/dovrut/projects/archive",
-    "/dovrut/recycle-bin",
-    "/agam",
-    "/agam/cycles",
-    "/agam/candidates",
-    "/agam/candidates/archive",
-    "/agam/evaluate",
-    "/agam/me",
-    "/agam/admin",
-    "/agam/admin/users",
-    "/malshabim",
-    "/malshabim/interview",
-    "/malshabim/waitlist",
-    "/malshabim/drafts",
-    "/malshabim/board",
-    "/malshabim/statistics",
-    "/malshabim/admin/users",
-    "/malshabim/admin/approvals",
-    "/nagadim",
-    "/nagadim/active",
-    "/nagadim/positions",
-    "/nagadim/gaps",
-    "/nagadim/admin/users",
-  ]);
-  if (exactRoutes.has(href)) return href;
+const CANDIDATE_AREA: FrameArea = {
+  key: "agam",
+  label: "המצב שלי",
+  description: "סטטוס ומסלול המיון שלך",
+  href: "/agam/me",
+  tabs: [{ label: "המצב שלי", href: "/agam/me" }],
+};
 
-  const [section] = segments;
-  if (
-    section === "dovrut" &&
-    index === 1 &&
-    (segments[1] === "projects" ||
-      segments[1] === "concepts" ||
-      segments[1] === "items" ||
-      segments[1] === "inquiry-subjects" ||
-      segments[1] === "campaigns")
-  ) {
-    return href;
-  }
-  if (section === "agam" && index === 1 && (segments[1] === "candidates" || segments[1] === "cycles")) {
-    return href;
-  }
-  if (section === "malshabim" && index === 1 && segments[1] === "candidates") {
-    return href;
-  }
-  if (
-    section === "nagadim" &&
-    index === 1 &&
-    (segments[1] === "active" || segments[1] === "positions" || segments[1] === "gaps")
-  ) {
-    return href;
-  }
-  const isDynamicDetails =
-    index === 1 && (section === "projects" || section === "domains" || section === "subtopics");
-  return isDynamicDetails ? href : null;
-}
-
-/** Hide raw UUIDs / opaque ids from the top crumb trail. */
-function breadcrumbLabelForSegment(
-  segment: string,
-  labels: Record<string, string>,
-): string | null {
-  if (labels[segment]) return labels[segment];
-  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment)) {
-    return null;
-  }
-  if (/^[A-Za-z0-9_-]{16,}$/.test(segment)) return null;
-  return segment;
-}
-
-function CandidateShell({
-  children,
-  userLabel,
-}: {
-  children: ReactNode;
-  userLabel: string | null;
-}) {
-  return (
-    <div className="relative flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-[color-mix(in_srgb,var(--background)_92%,#e8ecf3)] text-text-primary dark:bg-background">
-      <header className="sticky top-0 z-30 border-b border-border-weak/40 bg-surface-1/90 px-3 py-2.5 backdrop-blur-md sm:px-4">
-        <div className="mx-auto flex w-full max-w-lg items-center gap-2.5">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-text-muted">קצינים</p>
-            <h1 className="truncate text-sm font-extrabold text-text-primary">
-              תיק אישי{userLabel ? ` · ${userLabel}` : ""}
-            </h1>
-          </div>
-          <ThemeToggle />
-          <button
-            type="button"
-            onClick={() => signOut({ callbackUrl: "/login" })}
-            aria-label="התנתקות"
-            title="התנתקות"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted transition hover:bg-danger/15 hover:text-danger"
-          >
-            <LogOut size={16} />
-          </button>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-3 pb-10 pt-3 sm:px-4">
-        {children}
-      </main>
-      <footer className="shrink-0 px-4 py-3">
-        <DevelopedByCredit compact />
-      </footer>
-    </div>
-  );
-}
+/** Labels for platform and personal screens (module labels come from each module definition). */
+const AREA_LABELS: Record<string, Record<string, string>> = {
+  platform: { users: "משתמשים והרשאות", settings: "הגדרות מערכת", admin: "ניהול פלטפורמה" },
+  personal: { profile: "הגדרות אישיות" },
+};
 
 export function AppShell({
   children,
@@ -177,7 +66,6 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const segments = pathname.split("/").filter(Boolean);
   // Shell data rendered by the server with the page (null → fetch it below, as before).
   const bootstrap = useShellBootstrap();
   const [session, setSession] = useState<SessionSnapshot | null>(bootstrap?.session ?? null);
@@ -202,7 +90,8 @@ export function AppShell({
     }
   }
   const bootstrapAtMount = useRef(bootstrap);
-  const sideMenu = useSideMenu();
+  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
+  const closePhoneMenu = useCallback(() => setPhoneMenuOpen(false), []);
 
   const loadProfile = useCallback(async () => {
     const response = await fetch("/api/profile");
@@ -245,6 +134,13 @@ export function AppShell({
     };
   }, [loadProfile, loadModuleRoles]);
 
+  // Close the phone menu on navigation.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setPhoneMenuOpen(false);
+  }
+
   const isRealAdmin = session?.user?.role === "admin" || Boolean(session?.user?.isAdmin);
   const isImpersonating = impersonation.active;
   const access: ModuleAccessContext = useMemo(
@@ -272,44 +168,37 @@ export function AppShell({
           moduleRoles,
         })));
 
-  const { module: activeModule, items: moduleNavItems } = useMemo(
-    () => getNavForPathname(pathname, access, { isImpersonating }),
+  const area = useMemo(
+    () => resolveFrameArea(pathname, access, { isImpersonating }),
     [pathname, access, isImpersonating],
   );
-
-  const accessibleModules = useMemo(() => listAccessibleModules(access), [access]);
   const activeModuleId = resolveActiveModuleId(pathname);
+  const crumbLabels = useMemo(() => {
+    if (!area) return {};
+    if (AREA_LABELS[area.key]) return AREA_LABELS[area.key];
+    return listAccessibleModules({ isPlatformAdmin: true, moduleRoles: {} }).find((m) => m.id === area.key)?.breadcrumbLabels ?? {};
+  }, [area]);
+  const crumbs = useMemo(() => buildCrumbs(pathname, area, crumbLabels), [pathname, area, crumbLabels]);
+  const back = useMemo(() => backHref(pathname, area, crumbs), [pathname, area, crumbs]);
 
-  const menuItems: SideMenuItem[] = useMemo(
+  const switcherEntries: SwitcherEntry[] = useMemo(
     () =>
-      moduleNavItems.map((item) => ({
-        label: item.label,
-        href: item.href,
-        description: item.description,
-        previewKey: previewKeyForHref(item.href) ?? undefined,
+      listAccessibleModules(access).map((moduleDef) => ({
+        id: moduleDef.id,
+        label: moduleDef.label,
+        description: moduleDef.description,
+        href: moduleEntryHref(moduleDef, access),
       })),
-    [moduleNavItems],
+    [access],
   );
 
-  const routeLabel = useMemo(() => {
-    const labels: Record<string, string> = {
-      ...(activeModule?.breadcrumbLabels ?? {}),
-    };
-    return labels;
-  }, [activeModule]);
-
   const userLabel = profile?.name || session?.user?.name || session?.user?.email || null;
+  const userEmail = session?.user?.email ?? null;
   const userAvatarUrl = profile?.avatar ?? null;
-  const isDashboard =
-    pathname === "/dashboard" ||
-    pathname === "/dovrut" ||
-    pathname === "/agam" ||
-    pathname === "/malshabim" ||
-    pathname === "/nagadim";
   const isHome = pathname === "/";
   const isModuleFullBleed =
-    isDashboard ||
     isHome ||
+    pathname === "/dashboard" ||
     pathname.startsWith("/dovrut") ||
     pathname.startsWith("/agam") ||
     pathname.startsWith("/malshabim") ||
@@ -317,26 +206,18 @@ export function AppShell({
   const showTasksChrome = activeModuleId === "tasks";
   const closeRequestsEnabled =
     showTasksChrome || pathname === "/dashboard" || pathname.startsWith("/dovrut/tasks");
-  const hideCreateFab =
-    isHome ||
-    pathname === "/admin/users" ||
-    pathname === "/dovrut/admin/users" ||
-    pathname === "/agam/admin/users" ||
-    pathname === "/malshabim/admin/users" ||
-    pathname === "/malshabim/admin/approvals" ||
-    pathname === "/nagadim/admin/users";
-  const canEditDovrut =
-    moduleRoles.dovrut === "admin" || moduleRoles.dovrut === "user";
-  const canCreateAgam = moduleRoles.agam === "admin" || moduleRoles.agam === "ramad";
-  const canCreateTasksModule =
-    canAccessModule("tasks", access) ||
-    (Boolean(session?.user) && !moduleRolesLoaded);
-  const showCreateFab =
-    !hideCreateFab &&
+
+  // One create button per module, for whoever may create there.
+  const roleOf = (id: string) => moduleRoles[id];
+  const canEdit = (id: string) => isRealAdmin || roleOf(id) === "admin" || roleOf(id) === "user";
+  const canCreateHere =
     !isImpersonating &&
-    ((activeModuleId === "tasks" && canCreateTasksModule) ||
-      (activeModuleId === "dovrut" && canEditDovrut) ||
-      (activeModuleId === "agam" && canCreateAgam));
+    area != null &&
+    ((area.key === "tasks" && (canAccessModule("tasks", access) || (Boolean(session?.user) && !moduleRolesLoaded))) ||
+      (area.key === "dovrut" && canEdit("dovrut")) ||
+      (area.key === "agam" && (isRealAdmin || roleOf("agam") === "admin" || roleOf("agam") === "ramad")) ||
+      (area.key === "malshabim" && canEdit("malshabim")) ||
+      (area.key === "nagadim" && canEdit("nagadim")));
 
   useEffect(() => {
     if (activeModuleId) writeLastModuleId(activeModuleId);
@@ -363,15 +244,25 @@ export function AppShell({
 
   useEffect(() => {
     if (!moduleRolesLoaded || !session?.user || isHome || candidateMode || evaluatorMode) return;
-    // /settings/* is personal (profile, font size) — every signed-in user may open it, not only tasks users.
-    if (pathname.startsWith("/settings")) return;
     if (activeModuleId === "tasks" && !canAccessModule("tasks", access)) {
       router.replace("/");
     }
-  }, [moduleRolesLoaded, session?.user, isHome, activeModuleId, access, router, candidateMode, evaluatorMode, pathname]);
+  }, [moduleRolesLoaded, session?.user, isHome, activeModuleId, access, router, candidateMode, evaluatorMode]);
 
   if (candidateMode) {
-    return <CandidateShell userLabel={userLabel}>{children}</CandidateShell>;
+    return (
+      <FocusedShell
+        area={CANDIDATE_AREA}
+        moduleLabel="קצינים"
+        labels={{ portal: "פורטל מועמד", bahad1: "הכנות לבה״ד 1" }}
+        userLabel={userLabel}
+        avatarUrl={userAvatarUrl}
+        signOutUrl="/login"
+        width="max-w-lg"
+      >
+        <div className="px-3 sm:px-4">{children}</div>
+      </FocusedShell>
+    );
   }
 
   if (evaluatorMode) {
@@ -396,93 +287,36 @@ export function AppShell({
       <TasksLiveSyncProvider
         enabled={closeRequestsEnabled}
       >
-      <div className="relative flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-background text-text-primary transition-colors">
+      <div className="vs-app relative flex min-h-screen min-w-0 flex-col overflow-x-clip bg-background text-text-primary transition-colors">
         <ImpersonationBanner state={impersonation} onStopped={loadProfile} />
-        <SideMenu items={menuItems} userLabel={userLabel} userAvatarUrl={userAvatarUrl} state={sideMenu} />
-        <header className="topbar w-full px-3 py-3 sm:px-6 lg:px-8">
-          <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-2 sm:gap-3">
-            <SideMenuTrigger state={sideMenu} className="shrink-0" />
-            {accessibleModules.length > 1 ? (
-              <div className="hidden items-center gap-1 rounded-full bg-surface-2 p-1 sm:flex">
-                {accessibleModules.map((module) => {
-                  const active = activeModuleId === module.id;
-                  const href =
-                    module.id === "dovrut" && moduleRoles.dovrut === "approver" && !isRealAdmin
-                      ? "/dovrut/approvals"
-                      : module.id === "agam" && moduleRoles.agam === "user" && !isRealAdmin
-                        ? "/agam/evaluate"
-                        : module.href;
-                  return (
-                    <Link
-                      key={module.id}
-                      href={href}
-                      prefetch={false}
-                      onClick={() => writeLastModuleId(module.id)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                        active
-                          ? "bg-accent-primary text-white"
-                          : "text-text-secondary hover:bg-accent-primary/12 hover:text-accent-primary"
-                      }`}
-                    >
-                      {module.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : null}
-            <nav
-              aria-label="פירורי לחם"
-              className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              <ol className="flex w-max items-center gap-1.5 whitespace-nowrap text-xs sm:gap-2 sm:text-sm">
-                <li>
-                  <Link
-                    href="/"
-                    className="inline-flex items-center rounded-full bg-surface-2 px-3 py-1.5 font-semibold text-text-secondary transition hover:bg-accent-primary/12 hover:text-accent-primary"
-                  >
-                    פלטפורמה
-                  </Link>
-                </li>
-                {segments.map((segment, index) => {
-                  if (segment === "dashboard" && index === 0) return null;
-                  const label = breadcrumbLabelForSegment(segment, routeLabel);
-                  if (!label) return null;
-                  const href = getBreadcrumbHref(segments, index);
-                  return (
-                    <li key={`${segment}-${index}`} className="inline-flex items-center gap-1.5 sm:gap-2">
-                      <span className="text-text-muted/50">/</span>
-                      {href ? (
-                        <Link
-                          href={href}
-                          className="inline-flex items-center rounded-full bg-surface-2 px-3 py-1.5 font-semibold text-text-secondary transition hover:bg-accent-primary/12 hover:text-accent-primary"
-                        >
-                          {label}
-                        </Link>
-                      ) : (
-                        <span className="inline-flex items-center rounded-full bg-surface-2/60 px-3 py-1.5 font-semibold text-text-muted">
-                          {label}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              {closeRequestsEnabled && isRealAdmin && !isImpersonating ? (
-                <AdminCloseRequestsInbox />
-              ) : null}
-              <ThemeToggle />
-              {showTasksChrome && isRealAdmin && !isImpersonating ? (
-                <AdminMessageComposer iconOnly />
-              ) : null}
-              {showTasksChrome ? (
-                <PushNotificationsPanel isAdmin={isRealAdmin && !isImpersonating} />
-              ) : null}
-              <DevFeedbackFab variant="header" />
-            </div>
+        <header className="vs-topbar">
+          <div className="vs-container flex h-14 items-center gap-1.5 sm:h-16 sm:gap-3">
+            <PhoneMenuButton open={phoneMenuOpen} onClick={() => setPhoneMenuOpen((value) => !value)} />
+            <Brand compact />
+            <span className="vs-topbar-sep hidden md:block" aria-hidden />
+            <ModuleSwitcher entries={switcherEntries} activeKey={area?.key ?? null} isPlatformAdmin={isRealAdmin} />
+            <div className="flex-1" />
+            <DirectionSwitch />
+            {closeRequestsEnabled && isRealAdmin && !isImpersonating ? <AdminCloseRequestsInbox /> : null}
+            <PushNotificationsPanel isAdmin={isRealAdmin && !isImpersonating} />
+            <DevFeedbackFab variant="header" />
+            <UserMenu
+              name={userLabel}
+              email={userEmail}
+              avatarUrl={userAvatarUrl}
+              isPlatformAdmin={isRealAdmin && !isImpersonating}
+            />
           </div>
         </header>
+        {area ? (
+          <AreaHeader
+            area={area}
+            pathname={pathname}
+            crumbs={crumbs}
+            back={back}
+            action={canCreateHere ? <CreateMenu moduleId={area.key} /> : null}
+          />
+        ) : null}
         <div
           className={`relative mx-auto flex w-full min-w-0 flex-1 flex-col ${
             isModuleFullBleed
@@ -492,13 +326,18 @@ export function AppShell({
         >
           <main className="flex min-h-0 flex-1 flex-col">{children}</main>
         </div>
-        {showCreateFab && activeModuleId === "dovrut" ? (
-          <DovrutCreateFabStack showEntityCreates={!pathname.startsWith("/dovrut/tasks")} />
-        ) : showCreateFab && activeModuleId === "agam" ? null : showCreateFab ? (
-          <CreateTaskDrawer floating variant="tasks" triggerLabel="משימה חדשה" />
-        ) : null}
         <AssistantFloatingPanel />
-        <footer className="shrink-0 border-t border-border-weak/50 bg-surface-1/40 px-4 py-3 sm:px-6">
+        <PhoneMenu
+          open={phoneMenuOpen}
+          onClose={closePhoneMenu}
+          entries={switcherEntries}
+          area={area}
+          pathname={pathname}
+          isPlatformAdmin={isRealAdmin && !isImpersonating}
+          name={userLabel}
+          avatarUrl={userAvatarUrl}
+        />
+        <footer className="vs-footer shrink-0 px-4 py-3 pb-24 sm:px-6 md:pb-3">
           <DevelopedByCredit compact />
         </footer>
       </div>

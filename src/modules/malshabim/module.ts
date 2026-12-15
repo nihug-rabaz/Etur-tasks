@@ -13,12 +13,6 @@ export const malshabimModule: AppModuleDefinition = {
       roles: ["admin", "user", "viewer"],
     },
     {
-      label: "ראיון",
-      href: "/malshabim/interview",
-      description: "אשף ראיון רב-שלבי",
-      roles: ["admin", "user"],
-    },
-    {
       label: "מחכים לראיון",
       href: "/malshabim/waitlist",
       description: "פניות חדשות שממתינות לראיון",
@@ -44,16 +38,7 @@ export const malshabimModule: AppModuleDefinition = {
     },
   ],
   adminNavItems: [
-    {
-      label: "ממתינים לאישור",
-      href: "/malshabim/admin/approvals",
-      description: "תיקים הממתינים לאישור מנהל",
-    },
-    {
-      label: "משתמשים",
-      href: "/malshabim/admin/users",
-      description: "ניהול הרשאות מודול",
-    },
+    { label: "ניהול", href: "/malshabim/admin", description: "אישורי מנהל וחברי המודול" },
   ],
   breadcrumbLabels: {
     malshabim: "מלש״בים",

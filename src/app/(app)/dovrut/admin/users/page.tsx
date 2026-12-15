@@ -1,5 +1,6 @@
-import { UsersAdminScreen } from "@/components/admin/users-admin-screen";
+import { redirect } from "next/navigation";
 
-export default async function DovrutAdminUsersPage() {
-  return <UsersAdminScreen />;
+/** One users screen for the platform, filtered to the module (was a second copy of the platform screen). */
+export default function Page() {
+  redirect("/platform/users?module=dovrut");
 }

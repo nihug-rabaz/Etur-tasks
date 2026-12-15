@@ -1,17 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
-import { AgamCreateMenu } from "@/modules/agam/components/create-menu";
 import { CreateAgamTaskDrawer } from "@/modules/agam/components/create-task-drawer";
 import { CohortSpotlight } from "@/modules/agam/components/cohort-spotlight";
 import { AgamTimelineStrip } from "@/modules/agam/components/timeline-strip";
 import { AgamTaskRow } from "@/modules/agam/components/task-row";
 import { canAdmin, canEvaluate, canRamad } from "@/modules/agam/lib/permissions";
-import { Card, EmptyState, LoadingState, PageHeader, PageShell, SectionHeader, buttonClass } from "@/components/ds";
+import { Card, EmptyState, LoadingState, PageShell, SectionHeader, buttonClass } from "@/components/ds";
 import type { AgamCandidate, AgamCycle, AgamLinkedTask, AgamOrgSettings, AgamTimelineEventItem } from "@/modules/agam/types";
 import type { ModuleRole } from "@/shared/modules/types";
 
@@ -37,10 +35,9 @@ export function AgamDashboardPage({
   /** Yearbooks in the recycle bin, read by the server (null → the bar fetches it). */
   initialTrashCount?: number | null;
 }) {
-  const router = useRouter();
   const hasSSR = Boolean(initialRole);
   const [candidates, setCandidates] = useState<AgamCandidate[]>(initialCandidates);
-  const [settings, setSettings] = useState<AgamOrgSettings | null>(initialSettings);
+  const [, setSettings] = useState<AgamOrgSettings | null>(initialSettings);
   const [role, setRole] = useState<ModuleRole | null>(initialRole);
   const [timelineEvents, setTimelineEvents] = useState<AgamTimelineEventItem[]>(initialTimelineEvents);
   const [timelineCycle, setTimelineCycle] = useState<AgamCycle | null>(initialTimelineCycle);
@@ -112,36 +109,7 @@ export function AgamDashboardPage({
 
   return (
     <PageShell>
-      <PageHeader
-        kicker="הרבנות הצבאית · מיון לקורס קציני דת"
-        title={settings?.unit_name ?? "קצינים"}
-        media={
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={settings?.logo_url || "/logo-mador-omtz.png"}
-            alt=""
-            className="h-12 w-12 shrink-0 rounded-card bg-surface-1 object-contain p-1.5 shadow-card"
-          />
-        }
-        actions={canEvaluate(role) ? (
-          <AgamCreateMenu
-            cycles={cycles}
-            onCycleCreated={(cycle) => {
-              setCycles((current) => [{ ...cycle, candidate_count: cycle.candidate_count ?? 0 }, ...current]);
-              router.replace(`/agam?cycle=${cycle.id}`, { scroll: false });
-            }}
-            onYearbookCreated={(created) => {
-              if (created.length === 0) return;
-              setCycles((current) => {
-                const byId = new Map(current.map((cycle) => [cycle.id, cycle]));
-                for (const cycle of created) byId.set(cycle.id, { ...cycle, candidate_count: cycle.candidate_count ?? 0 });
-                return [...byId.values()];
-              });
-              router.replace(`/agam?cycle=${created[0].id}`, { scroll: false });
-            }}
-          />
-        ) : null}
-      />
+      {/* Vision: the module header of the frame names the module; no second page header here. */}
 
       <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">

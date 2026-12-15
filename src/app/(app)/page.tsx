@@ -1,6 +1,5 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { ModuleHomeClient } from "@/components/module-home-client";
+import { VisionHome } from "@/components/shell/vision-home";
 import { moduleIdFromPath, sanitizeCallbackUrl } from "@/lib/auth/callback-url";
 import { AuthorizationService } from "@/services/authorization.service";
 import { listAccessibleModules } from "@/shared/modules/registry";
@@ -64,18 +63,5 @@ export default async function PlatformHomePage({
     redirect(moduleEntryHref(only.id, only.href, roles[only.id]));
   }
 
-  return (
-    <Suspense
-      fallback={
-        <div className="flex flex-1 items-center justify-center p-8 text-sm text-text-muted">
-          טוען מערכות…
-        </div>
-      }
-    >
-      <ModuleHomeClient
-        isPlatformAdmin={Boolean(isPlatformAdmin)}
-        initialRoles={roles}
-      />
-    </Suspense>
-  );
+  return <VisionHome name={profile.name ?? null} isPlatformAdmin={Boolean(isPlatformAdmin)} roles={roles} />;
 }
