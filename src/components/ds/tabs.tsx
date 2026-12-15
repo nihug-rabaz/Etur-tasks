@@ -49,7 +49,7 @@ export function Tabs({
       aria-label={label}
       role={isNav ? undefined : "tablist"}
       className={cx(
-        "ds-scroll-x flex max-w-full overflow-x-auto",
+        "ds-tabs ds-scroll-x flex max-w-full overflow-x-auto",
         variant === "pill" && "gap-0.5 rounded-full bg-surface-2 p-1 shadow-inset",
         variant === "pill" && !fill && "w-fit",
         variant === "underline" && "gap-1",
@@ -59,7 +59,7 @@ export function Tabs({
       {items.map((item) => {
         const active = item.key === value;
         const classes = cx(
-          "ds-focus relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-bold transition",
+          "ds-tab ds-focus relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-bold transition",
           fill && "flex-1",
           variant === "pill" && (size === "sm" ? "rounded-full px-3 py-1.5 text-xs" : "rounded-full px-3.5 py-2 text-sm"),
           variant === "pill" &&
@@ -83,7 +83,7 @@ export function Tabs({
         );
         if (item.href) {
           return (
-            <Link key={item.key} href={item.href} className={classes} aria-current={active ? "page" : undefined}>
+            <Link key={item.key} href={item.href} className={classes} data-variant={variant} data-active={active || undefined} aria-current={active ? "page" : undefined}>
               {content}
             </Link>
           );
@@ -94,6 +94,8 @@ export function Tabs({
             type="button"
             role="tab"
             aria-selected={active}
+            data-variant={variant}
+            data-active={active || undefined}
             disabled={item.disabled}
             className={classes}
             onClick={() => onChange?.(item.key)}

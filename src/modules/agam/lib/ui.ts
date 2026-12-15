@@ -8,14 +8,14 @@ import { buttonClass } from "@/components/ds/button";
 import { inputClass } from "@/components/ds/field";
 
 /** Top-level block: white card, hairline + soft shadow. */
-export const panelClass = "rounded-card bg-surface-1 shadow-card";
+export const panelClass = "ds-card rounded-card bg-surface-1 shadow-card";
 
 /** Nested block inside a card: grey fill, no chrome. */
 export const cardClass = "rounded-control bg-surface-2 p-4";
 
 /** Clickable record card (candidate, cycle). */
 export const recordCardClass =
-  "group block rounded-card bg-surface-1 text-start shadow-card transition hover:shadow-raised";
+  "ds-card group block rounded-card bg-surface-1 text-start shadow-card transition hover:shadow-raised";
 
 export const recordCardPadClass = "flex flex-col gap-4 p-4 sm:p-5";
 

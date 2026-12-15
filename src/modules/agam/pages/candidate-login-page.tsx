@@ -241,7 +241,7 @@ export function AgamCandidateLoginPage({ state }: { state: CandidateLoginState }
             <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-1 text-tone-accent-ink shadow-sm">
               <GraduationCap size={28} />
             </span>
-            <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
+            <h1 className="ds-title mt-4 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               כניסה לתיק המועמד
             </h1>
             <p className="mt-1.5 text-sm text-text-secondary">קורס קציני דת · הרבנות הצבאית</p>

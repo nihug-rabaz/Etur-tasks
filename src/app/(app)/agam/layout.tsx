@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AgamSectionNav } from "@/modules/agam/components/section-nav";
+import { AgamThemeRoot } from "@/modules/agam/theme/theme-root";
 import { AgamAccessService } from "@/modules/agam/services/access.service";
 
 export default async function AgamLayout({ children }: { children: ReactNode }) {
@@ -20,7 +21,12 @@ export default async function AgamLayout({ children }: { children: ReactNode }) 
   }
 
   if (isCandidate) {
-    return <div className="agam-scope relative min-h-[70vh]">{children}</div>;
+    return (
+      <div className="agam-scope relative min-h-[70vh]">
+        <AgamThemeRoot />
+        {children}
+      </div>
+    );
   }
 
   if (accessService.canScreen(access.role)) {
@@ -28,11 +34,17 @@ export default async function AgamLayout({ children }: { children: ReactNode }) 
       const fileId = pathname.match(/^\/agam\/candidates\/([0-9a-f-]{36})/i)?.[1];
       redirect(fileId ? `/agam/evaluate/${fileId}` : "/agam/evaluate");
     }
-    return <div className="agam-scope relative min-h-[70vh]">{children}</div>;
+    return (
+      <div className="agam-scope relative min-h-[70vh]">
+        <AgamThemeRoot />
+        {children}
+      </div>
+    );
   }
 
   return (
     <div className="agam-scope relative min-h-[70vh] pb-24 md:pb-6 md:ps-[4.75rem] lg:ps-[5.25rem]">
+      <AgamThemeRoot />
       <AgamSectionNav role={access.role} />
       {children}
     </div>

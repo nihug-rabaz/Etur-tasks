@@ -108,7 +108,7 @@ export function AgamAdminPage() {
   return (
     <div className="flex w-full flex-col gap-5 px-3 py-5 sm:px-4 lg:px-5">
       <div>
-        <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">פאנל ניהול</h1>
+        <h1 className="ds-title text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">פאנל ניהול</h1>
         <p className="mt-1 text-sm text-text-secondary">שאלון, קריטריונים, ציר זמן, התראות, הגדרות וייצוא</p>
       </div>
       <div className="flex flex-wrap gap-2">

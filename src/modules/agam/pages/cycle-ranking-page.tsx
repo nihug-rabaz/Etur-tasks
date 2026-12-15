@@ -175,7 +175,7 @@ export function AgamCycleRankingPage() {
               <Trophy size={20} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">דירוג מועמדים</h1>
+              <h1 className="ds-title text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">דירוג מועמדים</h1>
               <p className="mt-0.5 text-sm text-text-secondary">
                 {editable ? "גררו את הכרטיסים או השתמשו בחיצים כדי לקבוע את הסדר" : "הדירוג של המחזור"}
                 <span className="mx-1.5 opacity-40">·</span>

@@ -455,11 +455,11 @@ function CaseHero({
         {backLabel}
       </Link>
 
-      <section className={`${caseCardClass} px-5 py-4 sm:px-6`}>
+      <section className={`${caseCardClass} ds-hero px-5 py-4 sm:px-6`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
             <Avatar name={candidate.full_name} size="lg" className="bg-tone-accent-soft text-tone-accent-ink" />
-            <h1 className="truncate text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
+            <h1 className="ds-title truncate text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               {candidate.full_name}
             </h1>
             <button
@@ -620,7 +620,7 @@ function StageTabs({ tabs, defaultId }: { tabs: StageTab[]; defaultId?: string }
               }`}
             >
               <span
-                className={`flex h-full items-center gap-3 px-4 py-3 md:flex-col md:items-stretch md:gap-3 md:px-3.5 md:py-4 ${STAGE_HEAD_TONES[tab.tone]}`}
+                className={`ds-stage-head flex h-full items-center gap-3 px-4 py-3 md:flex-col md:items-stretch md:gap-3 md:px-3.5 md:py-4 ${STAGE_HEAD_TONES[tab.tone]}`}
               >
                 <span className="flex min-w-0 flex-1 items-center gap-3 md:flex-col md:items-center md:gap-2.5 md:text-center">
                   <span
@@ -650,7 +650,7 @@ function StageTabs({ tabs, defaultId }: { tabs: StageTab[]; defaultId?: string }
 
       {active ? (
         <section className={`${caseCardClass}`} role="tabpanel" aria-label={active.title}>
-          <div className={`flex flex-wrap items-center gap-3 px-4 py-3 ${STAGE_HEAD_TONES[active.tone]}`}>
+          <div className={`ds-stage-head flex flex-wrap items-center gap-3 px-4 py-3 ${STAGE_HEAD_TONES[active.tone]}`}>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-extrabold text-text-primary">{active.title}</p>
               {active.subtitle ? <p className="mt-0.5 text-xs text-text-muted">{active.subtitle}</p> : null}

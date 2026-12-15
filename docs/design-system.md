@@ -46,3 +46,13 @@ Everything is **additive**: utilities have new names (`bg-tone-success-soft`, `r
 3. No hard-coded dark colors (`dark:bg-[#181a22]`) — surfaces and tones already switch.
 4. Hebrew, RTL, mobile-first: use logical sides (`ps-`, `pe-`, `start-`, `end-`), never `left/right`.
 5. Words come from the glossary in `docs/system-map.md` §4.
+
+## Design directions (officers, for the commander's choice)
+
+`src/modules/agam/theme/` holds three switchable directions on top of the same tokens and components:
+א "רשמי ושקט" (paper, navy, gold, Frank Ruhl Libre titles), ב "מודרני ובטוח" (matured violet, bold
+hierarchy, soft elevation), ג "חמ״ל" (sand/olive/gold, IBM Plex Sans Hebrew, compact, solid status chips).
+`<AgamThemeRoot>` (mounted in `src/app/(app)/agam/layout.tsx`) sets `<html data-agam-theme>` while an
+officers screen is open. Pick with `?agam-theme=a|b|c|base`; `?agam-theme-picker=1` shows a switcher.
+Themes retune tokens and the `ds-*` hook classes only; fonts are self-hosted (OFL, licenses beside them).
+Once a direction is chosen, its values move into `design-system.css` and the switch is removed.

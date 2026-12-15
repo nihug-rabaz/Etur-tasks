@@ -94,7 +94,7 @@ export function AgamBahad1PrepPage() {
             <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
               מחזור · {payload.cycle.name}
             </p>
-            <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
+            <h1 className="ds-title mt-1 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               הכנות לבה״ד 1
             </h1>
             <p className="mt-2 text-sm text-text-secondary">

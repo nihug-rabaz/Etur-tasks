@@ -101,12 +101,6 @@
   --color-hairline-strong: var(--ds-hairline-strong);
   --color-divider: var(--ds-divider);
 
-  /* Radius → rounded-chip / rounded-control / rounded-card / rounded-panel */
-  --radius-chip: 0.5rem;
-  --radius-control: 0.75rem;
-  --radius-card: 1rem;
-  --radius-panel: 1.5rem;
-
   /* Shadows → shadow-card / shadow-raised / shadow-pop / shadow-inset */
   --shadow-card: var(--ds-shadow-card);
   --shadow-raised: var(--ds-shadow-raised);
@@ -116,6 +110,14 @@
   /* Type: one size below text-xs that still follows the user's font-size setting */
   --text-2xs: calc(11px * var(--app-font-scale, 1));
   --text-2xs--line-height: 1.45;
+}
+
+/* Radius lives in a non-inline @theme so utilities read var(--radius-*) and themes can retune it. */
+@theme {
+  --radius-chip: 0.5rem;
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
 }
 
 /* Small utilities (declared with @utility so variants like md: or [&:not(:first-child)]: work). */

@@ -123,7 +123,7 @@ export function AgamCyclesPage() {
                 <ArrowRight size={14} />
                 כל השנתונים
               </button>
-              <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
+              <h1 className="ds-title text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                 {activeCohort.label}
               </h1>
               <p className="mt-0.5 text-sm text-text-secondary">
@@ -132,7 +132,7 @@ export function AgamCyclesPage() {
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
+              <h1 className="ds-title text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                 {archived ? "ארכיון שנתונים" : "שנתונים"}
               </h1>
               <p className="mt-0.5 text-sm text-text-secondary">

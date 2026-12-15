@@ -22,8 +22,9 @@ export function Badge({
   return (
     <span
       title={title}
+      data-tone={tone}
       className={cx(
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full font-bold",
+        "ds-badge inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full font-bold",
         size === "xs" && "px-1.5 py-px text-2xs",
         size === "sm" && "px-2 py-0.5 text-2xs",
         size === "md" && "px-2.5 py-1 text-xs",

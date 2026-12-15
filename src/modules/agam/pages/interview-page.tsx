@@ -101,7 +101,7 @@ export function AgamInterviewPage({
             חזרה ליום המיונים
           </Link>
           <p className="mt-4 text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">תיק מועמד</p>
-          <h1 className="mt-1.5 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
+          <h1 className="ds-title mt-1.5 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
             ראיון
           </h1>
           <p className="mt-1.5 text-sm text-text-secondary">חלק הממיין — התרשמות והמלצה</p>

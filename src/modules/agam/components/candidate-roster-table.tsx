@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ChevronLeft } from "lucide-react";
 import { candidateGaps } from "@/modules/agam/lib/gaps";
-import { STATUS_LABELS } from "@/modules/agam/lib/stages";
+import { Badge } from "@/components/ds/badge";
+import { STATUS_LABELS, STATUS_TONE } from "@/modules/agam/lib/stages";
 import type { AgamCandidate, AgamCandidateStatus, AgamStageSummary } from "@/modules/agam/types";
 
 const PODIUM_TONES = [
@@ -54,7 +55,7 @@ export function CandidateRosterTable({
   const showStage = Boolean(stageColumnHeader);
 
   return (
-    <div className="overflow-x-auto rounded-2xl bg-surface-1 shadow-card dark:bg-[#181a22]">
+    <div className="ds-card ds-table overflow-x-auto rounded-card bg-surface-1 shadow-card">
       <table className="w-full min-w-[36rem] border-collapse text-sm">
         <thead className="bg-surface-2/60">
           <tr>
@@ -140,10 +141,9 @@ export function CandidateRosterTable({
                   )}
                 </td>
                 <td className="px-3 py-3">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-secondary">
-                    <span className={`h-2 w-2 rounded-full ${STATUS_DOT[candidate.status] ?? "bg-surface-2"}`} />
+                  <Badge tone={STATUS_TONE[candidate.status] ?? "neutral"} dot>
                     {STATUS_LABELS[candidate.status]}
-                  </span>
+                  </Badge>
                 </td>
                 <td className="py-3 pe-4 ps-1 text-text-muted transition group-hover:text-accent-primary">
                   <ChevronLeft size={16} />

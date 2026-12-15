@@ -324,7 +324,7 @@ export function CohortSpotlight({
       {/* Year bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
         <div className="flex items-baseline gap-3">
-          <h2 className="text-2xl font-black tracking-tight text-text-primary tabular-nums">
+          <h2 className="ds-display text-2xl font-black tracking-tight text-text-primary tabular-nums">
             {year === NO_YEAR ? "ללא שנתון" : `שנתון ${year}`}
           </h2>
           {year === currentYear ? (

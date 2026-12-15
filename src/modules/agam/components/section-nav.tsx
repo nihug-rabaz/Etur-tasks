@@ -76,7 +76,7 @@ export function AgamSectionNav({ role }: { role: ModuleRole | null }) {
 }
 
 const PANEL =
-  "rounded-panel bg-[color-mix(in_srgb,var(--surface-glass)_90%,transparent)] shadow-raised backdrop-blur-xl";
+  "ds-nav rounded-panel bg-[color-mix(in_srgb,var(--surface-glass)_90%,transparent)] shadow-raised backdrop-blur-xl";
 
 function NavItem({ item, active, mobile = false }: { item: (typeof ITEMS)[number]; active: boolean; mobile?: boolean }) {
   const Icon = item.icon;
@@ -85,7 +85,8 @@ function NavItem({ item, active, mobile = false }: { item: (typeof ITEMS)[number
       href={item.href}
       title={item.label}
       aria-current={active ? "page" : undefined}
-      className={`ds-focus flex flex-col items-center justify-center gap-1 rounded-card text-center text-2xs font-bold leading-tight transition ${
+      data-active={active || undefined}
+      className={`ds-nav-item ds-focus flex flex-col items-center justify-center gap-1 rounded-card text-center text-2xs font-bold leading-tight transition ${
         mobile ? "min-w-0 flex-1 px-0.5 py-2" : "px-1 py-2.5"
       } ${
         active

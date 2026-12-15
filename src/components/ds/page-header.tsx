@@ -28,7 +28,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className={cx("flex flex-col gap-3", className)}>
+    <header className={cx("ds-page-header flex flex-col gap-3", className)}>
       {back ? (
         <Link
           href={back.href}
@@ -43,9 +43,9 @@ export function PageHeader({
           {media}
           <div className="min-w-0">
             {kicker ? (
-              <p className="truncate text-2xs font-bold uppercase tracking-[0.14em] text-text-muted">{kicker}</p>
+              <p className="ds-kicker truncate text-2xs font-bold uppercase tracking-[0.14em] text-text-muted">{kicker}</p>
             ) : null}
-            <h1 className="truncate text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">{title}</h1>
+            <h1 className="ds-title truncate text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">{title}</h1>
             {subtitle ? <p className="mt-0.5 text-sm text-text-secondary">{subtitle}</p> : null}
           </div>
         </div>

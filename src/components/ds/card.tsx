@@ -30,7 +30,7 @@ export function Card({
     <As
       className={cx(
         "min-w-0",
-        variant === "card" && "rounded-card bg-surface-1 shadow-card",
+        variant === "card" && "ds-card rounded-card bg-surface-1 shadow-card",
         variant === "muted" && "rounded-card bg-surface-2",
         padding === "sm" && "p-3",
         padding === "md" && "p-4 sm:p-5",
@@ -79,14 +79,14 @@ export function SectionHeader({
           <Icon size={16} strokeWidth={2.2} />
         </span>
       ) : null}
-      <Heading className="truncate text-base font-extrabold text-text-primary">{title}</Heading>
+      <Heading className="ds-section-title truncate text-base font-extrabold text-text-primary">{title}</Heading>
       {meta ? <span className="shrink-0 text-xs font-semibold text-text-muted">{meta}</span> : null}
     </span>
   );
   return (
     <header
       className={cx(
-        "flex min-h-14 items-center justify-between gap-2 px-4 py-2.5 sm:px-5",
+        "ds-section-head flex min-h-14 items-center justify-between gap-2 px-4 py-2.5 sm:px-5",
         divided && (!collapsible || open) && "ds-divider-b",
       )}
     >

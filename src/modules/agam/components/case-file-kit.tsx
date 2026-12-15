@@ -40,7 +40,7 @@ const TONE_ICON: Record<CaseTone, string> = {
 type IconType = ComponentType<{ size?: number; className?: string }>;
 
 /** White card with soft shadow — the base surface of every block in the file. */
-export const caseCardClass = "overflow-hidden rounded-card bg-surface-1 shadow-card";
+export const caseCardClass = "ds-card overflow-hidden rounded-card bg-surface-1 shadow-card";
 
 export function CaseSectionHead({
   icon: Icon,
@@ -65,7 +65,7 @@ export function CaseSectionHead({
   const collapsible = Boolean(onToggle);
   return (
     <header
-      className={`flex items-center gap-2 px-4 py-2.5 ${
+      className={`ds-section-head flex items-center gap-2 px-4 py-2.5 ${
         !collapsible || open
           ? "ds-divider-b"
           : ""
@@ -78,7 +78,7 @@ export function CaseSectionHead({
     >
       <span className="flex min-w-0 items-center gap-2">
         <Icon size={17} className={`shrink-0 ${TONE_ICON[iconTone ?? tone]}`} />
-        <h3 className="truncate text-base font-extrabold text-text-primary">{title}</h3>
+        <h3 className="ds-section-title truncate text-base font-extrabold text-text-primary">{title}</h3>
       </span>
       {action || collapsible ? (
         <span className="flex shrink-0 items-center gap-1">

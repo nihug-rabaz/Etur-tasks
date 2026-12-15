@@ -196,7 +196,7 @@ export function AgamCycleDetailPage() {
               <CalendarDays size={18} />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
+              <h1 className="ds-title truncate text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                 {cycle.name}
               </h1>
               {metaLine ? (

@@ -90,7 +90,7 @@ export function AgamEvaluatorLoginPage({ state }: { state: EvaluatorLoginState }
             <span className="relative mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-1 text-tone-success-ink shadow-sm">
               <ShieldCheck size={28} />
             </span>
-            <h1 className="relative mt-4 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
+            <h1 className="ds-title relative mt-4 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               כניסת מעריכים
             </h1>
             <p className="relative mt-1.5 text-sm text-text-secondary">קורס קציני דת · הרבנות הצבאית</p>
