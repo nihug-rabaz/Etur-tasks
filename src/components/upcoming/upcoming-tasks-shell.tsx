@@ -24,14 +24,19 @@ interface UpcomingTasksShellProps {
 }
 
 export function UpcomingTasksShell({
-  rangeStartIso,
-  rangeEndIso,
+  rangeStartIso: serverRangeStartIso,
+  rangeEndIso: serverRangeEndIso,
   fromQueryValue,
   toQueryValue,
   tasks,
   events,
 }: UpcomingTasksShellProps) {
   const searchParams = useSearchParams();
+  // Build the displayed range from calendar days ("2026-12-01" … "2026-12-31"), not from the
+  // server's instants: the server runs in UTC and the browser in Israel time, so an instant like
+  // "Dec 31 23:59 UTC" is already January in the browser and the page rendered differently on each.
+  const rangeStartIso = /^\d{4}-\d{2}-\d{2}$/.test(fromQueryValue) ? fromQueryValue : serverRangeStartIso;
+  const rangeEndIso = /^\d{4}-\d{2}-\d{2}$/.test(toQueryValue) ? `${toQueryValue}T23:59:59.999` : serverRangeEndIso;
   const [activeDomains, setActiveDomains] = useState<Set<DomainKey | "all">>(new Set(["all"]));
   const [selectedTask, setSelectedTask] = useState<{ id: string; title: string } | null>(null);
   const [selectedSchedule, setSelectedSchedule] = useState<{ id: string; title: string } | null>(null);

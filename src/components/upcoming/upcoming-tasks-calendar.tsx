@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { format, isToday, parseISO } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { he } from "date-fns/locale";
 import { CalendarClock, CalendarDays, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -9,7 +9,7 @@ import { CalendarScheduleChip } from "@/components/upcoming/calendar-schedule-ch
 import { CalendarTaskChip } from "@/components/upcoming/calendar-task-chip";
 import { TaskCard } from "@/components/task-card";
 import Stack from "@/components/ui/stack";
-import { scheduleEventDayKeys, formatScheduleTime } from "@/lib/dates/schedule-range";
+import { scheduleDayKey, scheduleEventDayKeys, formatScheduleTime } from "@/lib/dates/schedule-range";
 import {
   buildCalendarCells,
   dueDateToDayKey,
@@ -48,6 +48,8 @@ export function UpcomingTasksCalendar({
   onScheduleClick,
   onSelectedDayChange,
 }: UpcomingTasksCalendarProps) {
+  // "Today" in Israel time on server (UTC) and browser alike, so both render the same marker.
+  const todayKey = scheduleDayKey(new Date());
   const rangeStart = parseISO(rangeStartIso);
   const rangeEnd = parseISO(rangeEndIso);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -173,7 +175,7 @@ export function UpcomingTasksCalendar({
                   const dayEvents = inRange ? (eventsByDay.get(key) ?? []) : [];
                   const chips = pickDayChips(dayTasks, dayEvents);
                   const dayCount = dayTasks.length + dayEvents.length;
-                  const today = isToday(date);
+                  const today = key === todayKey;
                   const selected = selectedDay === key;
 
                   const handleSelect = () => {
