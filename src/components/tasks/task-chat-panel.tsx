@@ -93,8 +93,9 @@ export function TaskChatPanel({ taskId, open }: TaskChatPanelProps) {
 
   useEffect(() => {
     if (!open || !taskId || !expanded) return;
+    // Only poll while the tab is visible; each poll runs the full access check on the server.
     const timer = window.setInterval(() => {
-      void loadMessages(true);
+      if (document.visibilityState === "visible") void loadMessages(true);
     }, 4000);
     return () => window.clearInterval(timer);
   }, [open, taskId, expanded]);

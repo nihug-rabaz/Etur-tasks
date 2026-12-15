@@ -68,7 +68,10 @@ export function KobiApprovalQueue({
   useEffect(() => {
     if (!enabled) return;
     void load();
-    const id = window.setInterval(() => void load(), 60_000);
+    // Skip polls while the tab is in the background; each poll hits the DB.
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 60_000);
     return () => window.clearInterval(id);
   }, [enabled, load, refreshToken]);
 

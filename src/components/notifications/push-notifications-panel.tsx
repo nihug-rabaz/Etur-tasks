@@ -37,9 +37,11 @@ export function PushNotificationsPanel({ isAdmin = false }: { isAdmin?: boolean 
 
   useEffect(() => {
     void refreshStatus();
+    // Subscription status rarely changes and each check calls OneSignal: refresh on focus (below)
+    // and every 5 minutes while the tab is visible, not every 30s in every tab.
     const timer = window.setInterval(() => {
-      void refreshStatus();
-    }, 30000);
+      if (document.visibilityState === "visible") void refreshStatus();
+    }, 5 * 60_000);
     const handleFocus = () => {
       void refreshStatus();
     };

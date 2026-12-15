@@ -131,12 +131,30 @@ export class DevFeedbackPendingService extends BaseService {
       order by created_at desc
       limit 100
     `;
-    const result = [];
-    for (const row of rows) {
-      const attachments = await this.listAttachmentMeta(row.id);
-      result.push({ ...row, attachments });
+    // One query for every row's attachment metadata (was one query per row), and only the
+    // metadata columns — attachment rows can hold base64 file data.
+    const ids = rows.map((row) => row.id);
+    const attachmentRows =
+      ids.length === 0
+        ? []
+        : await db<Array<{ id: string; pending_id: string; filename: string; content_type: string; blob_url: string | null }>>`
+            select id, pending_id, filename, content_type, blob_url
+            from public.dev_feedback_attachments
+            where pending_id = any(${ids}::uuid[])
+            order by created_at asc
+          `;
+    const byPending = new Map<string, Array<{ id: string; filename: string; contentType: string; previewUrl: string | null }>>();
+    for (const row of attachmentRows) {
+      const list = byPending.get(row.pending_id) ?? [];
+      list.push({
+        id: row.id,
+        filename: row.filename,
+        contentType: row.content_type,
+        previewUrl: row.blob_url || `/api/dev-feedback/attachments/${row.id}`,
+      });
+      byPending.set(row.pending_id, list);
     }
-    return result;
+    return rows.map((row) => ({ ...row, attachments: byPending.get(row.id) ?? [] }));
   }
 
   public async getPending(id: string): Promise<DevFeedbackPendingRow | null> {
@@ -251,24 +269,6 @@ export class DevFeedbackPendingService extends BaseService {
       }
     }
     return out;
-  }
-
-  private async listAttachmentMeta(pendingId: string) {
-    const db = this.getDb();
-    const rows = await db<DevFeedbackAttachmentRow[]>`
-      select * from public.dev_feedback_attachments
-      where pending_id = ${pendingId}::uuid
-      order by created_at asc
-    `;
-    return rows.map((row) => ({
-      id: row.id,
-      filename: row.filename,
-      contentType: row.content_type,
-      // Prefer public blob URL; otherwise authenticated app preview for base64 rows.
-      previewUrl:
-        row.blob_url ||
-        `/api/dev-feedback/attachments/${row.id}`,
-    }));
   }
 
   public async getAttachmentForPreview(attachmentId: string): Promise<{
