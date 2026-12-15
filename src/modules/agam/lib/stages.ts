@@ -1,3 +1,4 @@
+import { toneSoftClass, type Tone } from "@/components/ds/cx";
 import type { AgamStageKey } from "@/modules/agam/types";
 
 export const AGAM_STAGES: Array<{
@@ -41,10 +42,18 @@ export const STATUS_LABELS: Record<string, string> = {
   not_passed: "לא עבר",
 };
 
+/** Candidate status → design-system tone (see src/styles/design-system.css). */
+export const STATUS_TONE: Record<string, Tone> = {
+  pending: "warning",
+  passed: "success",
+  not_passed: "danger",
+};
+
+/** Class string for status chips that are not yet on <Badge>. */
 export const STATUS_TONES: Record<string, string> = {
-  pending: "bg-[var(--agam-orange-soft,#fff4e8)] text-text-primary ring-1 ring-[color-mix(in_srgb,#fb923c_22%,transparent)]",
-  passed: "bg-surface-2 text-text-primary",
-  not_passed: "bg-surface-2 text-text-primary",
+  pending: toneSoftClass.warning,
+  passed: toneSoftClass.success,
+  not_passed: toneSoftClass.danger,
 };
 
 export type AgamThresholdInputType = "score" | "time" | "count";
@@ -194,11 +203,19 @@ export const PROFESSIONAL_CRITERIA: Array<{ key: string; label: string }> = [
   },
 ];
 
-export const RECOMMENDATION_TONES: Record<string, string> = {
-  ממליץ: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-100",
-  "ממליץ בהסתייגות": "bg-amber-500/15 text-amber-800 dark:text-amber-100",
-  "לא ממליץ": "bg-rose-500/15 text-rose-800 dark:text-rose-100",
+/** Interview / smach recommendation → tone. Both vocabularies (ממליץ…, מומלץ…) map the same way. */
+export const RECOMMENDATION_TONE: Record<string, Tone> = {
+  ממליץ: "success",
+  "ממליץ בהסתייגות": "warning",
+  "לא ממליץ": "danger",
+  מומלץ: "success",
+  "מומלץ בהסתייגות": "warning",
+  "לא מומלץ": "danger",
 };
+
+export const RECOMMENDATION_TONES: Record<string, string> = Object.fromEntries(
+  Object.entries(RECOMMENDATION_TONE).map(([key, tone]) => [key, toneSoftClass[tone]]),
+);
 
 export const RECOMMENDATIONS = ["ממליץ", "ממליץ בהסתייגות", "לא ממליץ"] as const;
 

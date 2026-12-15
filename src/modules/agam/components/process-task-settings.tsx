@@ -111,7 +111,7 @@ function RuleCard({ rule, onChange }: { rule: ProcessTaskRuleConfig; onChange: (
           </span>
         </button>
         {rule.createdCount > 0 ? (
-          <span className="hidden shrink-0 text-xs font-semibold text-emerald-700 sm:inline dark:text-emerald-300">
+          <span className="hidden shrink-0 text-xs font-semibold text-tone-success-ink sm:inline">
             {rule.createdCount === 1 ? "נוצרה במחזור אחד" : `נוצרה ב־${rule.createdCount} מחזורים`}
           </span>
         ) : null}
@@ -278,7 +278,7 @@ function ResetCyclePanel({ onDone }: { onDone: () => void }) {
           </button>
         ) : (
           <>
-            <span className="text-xs font-bold text-amber-700 dark:text-amber-300">
+            <span className="text-xs font-bold text-tone-warning-ink">
               למחוק את המשימות הפתוחות של {selected?.name} וליצור מחדש?
             </span>
             <button type="button" className={primaryButtonClass} disabled={busy} onClick={() => void reset()}>
@@ -327,7 +327,7 @@ export function ProcessTaskSettings({ managerNames }: { managerNames: string[] }
     <div className="space-y-4">
       <section className={`${panelClass} p-4 sm:p-5`}>
         <div className="flex items-start gap-3">
-          <ClipboardList size={22} className="mt-0.5 shrink-0 text-violet-600" />
+          <ClipboardList size={22} className="mt-0.5 shrink-0 text-tone-accent-ink" />
           <div className="min-w-0">
             <h2 className="text-lg font-extrabold text-text-primary">משימות למנהלים</h2>
             <p className="mt-1 text-sm leading-relaxed text-text-secondary">

@@ -36,7 +36,7 @@ export function EvaluatorShell({
               className="h-9 w-9 shrink-0 rounded-xl bg-surface-1 object-contain p-1 shadow-sm ring-1 ring-black/[0.06] dark:ring-white/10"
             />
             <span className="min-w-0">
-              <span className="block truncate text-[10px] font-bold uppercase tracking-[0.16em] text-text-muted">
+              <span className="block truncate text-2xs font-bold uppercase tracking-[0.16em] text-text-muted">
                 קורס קציני דת
               </span>
               <span className="block truncate text-sm font-extrabold text-text-primary">פורטל מעריכים</span>
@@ -44,10 +44,10 @@ export function EvaluatorShell({
           </Link>
           {userLabel ? (
             <span className="hidden items-center gap-2 rounded-full bg-surface-2/80 py-1 pe-3 ps-1 sm:inline-flex">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-surface-1 text-[11px] font-extrabold text-text-secondary">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-surface-1 text-2xs font-extrabold text-text-secondary">
                 {initialsOf(userLabel)}
               </span>
-              <span className="max-w-[10rem] truncate text-[12px] font-bold text-text-secondary">{userLabel}</span>
+              <span className="max-w-[10rem] truncate text-xs font-bold text-text-secondary">{userLabel}</span>
             </span>
           ) : null}
           <ThemeToggle />

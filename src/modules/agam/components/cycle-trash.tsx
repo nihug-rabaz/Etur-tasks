@@ -10,7 +10,7 @@ import { yearbookTabLabel } from "@/modules/agam/lib/yearbook-months";
 import type { AgamTrashedYear } from "@/modules/agam/types";
 
 const dangerButton =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-800 disabled:opacity-50 dark:bg-rose-600 dark:hover:bg-rose-500";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-tone-danger px-4 py-2.5 text-sm font-bold text-white transition hover:bg-tone-danger disabled:opacity-50 dark:bg-tone-danger dark:hover:bg-tone-danger";
 const quietButton =
   "inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-weak/70 bg-surface-1 px-4 py-2.5 text-sm font-bold text-text-primary transition hover:bg-surface-2 disabled:opacity-50";
 
@@ -72,9 +72,9 @@ export function YearContextMenu({
       dir="rtl"
       onPointerDown={(event) => event.stopPropagation()}
       style={{ left, top, width }}
-      className="fixed z-[120] overflow-hidden rounded-xl border border-border-weak/60 bg-surface-1 p-1 shadow-[0_18px_40px_-12px_rgba(22,24,29,0.35)] dark:bg-[#181a22]"
+      className="fixed z-[120] overflow-hidden rounded-xl border border-border-weak/60 bg-surface-1 p-1 shadow-pop dark:bg-[#181a22]"
     >
-      <p className="px-3 pb-1 pt-2 text-[11px] font-bold text-text-muted">שנתון {year}</p>
+      <p className="px-3 pb-1 pt-2 text-2xs font-bold text-text-muted">שנתון {year}</p>
       <button
         type="button"
         role="menuitem"
@@ -82,7 +82,7 @@ export function YearContextMenu({
           onClose();
           onTrash();
         }}
-        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-start text-sm font-bold text-rose-700 transition hover:bg-rose-500/10 dark:text-rose-300"
+        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-start text-sm font-bold text-tone-danger-ink transition hover:bg-tone-danger/10"
       >
         <Trash2 size={16} />
         העברה לסל המחזורים
@@ -148,8 +148,8 @@ export function TrashYearConfirm({
       }
     >
       <div className="space-y-4" dir="rtl">
-        <div className="flex items-start gap-3 rounded-lg border border-amber-700/40 bg-amber-500/[0.07] px-4 py-3.5 dark:border-amber-400/40">
-          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-300" />
+        <div className="flex items-start gap-3 rounded-lg border border-amber-700/40 bg-tone-warning/[0.07] px-4 py-3.5 dark:border-amber-400/40">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-tone-warning-ink" />
           <p className="text-sm font-bold leading-relaxed text-text-primary">
             השנתון יוסתר מכל המסכים, כולל המחזורים והמועמדים שבו.
           </p>
@@ -219,7 +219,7 @@ function TrashedYearCard({
       </div>
 
       {confirming ? (
-        <div className="m-4 rounded-lg border border-rose-700/40 bg-rose-500/[0.06] px-3.5 py-3 dark:border-rose-400/40">
+        <div className="m-4 rounded-lg border border-rose-700/40 bg-tone-danger/[0.06] px-3.5 py-3 dark:border-rose-400/40">
           <p className="text-sm font-bold leading-relaxed text-text-primary">
             למחוק את שנתון {entry.year} לצמיתות? לא ניתן לשחזר. המועמדים לא יימחקו, אבל יישארו בלי מחזור.
           </p>
@@ -248,7 +248,7 @@ function TrashedYearCard({
             type="button"
             disabled={busy}
             onClick={() => setConfirming(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-300"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-bold text-tone-danger-ink transition hover:bg-tone-danger/10 disabled:opacity-50"
           >
             <Trash2 size={15} />
             מחיקה לצמיתות

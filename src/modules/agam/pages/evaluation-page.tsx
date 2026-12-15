@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft } from "lucide-react";
@@ -61,7 +62,7 @@ function ScorePicker({
           );
         })}
       </div>
-      <div className="flex items-center justify-between px-0.5 text-[10px] font-bold text-text-muted">
+      <div className="flex items-center justify-between px-0.5 text-2xs font-bold text-text-muted">
         <span>1 · חלש</span>
         <span className="text-xs font-extrabold text-text-primary">
           {SCORE_HINTS[value as (typeof SCORE_OPTIONS)[number]] ?? "—"}
@@ -148,7 +149,7 @@ export function AgamEvaluationPage({
     }
   };
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
   if (criteria.length === 0) {
     return (
       <div className={embedded ? "" : formShellClass}>
@@ -175,10 +176,10 @@ export function AgamEvaluationPage({
           <div>
             {embedded ? null : (
               <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+                <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
                   תיק מועמד
                 </p>
-                <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
+                <h1 className="ds-title mt-1.5 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                   הערכת יום מיונים
                 </h1>
               </>
@@ -188,7 +189,7 @@ export function AgamEvaluationPage({
             </p>
           </div>
           <div className="rounded-2xl bg-surface-2 px-4 py-3 text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+            <p className="text-2xs font-semibold uppercase tracking-wide text-text-muted">
               משוקלל
             </p>
             <p className="mt-0.5 text-2xl font-extrabold text-text-primary">
@@ -206,7 +207,7 @@ export function AgamEvaluationPage({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-lg bg-surface-2 px-1.5 text-[11px] font-extrabold text-text-muted">
+                    <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-lg bg-surface-2 px-1.5 text-2xs font-extrabold text-text-muted">
                       {index + 1}
                     </span>
                     <h2 className="text-base font-extrabold text-text-primary">{criterion.name}</h2>
@@ -215,7 +216,7 @@ export function AgamEvaluationPage({
                     <p className="mt-1 text-xs leading-relaxed text-text-muted">{criterion.bullets}</p>
                   ) : null}
                 </div>
-                <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-text-muted">
+                <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-2xs font-bold text-text-muted">
                   {criterion.weight}%
                 </span>
               </div>
@@ -230,7 +231,7 @@ export function AgamEvaluationPage({
               </div>
 
               <label className="mt-4 block space-y-1.5">
-                <span className="text-[11px] font-semibold text-text-muted">משוב לקריטריון</span>
+                <span className="text-2xs font-semibold text-text-muted">משוב לקריטריון</span>
                 <textarea
                   className={fieldClass}
                   rows={2}
@@ -257,7 +258,7 @@ export function AgamEvaluationPage({
 
         <div className="grid gap-4 sm:grid-cols-[11rem_1fr]">
           <label className="block space-y-1.5">
-            <span className="text-[11px] font-semibold text-text-muted">ציון סופי (1–100)</span>
+            <span className="text-2xs font-semibold text-text-muted">ציון סופי (1–100)</span>
             <input
               type="number"
               min={1}
@@ -271,7 +272,7 @@ export function AgamEvaluationPage({
                 setFinalScore(Math.min(100, Math.max(1, Math.round(next))));
               }}
             />
-            <p className="text-[11px] font-bold text-text-muted">
+            <p className="text-2xs font-bold text-text-muted">
               משוקלל אוטומטי: {liveWeighted ?? "—"}
             </p>
           </label>
@@ -280,7 +281,7 @@ export function AgamEvaluationPage({
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-[11px] font-semibold text-text-muted">הערה מסכמת</span>
+          <span className="text-2xs font-semibold text-text-muted">הערה מסכמת</span>
           <textarea
             className={fieldClass}
             rows={3}

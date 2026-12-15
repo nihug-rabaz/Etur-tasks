@@ -240,7 +240,7 @@ export function PreparationDayStage({
                   {editing ? (
                     <>
                       <label className="flex items-center justify-between gap-3">
-                        <span className="text-[13px] font-semibold text-text-muted">ציון (1–100)</span>
+                        <span className="text-sm font-semibold text-text-muted">ציון (1–100)</span>
                         <input
                           type="number"
                           min={1}
@@ -254,7 +254,7 @@ export function PreparationDayStage({
                       </label>
                       {criterion.feedbackKey ? (
                         <textarea
-                          className={`${fieldClass} flex-1 text-[13px]`}
+                          className={`${fieldClass} flex-1 text-sm`}
                           rows={3}
                           placeholder="התרשמות מילולית (לא חובה)"
                           value={draft[criterion.feedbackKey]}
@@ -289,7 +289,7 @@ export function PreparationDayStage({
             <CaseSectionHead icon={Scale} title="סיכום והחלטה" tone="violet" />
             <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,1fr)_16rem]">
               <div className="space-y-1.5">
-                <p className="text-[13px] font-semibold text-text-muted">התרשמות כללית מהמועמד לאורך היום</p>
+                <p className="text-sm font-semibold text-text-muted">התרשמות כללית מהמועמד לאורך היום</p>
                 {editing ? (
                   <textarea
                     className={fieldClass}
@@ -326,7 +326,7 @@ export function PreparationDayStage({
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-accent-primary/[0.07] px-4 py-3">
                   <div>
                     <p className="text-sm font-bold text-text-primary">ממוצע ציונים</p>
-                    <p className="text-[11px] text-text-muted">מקראות · שיחה · דינמיקות</p>
+                    <p className="text-2xs text-text-muted">מקראות · שיחה · דינמיקות</p>
                   </div>
                   <p className="text-3xl font-extrabold tabular-nums text-accent-primary" dir="ltr">
                     {average ?? "—"}
@@ -355,7 +355,7 @@ function ScoreMeter({ value }: { value: number | null }) {
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between">
-        <span className="text-[13px] font-semibold text-text-muted">ציון</span>
+        <span className="text-sm font-semibold text-text-muted">ציון</span>
         <span className="text-2xl font-extrabold tabular-nums text-text-primary" dir="ltr">
           {value ?? "—"}
           {value != null ? <span className="text-sm text-text-muted">/100</span> : null}
@@ -382,7 +382,7 @@ function PrepReadOnlyCard({ evaluation }: { evaluation: AgamPrepDayEvaluation })
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
         <div>
           <p className="text-sm font-extrabold text-text-primary">{evaluation.evaluator_name ?? "מעריך"}</p>
-          <p className="text-[11px] text-text-muted">{new Date(evaluation.created_at).toLocaleDateString("he-IL")}</p>
+          <p className="text-2xs text-text-muted">{new Date(evaluation.created_at).toLocaleDateString("he-IL")}</p>
         </div>
         <div className="flex items-center gap-2">
           {average != null ? (
@@ -393,7 +393,7 @@ function PrepReadOnlyCard({ evaluation }: { evaluation: AgamPrepDayEvaluation })
           <PassFailBadge value={evaluation.passed} />
         </div>
       </div>
-      <div className="grid gap-4 px-5 pb-4 shadow-[inset_0_1px_0_rgba(22,24,29,0.05)] sm:grid-cols-3 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+      <div className="grid gap-4 px-5 pb-4 ds-divider-t sm:grid-cols-3">
         {scores.map((score) => (
           <div key={score.label} className="space-y-2 pt-4">
             <p className="text-xs font-bold text-text-primary">{score.label}</p>
@@ -405,7 +405,7 @@ function PrepReadOnlyCard({ evaluation }: { evaluation: AgamPrepDayEvaluation })
         ))}
       </div>
       {evaluation.general_impression ? (
-        <div className="px-5 py-3.5 shadow-[inset_0_1px_0_rgba(22,24,29,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+        <div className="px-5 py-3.5 ds-divider-t">
           <p className="text-xs font-bold text-text-muted">התרשמות כללית</p>
           <p className="mt-1 whitespace-pre-wrap text-sm text-text-primary">{evaluation.general_impression}</p>
         </div>

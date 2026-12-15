@@ -261,7 +261,7 @@ export function CreateYearbookDrawer({
         </div>
 
         {exists ? (
-          <p className="rounded-2xl bg-amber-500/10 px-3.5 py-3 text-sm font-semibold text-amber-800 dark:text-amber-200">
+          <p className="rounded-2xl bg-tone-warning/10 px-3.5 py-3 text-sm font-semibold text-tone-warning-ink">
             שנתון {year} כבר קיים.
           </p>
         ) : null}

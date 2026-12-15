@@ -62,10 +62,10 @@ export function AgamUploadPage() {
     <AgamPublicChrome>
       <div className={`${panelClass} w-full max-w-lg space-y-5 p-6 sm:p-8`}>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+          <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
             קצינים
           </p>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
+          <h1 className="ds-title mt-2 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
             העלאת מסמכים
           </h1>
         </div>
@@ -108,7 +108,7 @@ export function AgamUploadPage() {
                 onChange={(event) => setPhone(event.target.value)}
               />
             </label>
-            {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
+            {error ? <p className="text-sm font-semibold text-tone-danger-ink">{error}</p> : null}
             <button
               type="button"
               className={`${primaryButtonClass} w-full`}
@@ -154,7 +154,7 @@ export function AgamUploadPage() {
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               />
             </label>
-            {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
+            {error ? <p className="text-sm font-semibold text-tone-danger-ink">{error}</p> : null}
             <button
               type="button"
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent-orange px-4 py-2.5 text-sm font-bold text-white shadow-[0_12px_30px_-8px_rgba(251,146,60,0.55)] transition hover:brightness-105 disabled:opacity-50"

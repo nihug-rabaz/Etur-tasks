@@ -26,6 +26,7 @@ import {
   Trophy,
   UserRound,
   Loader2,
+  Lock,
   PenLine,
   Plus,
 } from "lucide-react";
@@ -63,11 +64,11 @@ import {
 import {
   fieldClass,
   innerCardClass,
-  panelClass,
   primaryButtonClass,
   secondaryButtonClass,
   pageShellClass,
 } from "@/modules/agam/lib/ui";
+import { Avatar, Card, EmptyState, ErrorState, LoadingState, PageShell, buttonClass } from "@/components/ds";
 import { BAHAD1_CHECKLIST } from "@/modules/agam/lib/bahad1-checklist";
 import { derivedGaps, manualGaps, serializeManualGaps } from "@/modules/agam/lib/gaps";
 import { groupQuestionsBySection, isQuestionVisible, parseQuestionOptions } from "@/modules/agam/lib/questions";
@@ -118,9 +119,9 @@ const RANK_COLORS: Record<string, { label: string; className: string }> = {
 };
 
 const RANK_DOTS: Record<string, string> = {
-  green: "bg-emerald-500",
+  green: "bg-tone-success",
   orange: "bg-[var(--agam-orange,#f97316)]",
-  red: "bg-rose-500",
+  red: "bg-tone-danger",
 };
 
 export function AgamCandidateFilePage() {
@@ -149,8 +150,8 @@ export function AgamCandidateFilePage() {
     void load();
   }, [load]);
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
-  if (!payload) return <p className="p-6 text-sm text-rose-600">המועמד לא נמצא.</p>;
+  if (!loaded) return <LoadingState />;
+  if (!payload) return <ErrorState title="המועמד לא נמצא." />;
 
   const { candidate, role } = payload;
   const canEvaluate = roleCanEvaluate(role);
@@ -160,11 +161,11 @@ export function AgamCandidateFilePage() {
 
   if (stage === "final_decision" && !canRamad) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
-        <div className={`${panelClass} p-8 text-center text-sm font-bold text-text-primary`}>
-          דף זה זמין למנהל בלבד
-        </div>
-      </div>
+      <PageShell width="narrow">
+        <Card>
+          <EmptyState icon={Lock} title="דף זה זמין למנהל בלבד" />
+        </Card>
+      </PageShell>
     );
   }
 
@@ -176,12 +177,12 @@ export function AgamCandidateFilePage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/agam/candidates/${candidate.id}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-surface-1 px-3.5 py-2 text-[13px] font-bold text-text-secondary shadow-[0_0_0_1px_rgba(22,24,29,0.06)] transition hover:text-text-primary"
+            className={buttonClass({ variant: "secondary", size: "sm" })}
           >
             <ArrowRight size={14} />
             חזרה לתיק
           </Link>
-          <span className="text-[15px] font-extrabold text-text-primary">
+          <span className="text-sm font-extrabold text-text-primary">
             {visibleStages.find((item) => item.key === stage)?.name}
           </span>
         </div>
@@ -245,11 +246,6 @@ export function AgamCandidateFilePage() {
   );
 }
 
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map((part) => part[0]).join("") || "?";
-}
-
 const GAP_HINTS: Record<string, string> = {
   "הקצאת קבע- נקלט בסיפוח": "תאריך השחרור עד כחודשיים אחרי הקליטה לבה״ד 1 (קק״צ)",
   "כנגד הוראת רע״ן משא״ן": "תאריך השחרור עד שבעה חודשים מתחילת הקק״צ (קליטה לבה״ד 1) של המחזור",
@@ -306,12 +302,12 @@ function HeroGaps({
   };
 
   const chipClass =
-    "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500/12 px-3 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-200";
+    "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-tone-warning/12 px-3 py-1.5 text-xs font-bold text-tone-warning-ink";
 
   return (
     <ul className="flex flex-wrap items-center gap-1.5" aria-label="פערים">
       {auto.length === 0 && manual.length === 0 && !adding ? (
-        <li className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+        <li className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-tone-success/10 px-3 py-1.5 text-xs font-bold text-tone-success-ink">
           <Check size={13} />
           ללא פערים
         </li>
@@ -332,7 +328,7 @@ function HeroGaps({
               disabled={saving}
               onClick={() => void saveManual(manual.filter((item) => item !== gap))}
               aria-label={`הסרת הפער ${gap}`}
-              className="-me-1 rounded-full p-0.5 opacity-60 transition hover:bg-amber-500/20 hover:opacity-100 disabled:opacity-30"
+              className="-me-1 rounded-full p-0.5 opacity-60 transition hover:bg-tone-warning/20 hover:opacity-100 disabled:opacity-30"
             >
               <X size={12} strokeWidth={2.75} />
             </button>
@@ -450,28 +446,26 @@ function CaseHero({
 
 
   return (
-    <header className="relative pt-12">
+    <header className="relative pt-8">
       <Link
         href={backHref}
-        className="absolute start-0 top-0 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-1 px-3.5 text-xs font-bold text-text-secondary shadow-[0_1px_3px_rgba(22,24,29,0.12)] transition hover:text-text-primary"
+        className="ds-focus absolute start-0 top-1 inline-flex items-center gap-1 rounded-chip text-xs font-bold text-text-muted transition hover:text-text-primary"
       >
-        <ArrowRight size={15} />
+        <ArrowRight size={14} />
         {backLabel}
       </Link>
 
-      <section className={`${caseCardClass} px-5 py-4 sm:px-6`}>
+      <section className={`${caseCardClass} ds-hero px-5 py-4 sm:px-6`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent-primary/12 text-lg font-extrabold text-accent-primary">
-              {initialsOf(candidate.full_name)}
-            </div>
-            <h1 className="truncate text-[1.6rem] font-extrabold leading-tight tracking-tight text-text-primary">
+            <Avatar name={candidate.full_name} size="lg" className="bg-tone-accent-soft text-tone-accent-ink" />
+            <h1 className="ds-title truncate text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               {candidate.full_name}
             </h1>
             <button
               type="button"
               onClick={() => void copyNumber()}
-              className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-surface-2 px-4 py-2 text-lg font-extrabold text-text-primary transition hover:bg-accent-primary/10 hover:text-accent-primary"
+              className="ds-focus inline-flex shrink-0 items-center gap-2 rounded-control bg-surface-2 px-3.5 py-1.5 text-lg font-extrabold text-text-primary transition hover:bg-tone-accent-soft hover:text-tone-accent-ink"
               title="העתקת מספר אישי"
             >
               <span dir="ltr" className="tabular-nums tracking-wide">
@@ -482,7 +476,7 @@ function CaseHero({
             <HeroGaps candidate={candidate} canEdit={canEvaluate} onSaved={onSaved} />
           </div>
 
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           {candidate.cycle_id && candidate.cycle_rank != null && candidate.cycle_rank_total ? (
             <Link
               href={`/agam/cycles/${candidate.cycle_id}/ranking`}
@@ -510,7 +504,7 @@ function CaseHero({
                 cycleId={candidate.cycle_id}
                 candidateName={candidate.full_name}
                 cycleName={candidate.cycle_name}
-                triggerClassName="inline-flex h-10 items-center gap-1 rounded-full bg-text-primary px-3.5 text-xs font-bold text-white transition hover:-translate-y-px dark:bg-white dark:text-black"
+                triggerClassName={buttonClass({ variant: "primary", size: "sm", className: "h-10 rounded-full px-3.5" })}
                 triggerLabel="משימה"
               />
             ) : null}
@@ -547,10 +541,10 @@ function VerdictPill({ rows }: { rows: Array<{ passed: boolean | null }> }) {
   const passed = pass >= fail;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-2xs font-extrabold ${
         passed
-          ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-          : "bg-rose-500/12 text-rose-700 dark:text-rose-300"
+          ? "bg-tone-success/12 text-tone-success-ink"
+          : "bg-tone-danger/12 text-tone-danger-ink"
       }`}
     >
       {passed ? <Check size={11} strokeWidth={3} /> : <X size={11} strokeWidth={3} />}
@@ -565,27 +559,28 @@ function ScoreBadge({ value, suffix }: { value: number | null; suffix?: string }
   return (
     <span className="inline-flex items-baseline gap-0.5 rounded-xl bg-surface-2 px-2.5 py-1" dir="ltr">
       <span className="text-base font-extrabold tabular-nums text-text-primary">{value}</span>
-      {suffix ? <span className="text-[10px] font-bold text-text-muted">{suffix}</span> : null}
+      {suffix ? <span className="text-2xs font-bold text-text-muted">{suffix}</span> : null}
     </span>
   );
 }
 
+/** Stage card head = soft tone fill; icon chip = white with tone ink. */
 const STAGE_HEAD_TONES: Record<CaseTone, string> = {
-  sky: "bg-sky-50/80 dark:bg-sky-500/10",
-  emerald: "bg-emerald-50/80 dark:bg-emerald-500/10",
-  amber: "bg-amber-50/80 dark:bg-amber-500/10",
-  rose: "bg-rose-50/80 dark:bg-rose-500/10",
-  slate: "bg-slate-100/80 dark:bg-white/[0.05]",
-  violet: "bg-violet-50/80 dark:bg-violet-500/10",
+  sky: "bg-tone-info-soft",
+  emerald: "bg-tone-success-soft",
+  amber: "bg-tone-warning-soft",
+  rose: "bg-tone-danger-soft",
+  slate: "bg-surface-2/70",
+  violet: "bg-tone-accent-soft",
 };
 
 const STAGE_ICON_TONES: Record<CaseTone, string> = {
-  sky: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300",
-  emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
-  amber: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
-  rose: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300",
-  slate: "bg-slate-100 text-slate-600 dark:bg-white/[0.05] dark:text-slate-300",
-  violet: "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300",
+  sky: "text-tone-info-ink",
+  emerald: "text-tone-success-ink",
+  amber: "text-tone-warning-ink",
+  rose: "text-tone-danger-ink",
+  slate: "text-tone-neutral-ink",
+  violet: "text-tone-accent-ink",
 };
 
 type StageTab = {
@@ -618,22 +613,22 @@ function StageTabs({ tabs, defaultId }: { tabs: StageTab[]; defaultId?: string }
               role="tab"
               aria-selected={selected}
               onClick={() => setActiveId((current) => (current === tab.id ? null : tab.id))}
-              className={`${caseCardClass} group flex h-full min-w-0 flex-col text-start transition ${
+              className={`${caseCardClass} ds-focus group flex h-full min-w-0 flex-col text-start transition ${
                 selected
-                  ? "shadow-[0_0_0_2px_color-mix(in_srgb,var(--accent-primary)_45%,transparent),0_14px_32px_-16px_rgba(22,24,29,0.3)]"
-                  : "hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(22,24,29,0.07),0_14px_32px_-16px_rgba(22,24,29,0.3)]"
+                  ? "shadow-[0_0_0_2px_color-mix(in_srgb,var(--accent-primary)_55%,transparent),var(--ds-shadow-raised)]"
+                  : "hover:-translate-y-0.5 hover:shadow-raised"
               }`}
             >
               <span
-                className={`flex h-full items-center gap-3 px-4 py-3 md:flex-col md:items-stretch md:gap-3 md:px-3.5 md:py-4 ${STAGE_HEAD_TONES[tab.tone]}`}
+                className={`ds-stage-head flex h-full items-center gap-3 px-4 py-3 md:flex-col md:items-stretch md:gap-3 md:px-3.5 md:py-4 ${STAGE_HEAD_TONES[tab.tone]}`}
               >
                 <span className="flex min-w-0 flex-1 items-center gap-3 md:flex-col md:items-center md:gap-2.5 md:text-center">
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-1 shadow-sm ${STAGE_ICON_TONES[tab.tone]}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-surface-1 shadow-card ${STAGE_ICON_TONES[tab.tone]}`}
                   >
                     <Icon size={17} />
                   </span>
-                  <span className="min-w-0 truncate text-[15px] font-extrabold text-text-primary md:whitespace-normal md:leading-snug">
+                  <span className="min-w-0 truncate text-sm font-extrabold text-text-primary md:whitespace-normal md:leading-snug">
                     {tab.title}
                   </span>
                 </span>
@@ -655,16 +650,16 @@ function StageTabs({ tabs, defaultId }: { tabs: StageTab[]; defaultId?: string }
 
       {active ? (
         <section className={`${caseCardClass}`} role="tabpanel" aria-label={active.title}>
-          <div className={`flex flex-wrap items-center gap-3 px-4 py-3 ${STAGE_HEAD_TONES[active.tone]}`}>
+          <div className={`ds-stage-head flex flex-wrap items-center gap-3 px-4 py-3 ${STAGE_HEAD_TONES[active.tone]}`}>
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-extrabold text-text-primary">{active.title}</p>
+              <p className="text-sm font-extrabold text-text-primary">{active.title}</p>
               {active.subtitle ? <p className="mt-0.5 text-xs text-text-muted">{active.subtitle}</p> : null}
             </div>
             {active.actions ? <div className="flex flex-wrap items-center gap-1.5">{active.actions}</div> : null}
             {active.href ? (
               <Link
                 href={active.href}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-1 px-3 py-1.5 text-xs font-bold text-text-secondary transition hover:text-text-primary"
+                className={buttonClass({ variant: "secondary", size: "sm", className: "gap-1" })}
               >
                 למסך המלא
                 <ChevronLeft size={13} />
@@ -795,8 +790,8 @@ function Overview({
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="flex min-w-0 flex-col gap-3.5">
         {isExceptional ? (
-          <section className="flex items-start gap-3 rounded-3xl bg-rose-500/[0.08] px-5 py-4 text-text-primary shadow-[inset_0_0_0_1px_rgba(225,29,72,0.15)]">
-            <AlertTriangle className="mt-0.5 shrink-0 text-rose-600" size={18} />
+          <section className="flex items-start gap-3 rounded-3xl bg-tone-danger/[0.08] px-5 py-4 text-text-primary shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tone-danger)_22%,transparent)]">
+            <AlertTriangle className="mt-0.5 shrink-0 text-tone-danger-ink" size={18} />
             <div>
               <p className="text-sm font-extrabold">התראת חייל חריג</p>
               <p className="mt-0.5 text-sm text-text-secondary">
@@ -927,7 +922,7 @@ function Overview({
                             ] as const
                           ).map(([label, score]) => (
                             <div key={label} className="rounded-xl bg-surface-2/60 px-2.5 py-2 text-center">
-                              <p className="text-[11px] font-semibold text-text-muted">{label}</p>
+                              <p className="text-2xs font-semibold text-text-muted">{label}</p>
                               <p className="text-sm font-extrabold tabular-nums text-text-primary">
                                 {score ?? "—"}
                               </p>
@@ -938,7 +933,7 @@ function Overview({
                           <dl className="mt-3 space-y-2.5">
                             {prepFeedback(row).map(({ label, text }) => (
                               <div key={label}>
-                                <dt className="text-[11px] font-extrabold text-text-muted">{label}</dt>
+                                <dt className="text-2xs font-extrabold text-text-muted">{label}</dt>
                                 <dd className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-text-primary">
                                   {text}
                                 </dd>
@@ -1012,17 +1007,17 @@ function Overview({
               onClick={() => setDocumentsOpen(true)}
               className={`${caseCardClass} flex w-full items-center gap-3 px-4 py-3 text-start transition hover:bg-surface-2/60`}
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-300">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-tone-warning/10 text-tone-warning-ink">
                 <FolderOpen size={17} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-extrabold text-text-primary">מסמכים</span>
-                <span className="block truncate text-[11px] font-semibold text-text-muted">
+                <span className="block text-sm font-extrabold text-text-primary">מסמכים</span>
+                <span className="block truncate text-2xs font-semibold text-text-muted">
                   {paperwork.length > 0 ? `${paperwork.length} מסמכים בתיק` : "אין מסמכים עדיין"}
                 </span>
               </span>
               {pending > 0 ? (
-                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-200">
+                <span className="rounded-full bg-tone-warning/15 px-2 py-0.5 text-2xs font-extrabold text-tone-warning-ink">
                   {pending} ממתינים
                 </span>
               ) : null}
@@ -1472,8 +1467,8 @@ function CandidateProfileCard({
             <UserRound size={17} />
           </span>
           <span className="min-w-0">
-            <span className="block text-[15px] font-extrabold text-text-primary">פרטים אישיים</span>
-            <span className="block truncate text-[11px] font-semibold text-text-muted">
+            <span className="block text-sm font-extrabold text-text-primary">פרטים אישיים</span>
+            <span className="block truncate text-2xs font-semibold text-text-muted">
               שירות, נתוני מיון, התניות והערות
             </span>
           </span>
@@ -1481,7 +1476,7 @@ function CandidateProfileCard({
         <div className="flex items-center gap-2">
           {rankColor && !isEditing ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-text-primary">
-              <span className={`h-2.5 w-2.5 rounded-full ${RANK_DOTS[rankColor] ?? "bg-slate-400"}`} />
+              <span className={`h-2.5 w-2.5 rounded-full ${RANK_DOTS[rankColor] ?? "bg-tone-neutral"}`} />
               דירוג {RANK_COLORS[rankColor]?.label ?? rankColor}
             </span>
           ) : null}
@@ -1539,7 +1534,7 @@ function CandidateProfileCard({
       ) : null}
 
       <>
-      <div className="columns-2 shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:columns-3 gap-x-0">
+      <div className="columns-2 ds-divider-t lg:columns-3 gap-x-0">
         {questionSections.map((section) => {
           const meta = PROFILE_SECTION_META[section.name] ?? { icon: ClipboardCheck, tone: "slate" as const };
           return (
@@ -1580,13 +1575,13 @@ function CandidateProfileCard({
                   {candidate.cycle_id ? (
                     <Link
                       href={`/agam/cycles/${candidate.cycle_id}/bahad1`}
-                      className="text-[13px] font-extrabold tabular-nums text-text-primary hover:text-accent-primary"
+                      className="text-sm font-extrabold tabular-nums text-text-primary hover:text-accent-primary"
                       title="פתיחת הכנות לבה״ד 1 במסך המחזור"
                     >
                       {checklistDone}/{BAHAD1_CHECKLIST.length}
                     </Link>
                   ) : (
-                    <span className="text-[13px] font-extrabold tabular-nums text-text-primary">
+                    <span className="text-sm font-extrabold tabular-nums text-text-primary">
                       {checklistDone}/{BAHAD1_CHECKLIST.length}
                     </span>
                   )}
@@ -1596,7 +1591,7 @@ function CandidateProfileCard({
         </div>
       </div>
 
-      <div className="columns-2 shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:columns-3 gap-x-0">
+      <div className="columns-2 ds-divider-t lg:columns-3 gap-x-0">
         <div className="break-inside-avoid">
           <CaseSectionHead icon={AlertTriangle} title="פערים" tone="amber" centered />
           <div className="space-y-2.5 px-4 py-3">
@@ -1606,7 +1601,7 @@ function CandidateProfileCard({
                   <span
                     key={gap}
                     title="פער שמחושב אוטומטית מנתוני המועמד"
-                    className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-200"
+                    className="inline-flex items-center gap-1 rounded-full bg-tone-warning/12 px-2.5 py-1 text-xs font-bold text-tone-warning-ink"
                   >
                     <AlertTriangle size={11} className="shrink-0" />
                     {gap}
@@ -1626,7 +1621,7 @@ function CandidateProfileCard({
               <ul className="space-y-1">
                 {typedGaps.map((gap) => (
                   <li key={gap} className="flex items-start gap-2 text-sm font-semibold leading-relaxed text-text-primary">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-tone-warning" />
                     {gap}
                   </li>
                 ))}
@@ -1751,7 +1746,7 @@ function AssessmentNoteList({
                 )}
                 <button
                   type="button"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-500/10"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-tone-danger-ink hover:bg-tone-danger/10"
                   onClick={() => void deleteNote(note.id)}
                   aria-label="מחק הערכה"
                   title="מחק הערכה"
@@ -1803,14 +1798,14 @@ function EvalGroup({
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-text-primary">
           {title}
-          <span className="rounded-full bg-surface-2 px-2 text-[11px] font-bold tabular-nums text-text-muted">
+          <span className="rounded-full bg-surface-2 px-2 text-2xs font-bold tabular-nums text-text-muted">
             {count}
           </span>
         </h3>
         {href ? (
           <Link
             href={href}
-            className="inline-flex items-center gap-0.5 text-[11px] font-bold text-text-muted transition hover:text-text-primary"
+            className="inline-flex items-center gap-0.5 text-2xs font-bold text-text-muted transition hover:text-text-primary"
           >
             לשלב
             <ChevronLeft size={12} />

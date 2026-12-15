@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -91,7 +92,7 @@ export function AgamAdminPage() {
     void load();
   }, []);
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
 
   const tabs: Array<[Tab, string]> = [
     ["pre", "שאלון מקדים"],
@@ -107,7 +108,7 @@ export function AgamAdminPage() {
   return (
     <div className="flex w-full flex-col gap-5 px-3 py-5 sm:px-4 lg:px-5">
       <div>
-        <h1 className="text-3xl font-extrabold text-text-primary">פאנל ניהול</h1>
+        <h1 className="ds-title text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">פאנל ניהול</h1>
         <p className="mt-1 text-sm text-text-secondary">שאלון, קריטריונים, ציר זמן, התראות, הגדרות וייצוא</p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -279,7 +280,7 @@ function QuestionsTab({
                 </button>
                 <button
                   type="button"
-                  className="text-xs font-bold text-rose-600"
+                  className="text-xs font-bold text-tone-danger-ink"
                   onClick={async () => {
                     await agamFetch(`/api/agam/questions?id=${question.id}`, { method: "DELETE" });
                     onChanged();
@@ -459,7 +460,7 @@ function CriteriaTab({
   return (
     <div className="space-y-4">
       <div className={`${panelClass} p-4`}>
-        <p className={weightSum === 100 ? "text-sm text-emerald-700" : "text-sm text-amber-700"}>
+        <p className={weightSum === 100 ? "text-sm text-tone-success-ink" : "text-sm text-tone-warning-ink"}>
           סכום משקלים פעילים: {weightSum}% {weightSum !== 100 ? "(מומלץ 100%)" : ""}
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -529,7 +530,7 @@ function CriteriaTab({
                 </button>
                 <button
                   type="button"
-                  className="text-xs font-bold text-rose-600"
+                  className="text-xs font-bold text-tone-danger-ink"
                   onClick={async () => {
                     await agamFetch(`/api/agam/criteria?id=${row.id}`, { method: "DELETE" });
                     onChanged();

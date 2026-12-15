@@ -54,7 +54,7 @@ export function GoogleButton({
         setLoading(true);
         void signIn("google", { callbackUrl }, { prompt: "select_account" }).catch(() => setLoading(false));
       }}
-      className={`flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl text-[15px] font-extrabold transition disabled:cursor-wait disabled:opacity-70 ${
+      className={`flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl text-sm font-extrabold transition disabled:cursor-wait disabled:opacity-70 ${
         variant === "primary"
           ? "bg-text-primary text-surface-1 shadow-[0_10px_24px_-12px_rgba(22,24,29,0.55)] hover:opacity-90"
           : "ui-card bg-surface-1 text-text-primary hover:bg-surface-2"
@@ -75,12 +75,12 @@ export function GoogleButton({
 function StatusNotice({ state }: { state: CandidateLoginState }) {
   if (state.kind === "unmatched") {
     return (
-      <div role="alert" className="rounded-2xl bg-amber-500/10 px-4 py-3.5 text-start">
+      <div role="alert" className="rounded-2xl bg-tone-warning/10 px-4 py-3.5 text-start">
         <p className="flex items-center gap-2 text-sm font-extrabold text-text-primary">
-          <AlertCircle size={16} className="shrink-0 text-amber-600" />
+          <AlertCircle size={16} className="shrink-0 text-tone-warning-ink" />
           החשבון הזה לא מקושר לתיק מועמד
         </p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
+        <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
           התחברתם עם{" "}
           <span dir="ltr" className="font-bold text-text-primary">
             {state.email ?? "חשבון Google"}
@@ -92,15 +92,15 @@ function StatusNotice({ state }: { state: CandidateLoginState }) {
   }
   if (state.kind === "staff") {
     return (
-      <div className="rounded-2xl bg-sky-500/10 px-4 py-3.5 text-start">
+      <div className="rounded-2xl bg-tone-info/10 px-4 py-3.5 text-start">
         <p className="text-sm font-extrabold text-text-primary">אתם מחוברים כאנשי צוות</p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
+        <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
           <span dir="ltr" className="font-bold text-text-primary">
             {state.email}
           </span>{" "}
           אינו מקושר לתיק מועמד. כדי להיכנס כמועמד, התחברו עם המייל שמילאתם בשאלון.
         </p>
-        <Link href="/" className="mt-2 inline-block text-[13px] font-extrabold text-sky-700 hover:underline dark:text-sky-300">
+        <Link href="/" className="mt-2 inline-block text-sm font-extrabold text-tone-info-ink hover:underline">
           מעבר למערכת הצוות ←
         </Link>
       </div>
@@ -149,7 +149,7 @@ function EmailLookup() {
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-2 px-4 py-3 text-start"
       >
-        <span className="flex items-center gap-2 text-[13px] font-extrabold text-text-primary">
+        <span className="flex items-center gap-2 text-sm font-extrabold text-text-primary">
           <KeyRound size={15} className="text-text-muted" />
           לא זוכרים באיזה מייל נרשמתם?
         </span>
@@ -164,7 +164,7 @@ function EmailLookup() {
             void lookup();
           }}
         >
-          <p className="text-[12px] leading-relaxed text-text-secondary">
+          <p className="text-xs leading-relaxed text-text-secondary">
             הזינו את הפרטים מהשאלון ונראה לכם עם איזה מייל נרשמתם.
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -196,23 +196,23 @@ function EmailLookup() {
             חיפוש
           </button>
 
-          {error ? <p className="text-[12px] font-bold text-rose-700 dark:text-rose-300">{error}</p> : null}
+          {error ? <p className="text-xs font-bold text-tone-danger-ink">{error}</p> : null}
 
           {result ? (
             <div className="rounded-xl bg-surface-1 px-3.5 py-3">
               {result.maskedEmail ? (
                 <>
-                  <p className="text-[13px] text-text-secondary">
+                  <p className="text-sm text-text-secondary">
                     {result.firstName ? `${result.firstName}, נרשמת עם המייל:` : "נרשמת עם המייל:"}
                   </p>
-                  <p className="mt-1 flex items-center gap-2 text-[15px] font-extrabold text-text-primary">
+                  <p className="mt-1 flex items-center gap-2 text-sm font-extrabold text-text-primary">
                     <Mail size={15} className="shrink-0 text-text-muted" />
                     <span dir="ltr">{result.maskedEmail}</span>
                   </p>
-                  <p className="mt-1.5 text-[12px] text-text-muted">התחברו עם חשבון ה־Google הזה בכפתור למעלה.</p>
+                  <p className="mt-1.5 text-xs text-text-muted">התחברו עם חשבון ה־Google הזה בכפתור למעלה.</p>
                 </>
               ) : (
-                <p className="text-[13px] leading-relaxed text-text-secondary">
+                <p className="text-sm leading-relaxed text-text-secondary">
                   לא שמור מייל בתיק שלכם. פנו לצוות הקורס כדי לעדכן מייל ולקבל גישה.
                 </p>
               )}
@@ -236,12 +236,12 @@ export function AgamCandidateLoginPage({ state }: { state: CandidateLoginState }
   return (
     <AgamPublicChrome>
       <div className="w-full max-w-md pt-2 sm:pt-8">
-        <section className="overflow-hidden rounded-[28px] bg-surface-1 shadow-[0_0_0_1px_rgba(22,24,29,0.05),0_24px_60px_-28px_rgba(22,24,29,0.35)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
-          <div className="relative bg-gradient-to-bl from-violet-500/15 via-sky-500/10 to-transparent px-6 pb-6 pt-7 text-center">
-            <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-1 text-violet-700 shadow-sm dark:text-violet-300">
+        <section className="overflow-hidden rounded-[28px] bg-surface-1 shadow-raised dark:bg-[#181a22]">
+          <div className="relative bg-gradient-to-bl from-tone-accent/15 via-tone-info/10 to-transparent px-6 pb-6 pt-7 text-center">
+            <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-1 text-tone-accent-ink shadow-sm">
               <GraduationCap size={28} />
             </span>
-            <h1 className="mt-4 text-[1.6rem] font-extrabold leading-tight tracking-tight text-text-primary">
+            <h1 className="ds-title mt-4 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               כניסה לתיק המועמד
             </h1>
             <p className="mt-1.5 text-sm text-text-secondary">קורס קציני דת · הרבנות הצבאית</p>
@@ -253,7 +253,7 @@ export function AgamCandidateLoginPage({ state }: { state: CandidateLoginState }
             {!signedIn ? (
               <ul className="space-y-2">
                 {PERKS.map(({ icon: Icon, label }) => (
-                  <li key={label} className="flex items-center gap-2.5 text-[13px] font-bold text-text-secondary">
+                  <li key={label} className="flex items-center gap-2.5 text-sm font-bold text-text-secondary">
                     <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-surface-2 text-text-primary">
                       <Icon size={14} />
                     </span>
@@ -265,7 +265,7 @@ export function AgamCandidateLoginPage({ state }: { state: CandidateLoginState }
 
             <div className="space-y-2">
               <GoogleButton label={signedIn ? "התחברות עם חשבון אחר" : "כניסה עם Google"} />
-              <p className="text-center text-[12px] leading-relaxed text-text-muted">
+              <p className="text-center text-xs leading-relaxed text-text-muted">
                 השתמשו בחשבון Google של המייל שמילאתם בשאלון ההרשמה.
               </p>
             </div>
@@ -276,7 +276,7 @@ export function AgamCandidateLoginPage({ state }: { state: CandidateLoginState }
               <button
                 type="button"
                 onClick={() => void signOut({ callbackUrl: CALLBACK })}
-                className="w-full text-center text-[12px] font-bold text-text-muted transition hover:text-text-primary"
+                className="w-full text-center text-xs font-bold text-text-muted transition hover:text-text-primary"
               >
                 יציאה מהחשבון הנוכחי
               </button>
@@ -284,7 +284,7 @@ export function AgamCandidateLoginPage({ state }: { state: CandidateLoginState }
           </div>
         </section>
 
-        <p className="mt-5 text-center text-[12px] leading-relaxed text-text-muted">
+        <p className="mt-5 text-center text-xs leading-relaxed text-text-muted">
           עוד לא נרשמתם? בקשו מצוות הקורס את קישור ההרשמה למחזור שלכם.
         </p>
       </div>

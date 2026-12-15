@@ -1,0 +1,526 @@
+/*
+ * Officers (agam) — three design directions for the commander to choose from.
+ *
+ * One codebase: the same screens and behaviour, switched by <html data-agam-theme="a|b|c">
+ * (set by <AgamThemeRoot>, only while an officers screen is open). No attribute = the base look.
+ * Themes only retune design-system tokens (src/styles/design-system.css) and a few hook classes
+ * that the shared components carry: ds-page-header, ds-title, ds-kicker, ds-card, ds-section-head,
+ * ds-section-title, ds-stage-head, ds-tabs / ds-tab, ds-badge[data-tone], ds-table, ds-nav / ds-nav-item.
+ * Colors are tuned for light mode; in dark mode the base dark palette stays, with the theme's fonts and shapes.
+ * Every size is multiplied by --app-font-scale, so the user's font-size setting keeps working.
+ *
+ * Fonts are self-hosted (SIL OFL 1.1, licenses next to the files), no download at build time.
+ */
+
+/* No colour fade while a theme is being applied. */
+html[data-agam-theme-switching] *,
+html[data-agam-theme-switching] *::before,
+html[data-agam-theme-switching] *::after {
+  transition: none !important;
+}
+
+/* ---------- Fonts ---------- */
+
+@font-face {
+  font-family: "Frank Ruhl Libre";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/frank-ruhl-libre-hebrew-500-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "Frank Ruhl Libre";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/frank-ruhl-libre-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Frank Ruhl Libre";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/frank-ruhl-libre-hebrew-700-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "Frank Ruhl Libre";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/frank-ruhl-libre-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Hebrew";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-sans-hebrew-hebrew-400-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "IBM Plex Sans Hebrew";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-sans-hebrew-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans Hebrew";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-sans-hebrew-hebrew-500-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "IBM Plex Sans Hebrew";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-sans-hebrew-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans Hebrew";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-sans-hebrew-hebrew-600-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "IBM Plex Sans Hebrew";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-sans-hebrew-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans Hebrew";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-sans-hebrew-hebrew-700-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "IBM Plex Sans Hebrew";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-sans-hebrew-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Stage heads: in A and C the tone becomes a thin top rule instead of a fill. */
+html[data-agam-theme="a"] .ds-stage-head,
+html[data-agam-theme="c"] .ds-stage-head {
+  background: transparent;
+}
+html[data-agam-theme="a"] .ds-stage-head.bg-tone-info-soft,
+html[data-agam-theme="c"] .ds-stage-head.bg-tone-info-soft { box-shadow: inset 0 3px 0 var(--tone-info); }
+html[data-agam-theme="a"] .ds-stage-head.bg-tone-success-soft,
+html[data-agam-theme="c"] .ds-stage-head.bg-tone-success-soft { box-shadow: inset 0 3px 0 var(--tone-success); }
+html[data-agam-theme="a"] .ds-stage-head.bg-tone-warning-soft,
+html[data-agam-theme="c"] .ds-stage-head.bg-tone-warning-soft { box-shadow: inset 0 3px 0 var(--tone-warning); }
+html[data-agam-theme="a"] .ds-stage-head.bg-tone-danger-soft,
+html[data-agam-theme="c"] .ds-stage-head.bg-tone-danger-soft { box-shadow: inset 0 3px 0 var(--tone-danger); }
+html[data-agam-theme="a"] .ds-stage-head.bg-tone-accent-soft,
+html[data-agam-theme="c"] .ds-stage-head.bg-tone-accent-soft { box-shadow: inset 0 3px 0 var(--agam-gold); }
+html[data-agam-theme="a"] .ds-stage-head.bg-surface-2\/70,
+html[data-agam-theme="c"] .ds-stage-head.bg-surface-2\/70 { box-shadow: inset 0 3px 0 var(--accent-primary); }
+
+/* =====================================================================
+ * א · רשמי ושקט — editorial and calm.
+ * Warm paper, deep navy ink, muted gold from the department emblem; a serif display face,
+ * hairlines instead of shadows, quiet colour.
+ * ===================================================================== */
+
+html[data-agam-theme="a"] {
+  --radius-chip: 0.375rem;
+  --radius-control: 0.5rem;
+  --radius-card: 0.625rem;
+  --radius-panel: 0.875rem;
+  --agam-gold: #a8823a;
+  --agam-display: "Frank Ruhl Libre", var(--font-heebo), serif;
+}
+
+html[data-agam-theme="a"]:not(.dark) {
+  --background: #f5f2ea;
+  --surface-1: #fffdf8;
+  --surface-2: #f0ebe0;
+  --surface-glass: rgba(255, 253, 248, 0.95);
+  --text-primary: #16233b;
+  --text-secondary: #4a5466;
+  --text-muted: #8a8b8f;
+  --accent-primary: #1d3557;
+  --tone-accent: #1d3557;
+  --tone-accent-ink: #1d3557;
+  --tone-highlight: #b08d3c;
+  --tone-highlight-ink: #7a5a1c;
+  --tone-success: #3e7b57;
+  --tone-success-ink: #2d5c41;
+  --tone-warning: #b9872c;
+  --tone-warning-ink: #7a5713;
+  --tone-danger: #a6463c;
+  --tone-danger-ink: #883429;
+  --tone-info: #3f6a8c;
+  --tone-info-ink: #2b4d69;
+  --tone-neutral: #7b7a72;
+  --tone-neutral-ink: #55544d;
+  --ds-hairline: #e4ddcd;
+  --ds-hairline-strong: #d5ccb8;
+  --ds-divider: rgba(22, 35, 59, 0.08);
+  --ds-shadow-card: 0 0 0 1px var(--ds-hairline);
+  --ds-shadow-raised: 0 0 0 1px var(--ds-hairline-strong), 0 8px 22px -16px rgba(22, 35, 59, 0.22);
+  --ds-shadow-pop: 0 0 0 1px var(--ds-hairline), 0 22px 50px -22px rgba(22, 35, 59, 0.3);
+  --ds-shadow-inset: inset 0 0 0 1px var(--ds-hairline);
+}
+
+html[data-agam-theme="a"] .agam-scope {
+  --accent-purple: var(--accent-primary);
+  --agam-orange: var(--agam-gold);
+  --accent-secondary: var(--agam-gold);
+  --accent-orange: var(--agam-gold);
+}
+
+html[data-agam-theme="a"] .ds-title,
+html[data-agam-theme="a"] .ds-display,
+html[data-agam-theme="a"] .ds-section-title {
+  font-family: var(--agam-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+html[data-agam-theme="a"] .ds-title {
+  font-size: calc(30px * var(--app-font-scale, 1));
+  line-height: 1.2;
+}
+@media (min-width: 640px) {
+  html[data-agam-theme="a"] .ds-title {
+    font-size: calc(38px * var(--app-font-scale, 1));
+  }
+}
+html[data-agam-theme="a"] .ds-section-title {
+  font-size: calc(18px * var(--app-font-scale, 1));
+}
+html[data-agam-theme="a"] .ds-kicker {
+  color: var(--agam-gold);
+  letter-spacing: 0.22em;
+}
+html[data-agam-theme="a"] .ds-page-header {
+  padding-bottom: 1.1rem;
+  box-shadow: inset 0 -1px 0 var(--ds-hairline-strong);
+}
+html[data-agam-theme="a"] .ds-section-head {
+  background: transparent;
+}
+html[data-agam-theme="a"] .ds-tabs {
+  box-shadow: inset 0 0 0 1px var(--ds-hairline);
+}
+html[data-agam-theme="a"] .ds-tab[data-variant="pill"][data-active] {
+  background: var(--accent-primary);
+  color: #fffdf8;
+  box-shadow: none;
+}
+html[data-agam-theme="a"] .ds-tab[data-variant="underline"][data-active] > span[aria-hidden],
+html[data-agam-theme="a"] [role="tab"][aria-selected="true"] > span.bg-accent-primary {
+  background: var(--agam-gold);
+}
+html[data-agam-theme="a"] .ds-badge {
+  font-weight: 600;
+}
+html[data-agam-theme="a"] .ds-nav {
+  background: #fffdf8;
+  box-shadow: 0 0 0 1px var(--ds-hairline);
+  backdrop-filter: none;
+}
+html[data-agam-theme="a"] .ds-nav-item[data-active] {
+  box-shadow: inset 0 -2px 0 var(--agam-gold);
+}
+
+/* =====================================================================
+ * ב · מודרני ובטוח — today's purple, matured into a confident brand.
+ * One deep violet, bold type hierarchy, crisp white cards with soft elevation,
+ * colour kept for the stage cards only.
+ * ===================================================================== */
+
+html[data-agam-theme="b"] {
+  --radius-chip: 0.625rem;
+  --radius-control: 0.875rem;
+  --radius-card: 1.25rem;
+  --radius-panel: 1.75rem;
+}
+
+html[data-agam-theme="b"]:not(.dark) {
+  --background: #f2f2f7;
+  --surface-1: #ffffff;
+  --surface-2: #f1f0f6;
+  --text-primary: #15121f;
+  --text-secondary: #4c485c;
+  --text-muted: #898599;
+  --accent-primary: #5a3fd0;
+  --tone-accent: #5a3fd0;
+  --tone-accent-ink: #4a30b5;
+  --tone-highlight: #5a3fd0;
+  --tone-highlight-ink: #4a30b5;
+  --ds-hairline: rgba(21, 18, 31, 0.06);
+  --ds-hairline-strong: rgba(21, 18, 31, 0.14);
+  --ds-divider: rgba(21, 18, 31, 0.06);
+  --ds-shadow-card: 0 1px 2px rgba(21, 18, 31, 0.04), 0 12px 30px -16px rgba(40, 24, 110, 0.2);
+  --ds-shadow-raised: 0 2px 4px rgba(21, 18, 31, 0.05), 0 20px 44px -18px rgba(40, 24, 110, 0.3);
+  --ds-shadow-pop: 0 2px 6px rgba(21, 18, 31, 0.06), 0 30px 64px -20px rgba(40, 24, 110, 0.35);
+}
+
+html[data-agam-theme="b"] .agam-scope {
+  --accent-purple: var(--accent-primary);
+  --agam-orange: #5a3fd0;
+}
+
+html[data-agam-theme="b"] .ds-title {
+  font-size: calc(32px * var(--app-font-scale, 1));
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+@media (min-width: 640px) {
+  html[data-agam-theme="b"] .ds-title {
+    font-size: calc(42px * var(--app-font-scale, 1));
+  }
+}
+html[data-agam-theme="b"] .ds-display {
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+html[data-agam-theme="b"] .ds-kicker {
+  color: var(--accent-primary);
+  letter-spacing: 0.1em;
+}
+html[data-agam-theme="b"] .ds-page-header {
+  padding: 1.25rem 1.25rem 1.1rem;
+  border-radius: var(--radius-panel);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent-primary) 13%, transparent), transparent 60%),
+    var(--surface-1);
+  box-shadow: var(--ds-shadow-card);
+}
+@media (min-width: 640px) {
+  html[data-agam-theme="b"] .ds-page-header {
+    padding: 1.6rem 1.75rem 1.4rem;
+  }
+}
+html[data-agam-theme="b"] .ds-section-title {
+  font-size: calc(17px * var(--app-font-scale, 1));
+  font-weight: 800;
+}
+html[data-agam-theme="b"] .ds-section-head {
+  background: transparent;
+}
+html[data-agam-theme="b"] .ds-tabs {
+  box-shadow: none;
+}
+html[data-agam-theme="b"] .ds-tab[data-variant="pill"][data-active] {
+  background: var(--accent-primary);
+  color: #fff;
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--accent-primary) 80%, transparent);
+}
+html[data-agam-theme="b"] .ds-badge {
+  padding-inline: 0.6rem;
+}
+
+/* =====================================================================
+ * ג · חמ״ל — data-first command room.
+ * Sand and olive with a gold accent, one technical face (IBM Plex Sans Hebrew), tight radius,
+ * compact rows, a dark command bar for page titles, solid status chips that read at a glance.
+ * ===================================================================== */
+
+html[data-agam-theme="c"] {
+  --radius-chip: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-card: 0.5rem;
+  --radius-panel: 0.625rem;
+  --agam-gold: #c49a2c;
+  --agam-command: #1f2619;
+  --agam-font: "IBM Plex Sans Hebrew", var(--font-heebo), sans-serif;
+}
+
+html[data-agam-theme="c"]:not(.dark) {
+  --background: #e8e6dd;
+  --surface-1: #fbfaf5;
+  --surface-2: #ebe8dc;
+  --surface-glass: rgba(251, 250, 245, 0.96);
+  --text-primary: #1b2116;
+  --text-secondary: #444b3a;
+  --text-muted: #777b6b;
+  --accent-primary: #4a5a28;
+  --tone-accent: #4a5a28;
+  --tone-accent-ink: #3a4720;
+  --tone-highlight: #c49a2c;
+  --tone-highlight-ink: #6e5208;
+  --tone-success: #2f7d3a;
+  --tone-success-ink: #1f5a28;
+  --tone-warning: #d09a1a;
+  --tone-warning-ink: #6d4b04;
+  --tone-danger: #b3261e;
+  --tone-danger-ink: #8c1d17;
+  --tone-info: #2f6690;
+  --tone-info-ink: #204a6a;
+  --tone-neutral: #6b6f5e;
+  --tone-neutral-ink: #4a4d40;
+  --ds-hairline: #d6d2c3;
+  --ds-hairline-strong: #c3bea9;
+  --ds-divider: rgba(27, 33, 22, 0.1);
+  --ds-shadow-card: 0 0 0 1px var(--ds-hairline);
+  --ds-shadow-raised: 0 0 0 1px #b9b39c, 0 6px 14px -8px rgba(27, 33, 22, 0.3);
+  --ds-shadow-pop: 0 0 0 1px #b9b39c, 0 20px 44px -18px rgba(27, 33, 22, 0.4);
+  --ds-shadow-inset: inset 0 0 0 1px var(--ds-hairline);
+}
+
+html[data-agam-theme="c"] body,
+html[data-agam-theme="c"] .agam-scope {
+  font-family: var(--agam-font);
+}
+html[data-agam-theme="c"] .agam-scope {
+  --accent-purple: var(--accent-primary);
+  --agam-orange: var(--agam-gold);
+  --accent-secondary: var(--agam-gold);
+  --accent-orange: var(--agam-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Command bar: page titles sit on a dark olive band. */
+html[data-agam-theme="c"] .ds-page-header {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-panel);
+  background: var(--agam-command);
+  color: #f1eee2;
+  box-shadow: inset 0 -3px 0 var(--agam-gold);
+}
+@media (min-width: 640px) {
+  html[data-agam-theme="c"] .ds-page-header {
+    padding: 1.1rem 1.4rem 1.25rem;
+  }
+}
+html[data-agam-theme="c"] .ds-page-header .ds-title {
+  color: #f6f3e8;
+}
+html[data-agam-theme="c"] .ds-page-header .text-text-secondary,
+html[data-agam-theme="c"] .ds-page-header .text-text-muted {
+  color: #bdb9a7;
+}
+html[data-agam-theme="c"] .ds-page-header > a {
+  color: #bdb9a7;
+}
+html[data-agam-theme="c"] .ds-title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-size: calc(26px * var(--app-font-scale, 1));
+}
+@media (min-width: 640px) {
+  html[data-agam-theme="c"] .ds-title {
+    font-size: calc(30px * var(--app-font-scale, 1));
+  }
+}
+html[data-agam-theme="c"] .ds-display {
+  font-weight: 700;
+}
+html[data-agam-theme="c"] .ds-kicker {
+  color: var(--agam-gold);
+  letter-spacing: 0.2em;
+}
+html[data-agam-theme="c"] .ds-section-head {
+  background: var(--surface-2);
+  min-height: 2.75rem;
+}
+html[data-agam-theme="c"] .ds-section-title {
+  font-weight: 700;
+  font-size: calc(15px * var(--app-font-scale, 1));
+}
+html[data-agam-theme="c"] .ds-card.p-4 {
+  padding: 0.875rem;
+}
+html[data-agam-theme="c"] .ds-tabs {
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--ds-hairline);
+}
+html[data-agam-theme="c"] .ds-tab[data-variant="pill"] {
+  border-radius: var(--radius-chip);
+}
+html[data-agam-theme="c"] .ds-tab[data-variant="pill"][data-active] {
+  background: var(--accent-primary);
+  color: #f6f3e8;
+  box-shadow: none;
+}
+html[data-agam-theme="c"] .ds-tab[data-variant="underline"][data-active] > span[aria-hidden],
+html[data-agam-theme="c"] [role="tab"][aria-selected="true"] > span.bg-accent-primary {
+  background: var(--agam-gold);
+}
+
+/* Solid status chips. */
+html[data-agam-theme="c"] .ds-badge {
+  border-radius: var(--radius-chip);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+html[data-agam-theme="c"] .ds-badge[data-tone="success"] { background: var(--tone-success); color: #fff; }
+html[data-agam-theme="c"] .ds-badge[data-tone="warning"] { background: var(--tone-warning); color: #1b2116; }
+html[data-agam-theme="c"] .ds-badge[data-tone="danger"] { background: var(--tone-danger); color: #fff; }
+html[data-agam-theme="c"] .ds-badge[data-tone="info"] { background: var(--tone-info); color: #fff; }
+html[data-agam-theme="c"] .ds-badge[data-tone="accent"] { background: var(--accent-primary); color: #f6f3e8; }
+html[data-agam-theme="c"] .ds-badge > span[aria-hidden] {
+  background: currentColor;
+  opacity: 0.75;
+}
+
+/* Tables read at a glance: dark head, tight rows. */
+html[data-agam-theme="c"] .ds-table thead {
+  background: var(--agam-command);
+}
+html[data-agam-theme="c"] .ds-table thead th {
+  color: #d9d4c0;
+  letter-spacing: 0.04em;
+}
+html[data-agam-theme="c"] .ds-table tbody td {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+/* Navigation rail: dark olive with a gold active item. */
+html[data-agam-theme="c"] .ds-nav {
+  background: var(--agam-command);
+  box-shadow: 0 0 0 1px #2f3a25, 0 14px 34px -14px rgba(0, 0, 0, 0.45);
+  backdrop-filter: none;
+}
+html[data-agam-theme="c"] .ds-nav-item {
+  color: #cfcab6;
+}
+html[data-agam-theme="c"] .ds-nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f6f3e8;
+}
+html[data-agam-theme="c"] .ds-nav-item[data-active] {
+  background: var(--agam-gold);
+  color: #1b2116;
+  box-shadow: none;
+}
+
+/* Candidate file header: gold rule in A and C. */
+html[data-agam-theme="a"] .ds-hero {
+  box-shadow: var(--ds-shadow-card), inset 0 -2px 0 var(--agam-gold);
+}
+html[data-agam-theme="c"] .ds-hero {
+  box-shadow: var(--ds-shadow-card), inset 0 -3px 0 var(--agam-gold);
+}
+
+/* Timeline: the סמ״ח span follows the theme's accent instead of the fixed violet. */
+html[data-agam-theme]:not(.dark) .agam-timeline {
+  --tl-span-fill: color-mix(in srgb, var(--accent-primary) 10%, var(--surface-1));
+  --tl-span-rail: color-mix(in srgb, var(--accent-primary) 50%, var(--surface-1));
+  --tl-span-accent: var(--accent-primary);
+}

@@ -68,7 +68,7 @@ export function YearCyclePicker({
 
   if (years.length === 0) {
     return (
-      <p className="rounded-2xl bg-amber-500/10 px-3.5 py-3 text-sm font-semibold text-amber-800 dark:text-amber-200">
+      <p className="rounded-2xl bg-tone-warning/10 px-3.5 py-3 text-sm font-semibold text-tone-warning-ink">
         עדיין אין מחזורים. צרו שנתון או מחזור כדי לשייך מועמד.
       </p>
     );

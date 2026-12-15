@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, Link2, Plus, Search, Trash2, Trophy, UserRound } from "lucide-react";
+import { Check, ChevronLeft, Layers, Link2, Plus, Trash2, Trophy, UserRound } from "lucide-react";
+import { EmptyState, SearchField, Tabs, buttonClass } from "@/components/ds";
 import { toast } from "sonner";
 import { CandidateRosterTable, sortByCycleRank } from "@/modules/agam/components/candidate-roster-table";
 import { CreateCycleDrawer } from "@/modules/agam/components/create-cycle-drawer";
@@ -284,9 +285,8 @@ export function CohortSpotlight({
 
   if (cycles.length === 0 && !canCreate) {
     return (
-      <article className={`${panelClass} px-6 py-10 text-center`}>
-        <p className="text-sm font-bold text-text-primary">אין מחזורים עדיין</p>
-        <p className="mt-1 text-xs text-text-muted">צרו מחזור ראשון כדי להתחיל לרשום מועמדים.</p>
+      <article className={panelClass}>
+        <EmptyState icon={Layers} title="אין מחזורים עדיין" hint="צרו מחזור ראשון כדי להתחיל לרשום מועמדים." />
         {createDrawer}
       </article>
     );
@@ -328,12 +328,12 @@ export function CohortSpotlight({
       {/* Year bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
         <div className="flex items-baseline gap-3">
-          <h2 className="text-2xl font-black tracking-tight text-text-primary tabular-nums">
+          <h2 className="ds-display text-2xl font-black tracking-tight text-text-primary tabular-nums">
             {year === NO_YEAR ? "ללא שנתון" : `שנתון ${year}`}
           </h2>
           {year === currentYear ? (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="inline-flex items-center gap-1.5 text-2xs font-bold text-tone-success-ink">
+              <span className="h-1.5 w-1.5 rounded-full bg-tone-success" />
               נוכחי
             </span>
           ) : null}
@@ -344,7 +344,7 @@ export function CohortSpotlight({
 
         <div className="flex items-center gap-2">
         {years.length > 1 || (canDelete && years.length === 1 && years[0] !== NO_YEAR) ? (
-          <div className="flex items-center gap-0.5 rounded-lg bg-surface-2 p-0.5" role="tablist" aria-label="שנתון">
+          <div className="flex items-center gap-0.5 rounded-full bg-surface-2 p-1 shadow-inset" role="tablist" aria-label="שנתון">
             {years.map((key) => (
               <button
                 key={key}
@@ -367,8 +367,10 @@ export function CohortSpotlight({
                   setCyclePick(pickDefaultCycle(nextCycles, today));
                   setQuery("");
                 }}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-bold tabular-nums transition ${
-                  key === year ? "bg-surface-1 text-text-primary shadow-sm" : "text-text-muted hover:text-text-primary"
+                className={`ds-focus rounded-full px-3 py-1 text-xs font-bold tabular-nums transition ${
+                  key === year
+                    ? "bg-text-primary text-surface-1 shadow-[0_4px_12px_-4px_rgba(22,24,29,0.45)]"
+                    : "text-text-secondary hover:bg-surface-1 hover:text-text-primary"
                 }`}
               >
                 {key === NO_YEAR ? "ללא" : key}
@@ -380,13 +382,13 @@ export function CohortSpotlight({
           <button
             type="button"
             onClick={() => setTrashOpen(true)}
-            className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-2 text-text-secondary transition hover:text-text-primary"
+            className={`relative ${buttonClass({ variant: "soft", size: "icon-sm" })}`}
             aria-label="סל המחזורים"
             title="סל המחזורים"
           >
             <Trash2 size={15} />
             {trashCount > 0 ? (
-              <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-text-primary px-1 text-[9px] font-extrabold tabular-nums text-surface-1">
+              <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-text-primary px-1 text-2xs font-extrabold tabular-nums text-surface-1">
                 {trashCount}
               </span>
             ) : null}
@@ -396,7 +398,7 @@ export function CohortSpotlight({
       </div>
 
       {/* Cycle tabs — fixed yearbook months + any extras */}
-      <div className="mt-4 flex gap-1 overflow-x-auto px-3 ui-divider" role="tablist" aria-label="מחזורים">
+      <div className="ds-scroll-x ds-divider-b mt-4 flex gap-1 overflow-x-auto px-3" role="tablist" aria-label="מחזורים">
         {yearCycles.length === 0 ? (
           <p className="px-2 pb-3 text-sm text-text-muted">
             {canCreate ? "פותחים את מחזורים של השנתון…" : "אין מחזורים בשנתון זה."}
@@ -421,7 +423,7 @@ export function CohortSpotlight({
               >
                 {label}
                 {active ? (
-                  <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-text-primary" aria-hidden />
+                  <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-accent-primary" aria-hidden />
                 ) : null}
               </button>
             );
@@ -431,7 +433,7 @@ export function CohortSpotlight({
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="mb-2 ms-1 inline-flex shrink-0 items-center gap-1 self-center rounded-lg bg-surface-2 px-2.5 py-1 text-xs font-bold text-text-secondary transition hover:bg-text-primary hover:text-white dark:hover:bg-white dark:hover:text-black"
+            className={buttonClass({ variant: "soft", size: "sm", className: "mb-2 ms-1 gap-1 self-center px-2.5" })}
             aria-label="הוספת מחזור"
           >
             <Plus size={13} strokeWidth={2.5} />
@@ -452,7 +454,7 @@ export function CohortSpotlight({
                   activeWhen.tone === "today"
                     ? "font-extrabold text-[color:var(--agam-orange)]"
                     : activeWhen.tone === "soon"
-                      ? "text-blue-700 dark:text-blue-300"
+                      ? "text-tone-info-ink"
                       : ""
                 }
               >
@@ -483,7 +485,7 @@ export function CohortSpotlight({
                       }
                     })();
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-surface-2 px-2.5 py-1 text-xs font-bold text-text-primary transition hover:bg-accent-primary/12"
+                  className={buttonClass({ variant: "soft", size: "sm", className: "gap-1 px-2.5" })}
                   title="העתקת קישור השאלון למועמדים"
                 >
                   {inviteCopied ? <Check size={13} /> : <Link2 size={13} />}
@@ -492,7 +494,7 @@ export function CohortSpotlight({
               ) : null}
               <Link
                 href={`/agam/cycles/${activeCycle.id}/ranking`}
-                className="inline-flex items-center gap-1 rounded-lg bg-surface-2 px-2.5 py-1 text-xs font-bold text-text-primary transition hover:bg-accent-primary/12"
+                className={buttonClass({ variant: "soft", size: "sm", className: "gap-1 px-2.5" })}
               >
                 <Trophy size={13} />
                 דירוג
@@ -507,55 +509,28 @@ export function CohortSpotlight({
             </div>
           </div>
 
-          <div
-            className="mt-3 flex gap-0.5 overflow-x-auto rounded-2xl bg-surface-2/70 p-1"
-            role="tablist"
-            aria-label="שלבי המחזור"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={stageView === "overview"}
-              onClick={() => setStageView("overview")}
-              className={`shrink-0 rounded-xl px-3 py-2 text-[12px] font-extrabold transition ${
-                stageView === "overview"
-                  ? "bg-surface-1 text-text-primary shadow-sm"
-                  : "text-text-muted hover:text-text-primary"
-              }`}
-            >
-              סקירה
-            </button>
-            {STAGE_VIEWS.map((stage) => (
-              <button
-                key={stage.key}
-                type="button"
-                role="tab"
-                aria-selected={stageView === stage.key}
-                onClick={() => {
-                  setStageView(stage.key);
-                  void loadBoard(activeCycle.id);
-                }}
-                className={`shrink-0 rounded-xl px-3 py-2 text-[12px] font-extrabold transition ${
-                  stageView === stage.key
-                    ? "bg-surface-1 text-text-primary shadow-sm"
-                    : "text-text-muted hover:text-text-primary"
-                }`}
-              >
-                {stage.label}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            className="mt-3"
+            label="שלבי המחזור"
+            size="sm"
+            value={stageView}
+            onChange={(key) => {
+              setStageView(key as typeof stageView);
+              if (key !== "overview") void loadBoard(activeCycle.id);
+            }}
+            items={[
+              { key: "overview", label: "סקירה" },
+              ...STAGE_VIEWS.map((stage) => ({ key: stage.key, label: stage.label })),
+            ]}
+          />
 
           {cycleCandidates.length > 8 || stageView !== "overview" ? (
-            <label className="relative mt-3 block">
-              <Search size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="חיפוש מועמד"
-                className="ui-field w-full rounded-xl bg-surface-1 py-2 pe-3 ps-9 text-sm font-semibold text-text-primary outline-none placeholder:text-text-muted"
-              />
-            </label>
+            <SearchField
+              className="mt-3"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="חיפוש מועמד"
+            />
           ) : null}
 
           {roster.length === 0 ? (
@@ -585,9 +560,9 @@ export function CohortSpotlight({
               <div className="flex items-baseline justify-between gap-2 px-0.5">
                 <p className="text-sm font-extrabold text-text-primary">{activeStage.label}</p>
                 {loadingBoard && !stageBoard ? (
-                  <span className="text-[11px] font-semibold text-text-muted">טוען…</span>
+                  <span className="text-2xs font-semibold text-text-muted">טוען…</span>
                 ) : (
-                  <span className="text-[11px] font-semibold text-text-muted">
+                  <span className="text-2xs font-semibold text-text-muted">
                     {roster.length} מועמדים
                   </span>
                 )}

@@ -11,7 +11,7 @@ import type {
 } from "@/modules/agam/types";
 
 const rowDividerClass =
-  "shadow-[inset_0_-1px_0_rgba(22,24,29,0.05)] last:shadow-none dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)]";
+  "ds-divider-b last:shadow-none";
 
 export function ChronoStageBlocks({
   candidateId,
@@ -104,12 +104,12 @@ export function ChronoStageBlocks({
                   <span className="flex items-center gap-1.5 text-sm font-extrabold text-text-primary">
                     {block.title}
                     {done ? (
-                      <span className="rounded-full bg-surface-2 px-1.5 text-[10px] font-bold tabular-nums text-text-muted">
+                      <span className="rounded-full bg-surface-2 px-1.5 text-2xs font-bold tabular-nums text-text-muted">
                         {block.count}
                       </span>
                     ) : null}
                   </span>
-                  <span className="block truncate text-[11px] text-text-muted">{block.metric}</span>
+                  <span className="block truncate text-2xs text-text-muted">{block.metric}</span>
                 </span>
                 <ChevronLeft size={14} className="shrink-0 text-text-muted opacity-0 transition group-hover:opacity-100" />
               </Link>
@@ -178,7 +178,7 @@ export function ScreenerChronoMenu({
                 <Lock size={14} className="mt-0.5 shrink-0" />
                 <span>
                   <span className="block text-sm font-bold">{item.label}</span>
-                  <span className="block text-[11px]">{item.hint}</span>
+                  <span className="block text-2xs">{item.hint}</span>
                 </span>
               </div>
             ) : (
@@ -188,7 +188,7 @@ export function ScreenerChronoMenu({
               >
                 <span>
                   <span className="block text-sm font-bold text-text-primary">{item.label}</span>
-                  <span className="block text-[11px] text-text-muted">{item.hint}</span>
+                  <span className="block text-2xs text-text-muted">{item.hint}</span>
                 </span>
                 <ChevronLeft size={14} className="shrink-0 text-text-muted" />
               </Link>

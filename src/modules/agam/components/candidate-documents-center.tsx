@@ -144,15 +144,15 @@ export function CandidateDocumentsCenter({
         <div
           className={`flex items-center gap-4 rounded-2xl px-4 py-3.5 ${
             complete
-              ? "bg-emerald-500/[0.08] text-emerald-900 dark:text-emerald-100"
+              ? "bg-tone-success/[0.08] text-tone-success-ink"
               : needsApprovalOnly
-                ? "bg-sky-500/[0.08] text-text-primary"
+                ? "bg-tone-info/[0.08] text-text-primary"
                 : "bg-accent-primary/[0.08] text-text-primary"
           }`}
         >
           <span
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm ${
-              complete ? "bg-emerald-500" : needsApprovalOnly ? "bg-sky-500" : "bg-accent-primary"
+              complete ? "bg-tone-success" : needsApprovalOnly ? "bg-tone-info" : "bg-accent-primary"
             }`}
           >
             {complete ? (
@@ -164,7 +164,7 @@ export function CandidateDocumentsCenter({
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-extrabold">
+            <p className="text-sm font-extrabold">
               {complete
                 ? "כל המסמכים הנדרשים אושרו"
                 : missing > 0
@@ -193,8 +193,8 @@ export function CandidateDocumentsCenter({
           </span>
         </div>
 
-        <div className="overflow-hidden rounded-2xl shadow-[inset_0_0_0_1px_rgba(22,24,29,0.08)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
-          <div className="hidden grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1.7fr)] gap-3 bg-surface-2/70 px-4 py-2 text-[11px] font-extrabold text-text-muted sm:grid">
+        <div className="overflow-hidden rounded-2xl shadow-inset">
+          <div className="hidden grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1.7fr)] gap-3 bg-surface-2/70 px-4 py-2 text-2xs font-extrabold text-text-muted sm:grid">
             <span>מסמך</span>
             <span>סטטוס</span>
             <span>קובץ</span>
@@ -215,7 +215,7 @@ export function CandidateDocumentsCenter({
           </ul>
         </div>
 
-        <p className="text-[11px] text-text-muted">
+        <p className="text-2xs text-text-muted">
           כולל חוו״ד 870, סימול מזון, תדפיס ת״ש, טפסים 1004/102 ומסמכים רפואיים · סכמ״ר לפי מדד תכנוני · PDF/Word/Excel/תמונה · עד 4MB
         </p>
 
@@ -238,15 +238,15 @@ export function CandidateDocumentsCenter({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-text-primary">{document.name}</p>
-                    <p className="truncate text-[11px] text-text-muted">
+                    <p className="truncate text-2xs text-text-muted">
                       {[document.document_type, documentMeta(document)].filter(Boolean).join(" · ")}
                     </p>
                     {document.approved_at ? (
-                      <p className="mt-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <p className="mt-0.5 text-2xs font-bold text-tone-success-ink">
                         אושר{document.approved_by_name ? ` ע״י ${document.approved_by_name}` : ""}
                       </p>
                     ) : (
-                      <p className="mt-0.5 text-[10px] font-bold text-sky-800 dark:text-sky-200">ממתין לאישור</p>
+                      <p className="mt-0.5 text-2xs font-bold text-tone-info-ink">ממתין לאישור</p>
                     )}
                   </div>
                   {canApprove && !document.approved_at ? (
@@ -354,7 +354,7 @@ function RequiredDocumentRow({
   return (
     <li
       {...dropHandlers}
-      className={`grid gap-3 px-4 py-3.5 transition sm:grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1.7fr)] sm:items-center [&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(22,24,29,0.06)] dark:[&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ${
+      className={`grid gap-3 px-4 py-3.5 transition sm:grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1.7fr)] sm:items-center [&:not(:first-child)]:ds-divider-t ${
         over ? "bg-accent-primary/[0.04]" : ""
       }`}
     >
@@ -368,14 +368,14 @@ function RequiredDocumentRow({
 
       <div className="min-w-0">
         <p className="text-sm font-extrabold text-text-primary">{doc.type}</p>
-        <p className="mt-0.5 text-[11px] text-text-muted">{doc.reason}</p>
+        <p className="mt-0.5 text-2xs text-text-muted">{doc.reason}</p>
       </div>
 
       <div>
         {file?.approved_at ? (
           <div className="flex flex-col items-start gap-0.5">
             <span
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300"
+              className="inline-flex items-center gap-1 rounded-full bg-tone-success/12 px-2.5 py-1 text-2xs font-extrabold text-tone-success-ink"
               title={[file.approved_by_name, formatAgamDate(file.approved_at)].filter(Boolean).join(" · ")}
             >
               <ShieldCheck size={12} />
@@ -386,20 +386,20 @@ function RequiredDocumentRow({
                 type="button"
                 disabled={approving}
                 onClick={() => void setApproval(false)}
-                className="px-1 text-[10px] font-bold text-text-muted transition hover:text-rose-600"
+                className="px-1 text-2xs font-bold text-text-muted transition hover:text-tone-danger-ink"
               >
                 ביטול אישור
               </button>
             ) : null}
           </div>
         ) : file ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/12 px-2.5 py-1 text-[11px] font-extrabold text-sky-800 dark:text-sky-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-tone-info/12 px-2.5 py-1 text-2xs font-extrabold text-tone-info-ink">
+            <span className="h-1.5 w-1.5 rounded-full bg-tone-info" />
             ממתין לאישור
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-1 text-[11px] font-extrabold text-amber-800 dark:text-amber-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-tone-warning/12 px-2.5 py-1 text-2xs font-extrabold text-tone-warning-ink">
+            <span className="h-1.5 w-1.5 rounded-full bg-tone-warning" />
             חסר
           </span>
         )}
@@ -429,7 +429,7 @@ function RequiredDocumentRow({
               >
                 {over ? "שחררו להחלפת הקובץ" : file.name}
               </a>
-              <p className="truncate text-[10px] text-text-muted">
+              <p className="truncate text-2xs text-text-muted">
                 {file.approved_at && file.approved_by_name
                   ? `אושר ע״י ${file.approved_by_name} · ${formatAgamDate(file.approved_at)}`
                   : documentMeta(file)}
@@ -440,7 +440,7 @@ function RequiredDocumentRow({
                 type="button"
                 disabled={approving}
                 onClick={() => void setApproval(true)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white shadow-sm transition hover:-translate-y-px hover:bg-emerald-700 disabled:opacity-60"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-tone-success px-2.5 py-1.5 text-2xs font-extrabold text-white shadow-sm transition hover:-translate-y-px hover:bg-tone-success disabled:opacity-60"
               >
                 {approving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} strokeWidth={3} />}
                 אישור
@@ -470,7 +470,7 @@ function RequiredDocumentRow({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="shrink-0 rounded-lg bg-accent-primary px-3 py-1.5 text-[11px] font-extrabold text-white shadow-sm transition hover:-translate-y-px"
+              className="shrink-0 rounded-lg bg-accent-primary px-3 py-1.5 text-2xs font-extrabold text-white shadow-sm transition hover:-translate-y-px"
             >
               בחירת קובץ
             </button>
@@ -506,7 +506,7 @@ function ApproveExtraButton({ document, onSaved }: { document: AgamDocument; onS
           }
         })();
       }}
-      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-tone-success px-2.5 py-1.5 text-2xs font-extrabold text-white shadow-sm transition hover:bg-tone-success disabled:opacity-60"
     >
       {approving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} strokeWidth={3} />}
       אישור
@@ -542,7 +542,7 @@ function DocumentActions({
       <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
-          className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white"
+          className="rounded-lg bg-tone-danger px-2.5 py-1.5 text-xs font-bold text-white"
           onClick={() => void remove()}
         >
           מחיקה
@@ -576,7 +576,7 @@ function DocumentActions({
       {canDelete ? (
         <button
           type="button"
-          className={`${iconButtonClass} hover:bg-rose-500/10 hover:text-rose-600`}
+          className={`${iconButtonClass} hover:bg-tone-danger/10 hover:text-tone-danger-ink`}
           onClick={() => setConfirming(true)}
           title="מחיקה"
           aria-label="מחיקה"

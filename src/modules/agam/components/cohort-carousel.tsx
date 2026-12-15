@@ -127,18 +127,18 @@ export function CohortCarousel({
           {displayItems.map((item) => {
             const body = (
               <div className="flex h-full flex-col items-center justify-center gap-2.5 px-4 py-5 text-center">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted">
+                <p className="text-2xs font-semibold uppercase tracking-[0.16em] text-text-muted">
                   שנתון
                 </p>
                 <p className="text-[2.35rem] font-semibold leading-none tracking-tight text-text-primary">
                   {item.year == null ? "—" : item.year}
                 </p>
                 {item.year == null ? (
-                  <p className="max-w-[10rem] text-[11px] leading-snug text-text-secondary">
+                  <p className="max-w-[10rem] text-2xs leading-snug text-text-secondary">
                     מחזורים ללא שיוך
                   </p>
                 ) : null}
-                <p className="text-[11px] font-medium tabular-nums text-text-muted">
+                <p className="text-2xs font-medium tabular-nums text-text-muted">
                   {item.cycleCount} מחזורים · {item.candidateCount} מועמדים
                 </p>
               </div>

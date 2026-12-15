@@ -56,7 +56,7 @@ function professionalScoreOf(scores: Record<string, number>): number | null {
 }
 
 const subtleDividerClass =
-  "shadow-[inset_0_-1px_0_rgba(22,24,29,0.05)] last:shadow-none dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)]";
+  "ds-divider-b last:shadow-none";
 
 export function SmachStage({
   candidateId,
@@ -218,10 +218,10 @@ function PassPill({ value }: { value: boolean | null | undefined }) {
   if (value == null) return <span className="text-xs font-bold text-text-muted/60">לא סומן</span>;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-extrabold ${
         value
-          ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-          : "bg-rose-500/12 text-rose-700 dark:text-rose-300"
+          ? "bg-tone-success/12 text-tone-success-ink"
+          : "bg-tone-danger/12 text-tone-danger-ink"
       }`}
     >
       {value ? <Check size={11} strokeWidth={3} /> : <X size={11} strokeWidth={3} />}
@@ -252,7 +252,7 @@ function ScoreDots({ value }: { value: number | null | undefined }) {
 function TextBlock({ label, text }: { label: string; text: string | null | undefined }) {
   return (
     <div className="py-2.5">
-      <p className="text-[13px] font-semibold text-text-muted">{label}</p>
+      <p className="text-sm font-semibold text-text-muted">{label}</p>
       <p
         className={`mt-1 whitespace-pre-wrap text-sm leading-relaxed ${
           text ? "font-semibold text-text-primary" : "text-text-muted/60"
@@ -277,7 +277,7 @@ function SmachEvaluationView({ evaluation, compact = false }: { evaluation: Agam
           {PROFESSIONAL_CRITERIA.map((criterion) => (
             <li key={criterion.key} className={`py-2.5 ${subtleDividerClass}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold text-text-muted">{criterion.label}</span>
+                <span className="text-sm font-semibold text-text-muted">{criterion.label}</span>
                 <ScoreDots value={scores[criterion.key]} />
               </div>
               {feedback[criterion.key] ? (
@@ -341,7 +341,7 @@ function SmachEditor({
           title="הערכה מקצועית"
           tone="emerald"
           action={
-            <span className="rounded-full bg-surface-1/80 px-2 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
+            <span className="rounded-full bg-surface-1/80 px-2 py-0.5 text-2xs font-bold tabular-nums text-text-muted">
               {scored}/{PROFESSIONAL_CRITERIA.length}
             </span>
           }
@@ -358,7 +358,7 @@ function SmachEditor({
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-bold leading-snug text-text-primary">{title}</p>
-                    {hint ? <p className="text-[11px] leading-snug text-text-muted">{hint}</p> : null}
+                    {hint ? <p className="text-2xs leading-snug text-text-muted">{hint}</p> : null}
                   </div>
                   <Segmented
                     value={draft.professionalScores[criterion.key]?.toString() ?? null}
@@ -370,7 +370,7 @@ function SmachEditor({
                   />
                 </div>
                 <textarea
-                  className={`${fieldClass} min-h-[2.5rem] resize-y py-2 text-[13px]`}
+                  className={`${fieldClass} min-h-[2.5rem] resize-y py-2 text-sm`}
                   rows={1}
                   placeholder="התרשמות מילולית (לא חובה)"
                   value={draft.professionalFeedback[criterion.key] ?? ""}
@@ -409,8 +409,8 @@ function SmachEditor({
             </EditorField>
             <div className="flex h-12 items-center gap-3 rounded-2xl bg-accent-primary/10 px-4 md:min-w-[9.5rem]">
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold text-text-muted">ציון ממוצע</p>
-                <p className="truncate text-[10px] text-text-muted">
+                <p className="text-2xs font-bold text-text-muted">ציון ממוצע</p>
+                <p className="truncate text-2xs text-text-muted">
                   {professionalAverage != null ? `ממוצע ${professionalAverage}/5` : "מחושב אוטומטית"}
                 </p>
               </div>
@@ -448,7 +448,7 @@ function SmachEditor({
 function EditorField({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-[11px] font-semibold text-text-muted">{label}</p>
+      <p className="text-2xs font-semibold text-text-muted">{label}</p>
       {children}
     </div>
   );
@@ -494,7 +494,7 @@ export function SmachReadOnlyCard({ evaluation }: { evaluation: AgamSmachEvaluat
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div>
           <p className="text-sm font-extrabold text-text-primary">{evaluation.evaluator_name ?? "מעריך"}</p>
-          <p className="text-[11px] text-text-muted">{new Date(evaluation.created_at).toLocaleDateString("he-IL")}</p>
+          <p className="text-2xs text-text-muted">{new Date(evaluation.created_at).toLocaleDateString("he-IL")}</p>
         </div>
         <div className="flex items-center gap-2">
           <ScoreChip

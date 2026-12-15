@@ -3,17 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Check, Lock, Pencil, Phone, Plus } from "lucide-react";
+import { ArrowRight, Check, ClipboardCheck, Lock, Pencil, Phone, Plus, UserX } from "lucide-react";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { formatAgamDate } from "@/modules/agam/lib/date-format";
 import { EVALUATOR_ENTRIES, entryTone, type EvaluatorEntryMeta } from "@/modules/agam/lib/evaluator-entries";
-import {
-  pageShellClass,
-  panelClass,
-  panelPadClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from "@/modules/agam/lib/ui";
+import { primaryButtonClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
+import { Avatar, Badge, Card, EmptyState, LoadingState, PageHeader, PageShell, SectionHeader } from "@/components/ds";
 import type {
   EvaluatorCandidateView,
   EvaluatorEntryKind,
@@ -41,9 +36,9 @@ const SCORE_LABEL: Record<EvaluatorEntryKind, string> = {
 };
 
 const RECOMMENDATION_DOT: Record<AgamRecommendation, string> = {
-  ממליץ: "bg-emerald-500",
-  "ממליץ בהסתייגות": "bg-amber-500",
-  "לא ממליץ": "bg-rose-500",
+  ממליץ: "bg-tone-success",
+  "ממליץ בהסתייגות": "bg-tone-warning",
+  "לא ממליץ": "bg-tone-danger",
 };
 
 function formatScore(value: number): string {
@@ -94,12 +89,12 @@ function EntryRow({
   const summary = entrySummary(meta, entry, recommendation);
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5 [&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(20,33,43,0.06)] dark:[&:not(:first-child)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
+    <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5 [&:not(:first-child)]:ds-divider-t">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span
           className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
             tone === "mine"
-              ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+              ? "bg-tone-success/12 text-tone-success-ink"
               : "bg-surface-2 text-text-secondary"
           }`}
         >
@@ -109,18 +104,18 @@ function EntryRow({
           <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-extrabold text-text-primary">
             {meta.title}
             {date ? (
-              <span className="text-[11px] font-semibold tabular-nums text-text-muted">{formatAgamDate(date)}</span>
+              <span className="text-2xs font-semibold tabular-nums text-text-muted">{formatAgamDate(date)}</span>
             ) : null}
           </p>
           <p
             className={`mt-0.5 text-xs font-bold ${
-              tone === "mine" ? "text-emerald-700 dark:text-emerald-300" : "text-text-secondary"
+              tone === "mine" ? "text-tone-success-ink" : "text-text-secondary"
             }`}
           >
             {summary.text}
           </p>
           {summary.detail.length > 0 ? (
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold text-text-muted">
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-2xs font-semibold text-text-muted">
               {meta.shared && recommendation && tone !== "empty" ? (
                 <span className={`h-1.5 w-1.5 rounded-full ${RECOMMENDATION_DOT[recommendation]}`} />
               ) : null}
@@ -132,7 +127,7 @@ function EntryRow({
 
       {canEvaluate ? (
         lockedByOther ? (
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-text-muted sm:max-w-[11rem]">
+          <span className="inline-flex items-center gap-1.5 text-2xs font-bold text-text-muted sm:max-w-[11rem]">
             <Lock size={12} className="shrink-0" />
             רק כותב הראיון יכול לערוך
           </span>
@@ -152,12 +147,12 @@ function EntryRow({
   );
 }
 
+const BACK_LINK_CLASS =
+  "ds-focus inline-flex w-fit items-center gap-1 rounded-chip text-xs font-bold text-text-muted transition hover:text-text-primary";
+
 function BackLink() {
   return (
-    <Link
-      href="/agam/evaluate"
-      className="inline-flex w-fit items-center gap-1.5 px-1 text-xs font-bold text-text-muted transition hover:text-text-primary"
-    >
+    <Link href="/agam/evaluate" className={BACK_LINK_CLASS}>
       <ArrowRight size={14} />
       חזרה למחזור
     </Link>
@@ -256,17 +251,16 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
 
   if (error) {
     return (
-      <div className={pageShellClass} dir="rtl">
+      <PageShell>
         <BackLink />
-        <div className={`${panelClass} ${panelPadClass} text-center`}>
-          <p className="text-sm font-extrabold text-text-primary">המועמד לא זמין</p>
-          <p className="mt-1 text-xs text-text-muted">{error}</p>
-        </div>
-      </div>
+        <Card>
+          <EmptyState icon={UserX} title="המועמד לא זמין" hint={error} />
+        </Card>
+      </PageShell>
     );
   }
 
-  if (!payload) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!payload) return <LoadingState />;
 
   const { candidate, cycle, entries } = payload;
   const doneCount = EVALUATOR_ENTRIES.filter((meta) => entries[meta.kind].mineId).length;
@@ -276,77 +270,72 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
 
   if (form && formMeta) {
     return (
-      <div className={pageShellClass} dir="rtl">
-        <button
-          type="button"
-          onClick={() => closeForm(false)}
-          className="inline-flex w-fit items-center gap-1.5 px-1 text-xs font-bold text-text-muted transition hover:text-text-primary"
-        >
+      <PageShell>
+        <button type="button" onClick={() => closeForm(false)} className={BACK_LINK_CLASS}>
           <ArrowRight size={14} />
           חזרה לתיק {candidate.full_name}
         </button>
 
-        <header className={`${panelClass} ${panelPadClass}`}>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
-            {formMeta.title} · מחזור {cycleName}
-          </p>
-          <h1 className="mt-1 truncate text-2xl font-extrabold tracking-tight text-text-primary">
-            {candidate.full_name}
-          </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            <span dir="ltr" className="tabular-nums">
-              {candidate.personal_number}
-            </span>
-            {candidate.command ? ` · ${candidate.command}` : ""}
-          </p>
-        </header>
+        <PageHeader
+          kicker={`${formMeta.title} · מחזור ${cycleName}`}
+          title={candidate.full_name}
+          subtitle={
+            <>
+              <span dir="ltr" className="tabular-nums">
+                {candidate.personal_number}
+              </span>
+              {candidate.command ? ` · ${candidate.command}` : ""}
+            </>
+          }
+        />
 
-        <section className={`${panelClass} ${panelPadClass}`}>
+        <Card>
           <FormBody form={form} candidateId={candidateId} payload={payload} onDone={closeForm} />
-        </section>
-      </div>
+        </Card>
+      </PageShell>
     );
   }
 
   return (
-    <div className={pageShellClass} dir="rtl">
+    <PageShell>
       <BackLink />
 
-      <header className={`${panelClass} ${panelPadClass}`}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
-              מחזור {cycleName}
-            </p>
-            <h1 className="mt-1 truncate text-2xl font-extrabold tracking-tight text-text-primary sm:text-[1.85rem]">
-              {candidate.full_name}
-            </h1>
-            <p className="mt-1 flex flex-wrap gap-x-2 text-sm text-text-secondary">
-              <span dir="ltr" className="tabular-nums">
-                {candidate.personal_number}
-              </span>
-              {candidate.command ? <span>· {candidate.command}</span> : null}
-              {commander ? <span>· מפקד: {commander}</span> : null}
-            </p>
-          </div>
-          {candidate.phone ? (
+      <PageHeader
+        kicker={`מחזור ${cycleName}`}
+        title={candidate.full_name}
+        media={<Avatar name={candidate.full_name} size="lg" />}
+        subtitle={
+          <span className="flex flex-wrap gap-x-2">
+            <span dir="ltr" className="tabular-nums">
+              {candidate.personal_number}
+            </span>
+            {candidate.command ? <span>· {candidate.command}</span> : null}
+            {commander ? <span>· מפקד: {commander}</span> : null}
+          </span>
+        }
+        actions={
+          candidate.phone ? (
             <a href={`tel:${candidate.phone}`} className={secondaryButtonClass}>
               <Phone size={14} />
               <span dir="ltr" className="tabular-nums">
                 {candidate.phone}
               </span>
             </a>
-          ) : null}
-        </div>
-      </header>
+          ) : null
+        }
+      />
 
-      <section className="overflow-hidden rounded-2xl bg-surface-1 shadow-[0_0_0_1px_rgba(20,33,43,0.07),0_8px_24px_rgba(20,33,43,0.04)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
-        <div className="flex items-center justify-between gap-3 bg-surface-2/60 px-4 py-2.5 sm:px-5">
-          <h2 className="text-[11px] font-extrabold text-text-muted">ההערכות שלי</h2>
-          <span className="text-[11px] font-extrabold tabular-nums text-text-muted">
-            {doneCount} מתוך {EVALUATOR_ENTRIES.length}
-          </span>
-        </div>
+      <Card padding="none" className="overflow-hidden">
+        <SectionHeader
+          icon={ClipboardCheck}
+          tone="accent"
+          title="ההערכות שלי"
+          action={
+            <Badge tone={doneCount === EVALUATOR_ENTRIES.length ? "success" : "neutral"} size="md">
+              {doneCount} מתוך {EVALUATOR_ENTRIES.length}
+            </Badge>
+          }
+        />
         <ul>
           {EVALUATOR_ENTRIES.map((meta) => (
             <EntryRow
@@ -360,7 +349,7 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
             />
           ))}
         </ul>
-      </section>
-    </div>
+      </Card>
+    </PageShell>
   );
 }

@@ -7,14 +7,8 @@ import { Check, ChevronLeft, Lock, Loader2, Pencil, Plus, Search, Users } from "
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { formatAgamDate } from "@/modules/agam/lib/date-format";
 import { EVALUATOR_ENTRIES, entryTone, type EvaluatorEntryMeta } from "@/modules/agam/lib/evaluator-entries";
-import {
-  dividerTopClass,
-  fieldClass,
-  pageShellClass,
-  panelClass,
-  panelPadClass,
-  secondaryButtonClass,
-} from "@/modules/agam/lib/ui";
+import { fieldClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
+import { Card, EmptyState, LoadingState, PageHeader, PageShell, SearchField, Tabs } from "@/components/ds";
 import type {
   EvaluatorCycleSummary,
   EvaluatorEntryKind,
@@ -85,7 +79,7 @@ function ActiveCyclePicker({ payload, onChanged }: { payload: RosterPayload; onC
 
   return (
     <label className="flex w-full flex-col gap-1 sm:w-72">
-      <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-text-muted">
+      <span className="flex items-center gap-1.5 text-2xs font-extrabold text-text-muted">
         המחזור שמוצג למעריכים
         {saving ? <Loader2 size={11} className="animate-spin" /> : null}
       </span>
@@ -131,23 +125,23 @@ function StageTabs({
         role="tab"
         aria-selected={active === "all"}
         onClick={() => onChange("all")}
-        className={`rounded-2xl px-3.5 py-3.5 text-start transition ${
+        className={`ds-focus rounded-card px-3.5 py-3.5 text-start transition ${
           active === "all"
             ? "bg-accent-primary text-white shadow-[0_12px_28px_-14px_color-mix(in_srgb,var(--accent-primary)_80%,transparent)]"
-            : "bg-surface-2/80 text-text-primary hover:bg-surface-2"
+            : "bg-surface-1 text-text-primary shadow-card hover:shadow-raised"
         }`}
       >
         <span className="flex items-center gap-2">
           <span
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
-              active === "all" ? "bg-white/15 text-white" : "bg-surface-1 text-accent-primary"
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-chip ${
+              active === "all" ? "bg-white/15 text-white" : "bg-tone-accent-soft text-tone-accent-ink"
             }`}
           >
             <Users size={16} />
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-extrabold">כל המועמדים</span>
-            <span className={`mt-0.5 block text-[11px] font-bold ${active === "all" ? "text-white/75" : "text-text-muted"}`}>
+            <span className={`mt-0.5 block text-2xs font-bold ${active === "all" ? "text-white/75" : "text-text-muted"}`}>
               {candidates.length} במחזור
               {allTodo > 0 ? ` · ${allTodo} עם משימות` : ""}
             </span>
@@ -167,23 +161,23 @@ function StageTabs({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(meta.kind)}
-            className={`rounded-2xl px-3.5 py-3.5 text-start transition ${
+            className={`ds-focus rounded-card px-3.5 py-3.5 text-start transition ${
               selected
                 ? "bg-accent-primary text-white shadow-[0_12px_28px_-14px_color-mix(in_srgb,var(--accent-primary)_80%,transparent)]"
-                : "bg-surface-2/80 text-text-primary hover:bg-surface-2"
+                : "bg-surface-1 text-text-primary shadow-card hover:shadow-raised"
             }`}
           >
             <span className="flex items-center gap-2">
               <span
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
-                  selected ? "bg-white/15 text-white" : "bg-surface-1 text-accent-primary"
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-chip ${
+                  selected ? "bg-white/15 text-white" : "bg-tone-accent-soft text-tone-accent-ink"
                 }`}
               >
                 <Icon size={16} />
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-extrabold">{meta.title}</span>
-                <span className={`mt-0.5 block text-[11px] font-bold ${selected ? "text-white/75" : "text-text-muted"}`}>
+                <span className={`mt-0.5 block text-2xs font-bold ${selected ? "text-white/75" : "text-text-muted"}`}>
                   {todo > 0 ? `${todo} למילוי` : mine > 0 ? `${mine} מולאו` : "אין מועמדים"}
                 </span>
               </span>
@@ -230,7 +224,7 @@ function StageTile({
 
   const shellClass = `group flex h-full min-h-[5.75rem] flex-col justify-between rounded-2xl px-3.5 py-3 transition ${
     tone === "mine"
-      ? "bg-emerald-500/[0.08] ring-1 ring-emerald-500/20 hover:bg-emerald-500/[0.12]"
+      ? "bg-tone-success/[0.08] ring-1 ring-tone-success/20 hover:bg-tone-success/[0.12]"
       : lockedByOther
         ? "bg-surface-2/70 ring-1 ring-transparent"
         : "bg-surface-2/80 ring-1 ring-transparent hover:bg-accent-primary/10 hover:ring-accent-primary/20"
@@ -239,14 +233,14 @@ function StageTile({
   const actionBadge =
     tone === "mine" ? (
       <span
-        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.18)] dark:text-emerald-300"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-tone-success/15 text-tone-success-ink shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tone-success)_22%,transparent)]"
         title="עריכה"
       >
         <Pencil size={14} strokeWidth={2.4} />
       </span>
     ) : lockedByOther ? (
       <span
-        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-1 text-text-muted shadow-[inset_0_0_0_1px_rgba(20,33,43,0.06)]"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-1 text-text-muted shadow-inset"
         title="נעול"
       >
         <Lock size={13} />
@@ -264,12 +258,12 @@ function StageTile({
     <>
       <div className="flex items-start justify-between gap-2">
         <span
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
+          className={`inline-flex h-8 w-8 items-center justify-center rounded-chip ${
             tone === "mine"
-              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+              ? "bg-tone-success/15 text-tone-success-ink"
               : lockedByOther
                 ? "bg-surface-1 text-text-muted"
-                : "bg-surface-1 text-accent-primary"
+                : "bg-tone-accent-soft text-tone-accent-ink"
           }`}
         >
           {tone === "mine" ? <Check size={15} strokeWidth={2.6} /> : <Icon size={15} />}
@@ -279,8 +273,8 @@ function StageTile({
       <div className="mt-3 min-w-0">
         <p className="truncate text-sm font-extrabold text-text-primary">{meta.short}</p>
         <p
-          className={`mt-0.5 truncate text-[11px] font-bold ${
-            tone === "mine" ? "text-emerald-700/90 dark:text-emerald-300/90" : "text-text-muted"
+          className={`mt-0.5 truncate text-2xs font-bold ${
+            tone === "mine" ? "text-tone-success-ink/90" : "text-text-muted"
           }`}
         >
           {status}
@@ -313,7 +307,7 @@ function CandidateOverviewCard({
 }) {
   const done = mineCount(candidate);
   return (
-    <article className="rounded-2xl bg-surface-1 p-4 shadow-[0_0_0_1px_rgba(20,33,43,0.07),0_8px_24px_rgba(20,33,43,0.04)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08)] sm:p-5">
+    <article className="rounded-2xl bg-surface-1 p-4 shadow-card dark:bg-[#181a22] sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Link
@@ -322,7 +316,7 @@ function CandidateOverviewCard({
           >
             {candidate.full_name}
           </Link>
-          <p className="mt-0.5 truncate text-[12px] font-semibold text-text-muted">
+          <p className="mt-0.5 truncate text-xs font-semibold text-text-muted">
             <span dir="ltr" className="tabular-nums">
               {candidate.personal_number}
             </span>
@@ -386,12 +380,12 @@ function CandidateStageCard({
   const actionHref = canEvaluate && !lockedByOther ? href : `/agam/evaluate/${candidate.id}`;
 
   return (
-    <article className="flex h-full flex-col rounded-2xl bg-surface-1 p-4 shadow-[0_0_0_1px_rgba(20,33,43,0.07),0_8px_24px_rgba(20,33,43,0.04)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
+    <article className="flex h-full flex-col rounded-2xl bg-surface-1 p-4 shadow-card dark:bg-[#181a22]">
       <div className="flex items-start justify-between gap-2">
         <span
           className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
             tone === "mine"
-              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+              ? "bg-tone-success/15 text-tone-success-ink"
               : lockedByOther
                 ? "bg-surface-2 text-text-muted"
                 : "bg-accent-primary/10 text-accent-primary"
@@ -404,7 +398,7 @@ function CandidateStageCard({
             href={href}
             className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition ${
               tone === "mine"
-                ? "bg-emerald-500/15 text-emerald-700 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.18)] hover:bg-emerald-500 hover:text-white dark:text-emerald-300"
+                ? "bg-tone-success/15 text-tone-success-ink shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tone-success)_22%,transparent)] hover:bg-tone-success hover:text-white"
                 : "bg-accent-primary/12 text-accent-primary shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent-primary)_22%,transparent)] hover:bg-accent-primary hover:text-white hover:shadow-[0_8px_18px_-10px_color-mix(in_srgb,var(--accent-primary)_70%,transparent)]"
             }`}
             title={tone === "mine" ? "עריכה" : meta.shared ? "מילוי ראיון" : "הוספת הערכה"}
@@ -422,20 +416,20 @@ function CandidateStageCard({
       <div className="mt-3 min-w-0 flex-1">
         <Link
           href={actionHref}
-          className="block truncate text-[15px] font-extrabold text-text-primary transition hover:text-accent-primary"
+          className="block truncate text-sm font-extrabold text-text-primary transition hover:text-accent-primary"
         >
           {candidate.full_name}
         </Link>
-        <p className="mt-0.5 truncate text-[11px] font-semibold text-text-muted">
+        <p className="mt-0.5 truncate text-2xs font-semibold text-text-muted">
           <span dir="ltr" className="tabular-nums">
             {candidate.personal_number}
           </span>
           {candidate.command ? ` · ${candidate.command}` : ""}
         </p>
         <p
-          className={`mt-2.5 line-clamp-2 text-[11px] font-bold leading-snug ${
+          className={`mt-2.5 line-clamp-2 text-2xs font-bold leading-snug ${
             tone === "mine"
-              ? "text-emerald-700 dark:text-emerald-300"
+              ? "text-tone-success-ink"
               : tone === "others"
                 ? "text-text-secondary"
                 : "text-text-muted"
@@ -506,7 +500,7 @@ export function AgamEvaluatorHomePage() {
   }, [candidates, query, stage, statusFilter, activeMeta, isAllTab]);
 
   if (loading) {
-    return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+    return <LoadingState />;
   }
 
   const cycle = payload?.cycle ?? null;
@@ -519,35 +513,30 @@ export function AgamEvaluatorHomePage() {
     : [];
 
   return (
-    <div className={pageShellClass} dir="rtl">
-      <header className={`${panelClass} ${panelPadClass}`}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">פורטל מעריכים</p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-text-primary sm:text-[1.85rem]">
-              {cycle ? `מחזור ${cycleLabel(cycle)}` : "אין מחזור פעיל"}
-            </h1>
-            <p className="mt-1 text-sm text-text-secondary">
-              {cycle
-                ? `${candidates.length} מועמדים במחזור · בחרו שלב למילוי או פתחו תיק מלא`
-                : "כשצוות הקורס יפתח מחזור מיון, המועמדים שלו יופיעו כאן"}
-            </p>
-            {dates.length > 0 ? (
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-text-muted">
-                {dates.map((row) => (
-                  <span key={row.label}>
-                    {row.label}{" "}
-                    <span className="font-bold tabular-nums text-text-secondary">{formatAgamDate(row.value)}</span>
-                  </span>
-                ))}
-              </p>
-            ) : null}
-          </div>
-          {payload?.canManage ? <ActiveCyclePicker payload={payload} onChanged={() => void load()} /> : null}
-        </div>
+    <PageShell>
+      <PageHeader
+        kicker="פורטל מעריכים"
+        title={cycle ? `מחזור ${cycleLabel(cycle)}` : "אין מחזור פעיל"}
+        subtitle={
+          cycle
+            ? `${candidates.length} מועמדים במחזור · בחרו שלב למילוי או פתחו תיק מלא`
+            : "כשצוות הקורס יפתח מחזור מיון, המועמדים שלו יופיעו כאן"
+        }
+        actions={payload?.canManage ? <ActiveCyclePicker payload={payload} onChanged={() => void load()} /> : null}
+      >
+        {dates.length > 0 ? (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-text-muted">
+            {dates.map((row) => (
+              <span key={row.label}>
+                {row.label}{" "}
+                <span className="font-bold tabular-nums text-text-secondary">{formatAgamDate(row.value)}</span>
+              </span>
+            ))}
+          </p>
+        ) : null}
 
         {cycle && candidates.length > 0 ? (
-          <div className={`mt-4 pt-4 ${dividerTopClass}`}>
+          <div>
             <StageTabs
               active={stage}
               onChange={(kind) => {
@@ -558,15 +547,15 @@ export function AgamEvaluatorHomePage() {
             />
           </div>
         ) : null}
-      </header>
+      </PageHeader>
 
       {!cycle ? null : candidates.length === 0 ? (
-        <p className={`${panelClass} ${panelPadClass} text-center text-sm text-text-muted`}>
-          עדיין אין מועמדים במחזור.
-        </p>
+        <Card>
+          <EmptyState icon={Users} title="עדיין אין מועמדים במחזור." />
+        </Card>
       ) : (
         <section className="space-y-3">
-          <div className={`${panelClass} ${panelPadClass}`}>
+          <Card>
             <div className="min-w-0">
               <h2 className="text-base font-extrabold text-text-primary">
                 {isAllTab ? "כל המועמדים" : activeMeta?.title}
@@ -584,43 +573,26 @@ export function AgamEvaluatorHomePage() {
             </div>
 
             <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative sm:max-w-sm sm:flex-1">
-                <Search size={15} className="pointer-events-none absolute inset-y-0 start-3 my-auto text-text-muted" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="חיפוש לפי שם, מספר אישי או פיקוד"
-                  className={`${fieldClass} ps-9`}
-                />
-              </div>
-              <div className="flex gap-1 overflow-x-auto rounded-xl bg-surface-2/70 p-1" role="tablist">
-                {STATUS_FILTERS.map((item) => {
-                  const active = statusFilter === item.key;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setStatusFilter(item.key)}
-                      className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                        active
-                          ? "bg-surface-1 text-text-primary shadow-sm"
-                          : "text-text-muted hover:text-text-primary"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <SearchField
+                className="sm:max-w-sm sm:flex-1"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="חיפוש לפי שם, מספר אישי או פיקוד"
+              />
+              <Tabs
+                label="סינון לפי מילוי"
+                size="sm"
+                value={statusFilter}
+                onChange={(key) => setStatusFilter(key as StatusFilter)}
+                items={STATUS_FILTERS.map((item) => ({ key: item.key, label: item.label }))}
+              />
             </div>
-          </div>
+          </Card>
 
           {visible.length === 0 ? (
-            <p className={`${panelClass} ${panelPadClass} text-center text-sm text-text-muted`}>
-              לא נמצאו מועמדים לפי הסינון.
-            </p>
+            <Card>
+              <EmptyState icon={Search} title="לא נמצאו מועמדים לפי הסינון." />
+            </Card>
           ) : isAllTab || !activeMeta ? (
             <ul className="space-y-2.5">
               {visible.map((candidate) => (
@@ -644,6 +616,6 @@ export function AgamEvaluatorHomePage() {
           )}
         </section>
       )}
-    </div>
+    </PageShell>
   );
 }

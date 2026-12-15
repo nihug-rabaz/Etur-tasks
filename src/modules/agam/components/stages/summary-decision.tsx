@@ -122,7 +122,7 @@ export function SummaryDecision({
           </button>
           <button
             type="button"
-            className="inline-flex items-center justify-center rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white"
+            className="inline-flex items-center justify-center rounded-xl bg-tone-danger px-4 py-2.5 text-sm font-bold text-white"
             onClick={() => void decide("not_passed")}
           >
             לא עבר
@@ -169,17 +169,17 @@ export function SummaryDecision({
                 <p className="text-sm font-bold">
                   {org?.unit_name ?? "מדור איתור"} · יום מיונים קציני דת
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-tone-neutral-ink">
                   תאריך הפקת המסמך: {new Date().toLocaleDateString("he-IL")}
                 </p>
               </div>
             </div>
-            <p className="shrink-0 text-xs text-slate-500" dir="ltr">
+            <p className="shrink-0 text-xs text-tone-neutral-ink" dir="ltr">
               תיק: {candidate.personal_number}
             </p>
           </div>
           <h1 className="mt-3 text-3xl font-extrabold">{candidate.full_name}</h1>
-          <p className="text-slate-600" dir="ltr">
+          <p className="text-tone-neutral-ink" dir="ltr">
             מספר אישי: {candidate.personal_number}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -208,7 +208,7 @@ export function SummaryDecision({
 
         <ReportBlock title="ראיונות אישיים">
           {interviews.length === 0 ? (
-            <p className="text-sm text-slate-500">אין ראיונות</p>
+            <p className="text-sm text-tone-neutral-ink">אין ראיונות</p>
           ) : (
             interviews.map((interview, index) => (
               <div key={interview.id} className="mb-4 border-b border-slate-100 pb-4 last:border-0">
@@ -219,7 +219,7 @@ export function SummaryDecision({
                   {interview.recommendation ? (
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                        RECOMMENDATION_TONES[interview.recommendation] ?? "bg-slate-100"
+                        RECOMMENDATION_TONES[interview.recommendation] ?? "bg-tone-neutral-soft"
                       }`}
                     >
                       {interview.recommendation}
@@ -229,7 +229,7 @@ export function SummaryDecision({
                 {Object.entries(interview.interview_data ?? {}).map(([key, value]) =>
                   value ? (
                     <div key={key} className="mb-2 text-sm">
-                      <p className="text-xs font-semibold text-slate-500">
+                      <p className="text-xs font-semibold text-tone-neutral-ink">
                         {interviewLabelByKey[key] ?? key}
                       </p>
                       <p className="whitespace-pre-wrap">{String(value)}</p>
@@ -248,7 +248,7 @@ export function SummaryDecision({
 
         <ReportBlock title="הערכות יום מיונים">
           {dayEvals.length === 0 ? (
-            <p className="text-sm text-slate-500">אין הערכות</p>
+            <p className="text-sm text-tone-neutral-ink">אין הערכות</p>
           ) : (
             dayEvals.map((evaluation) => (
               <div key={evaluation.id} className="mb-4 border-b border-slate-100 pb-4 last:border-0">
@@ -260,13 +260,13 @@ export function SummaryDecision({
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {criteria.map((criterion) => (
-                    <div key={criterion.key} className="rounded-lg bg-slate-50 px-2 py-1.5 text-sm">
+                    <div key={criterion.key} className="rounded-lg bg-tone-neutral-soft px-2 py-1.5 text-sm">
                       <span className="font-bold">
                         {evaluation.scores_data?.[criterion.key] ?? "—"}
                       </span>
-                      <span className="ms-2 text-slate-500">{criterion.name}</span>
+                      <span className="ms-2 text-tone-neutral-ink">{criterion.name}</span>
                       {evaluation.feedback_data?.[criterion.key] ? (
-                        <p className="mt-1 text-xs text-slate-600">
+                        <p className="mt-1 text-xs text-tone-neutral-ink">
                           {evaluation.feedback_data[criterion.key]}
                         </p>
                       ) : null}
@@ -283,7 +283,7 @@ export function SummaryDecision({
 
         <ReportBlock title="יום מכין">
           {prepDays.length === 0 ? (
-            <p className="text-sm text-slate-500">אין הערכות</p>
+            <p className="text-sm text-tone-neutral-ink">אין הערכות</p>
           ) : (
             prepDays.map((row) => (
               <div key={row.id} className="mb-3 border-b border-slate-100 pb-3 last:border-0">
@@ -291,7 +291,7 @@ export function SummaryDecision({
                 {row.general_impression ? (
                   <p className="mt-1 whitespace-pre-wrap text-sm">{row.general_impression}</p>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">ללא התרשמות</p>
+                  <p className="mt-1 text-sm text-tone-neutral-ink">ללא התרשמות</p>
                 )}
               </div>
             ))
@@ -300,7 +300,7 @@ export function SummaryDecision({
 
         <ReportBlock title="סמ״ח">
           {smach.length === 0 ? (
-            <p className="text-sm text-slate-500">אין הערכות</p>
+            <p className="text-sm text-tone-neutral-ink">אין הערכות</p>
           ) : (
             smach.map((row) => (
               <div key={row.id} className="mb-3 border-b border-slate-100 pb-3 last:border-0">
@@ -318,7 +318,7 @@ export function SummaryDecision({
 
         <ReportBlock title="מסמכים">
           {documents.length === 0 ? (
-            <p className="text-sm text-slate-500">אין מסמכים</p>
+            <p className="text-sm text-tone-neutral-ink">אין מסמכים</p>
           ) : (
             <ul className="space-y-1 text-sm">
               {documents.map((document) => (
@@ -353,7 +353,7 @@ function ReportBlock({ title, children }: { title: string; children: ReactNode }
 function DataRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-3 border-b border-slate-50 py-1.5 text-sm last:border-0">
-      <span className="min-w-40 shrink-0 text-slate-500">{label}</span>
+      <span className="min-w-40 shrink-0 text-tone-neutral-ink">{label}</span>
       <span className="font-medium">{value}</span>
     </div>
   );

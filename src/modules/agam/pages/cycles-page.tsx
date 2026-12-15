@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Archive, ArrowRight, CalendarDays, Plus } from "lucide-react";
@@ -106,7 +107,7 @@ export function AgamCyclesPage() {
     router.push(archived ? "/agam/cycles?archived=1" : "/agam/cycles");
   };
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
 
   return (
     <div className={pageShellClass}>
@@ -122,7 +123,7 @@ export function AgamCyclesPage() {
                 <ArrowRight size={14} />
                 כל השנתונים
               </button>
-              <h1 className="text-2xl font-extrabold text-text-primary sm:text-3xl">
+              <h1 className="ds-title text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                 {activeCohort.label}
               </h1>
               <p className="mt-0.5 text-sm text-text-secondary">
@@ -131,7 +132,7 @@ export function AgamCyclesPage() {
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-extrabold text-text-primary sm:text-3xl">
+              <h1 className="ds-title text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
                 {archived ? "ארכיון שנתונים" : "שנתונים"}
               </h1>
               <p className="mt-0.5 text-sm text-text-secondary">
@@ -224,7 +225,7 @@ function CohortCyclesGrid({ cycles }: { cycles: AgamCycle[] }) {
             href={`/agam/cycles/${cycle.id}`}
             className="ui-card flex w-full max-w-[13.5rem] flex-col rounded-xl bg-surface-1 p-4 transition hover:bg-surface-2/70 sm:w-[13.5rem]"
           >
-            <p className="text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted">
+            <p className="text-center text-2xs font-semibold uppercase tracking-[0.16em] text-text-muted">
               מחזור
             </p>
             <h2 className="mt-2 line-clamp-2 min-h-[2.75rem] text-center text-base font-semibold leading-snug text-text-primary">
@@ -233,21 +234,21 @@ function CohortCyclesGrid({ cycles }: { cycles: AgamCycle[] }) {
 
             <div className="ui-divider-top mt-3 space-y-2.5 pt-3">
               <div className="rounded-lg bg-surface-2/80 px-2.5 py-2 text-center">
-                <p className="text-[10px] font-semibold text-text-muted">תאריך מיון</p>
+                <p className="text-2xs font-semibold text-text-muted">תאריך מיון</p>
                 <p className="mt-0.5 text-sm font-semibold tabular-nums text-text-primary" dir="ltr">
                   {dateLabel}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-lg bg-surface-2/80 px-2 py-2 text-center">
-                  <p className="text-[10px] font-semibold text-text-muted">מועמדים</p>
+                  <p className="text-2xs font-semibold text-text-muted">מועמדים</p>
                   <p className="mt-0.5 text-sm font-semibold tabular-nums text-text-primary">
                     {candidates}
                   </p>
                 </div>
                 <div className="rounded-lg bg-surface-2/80 px-2 py-2 text-center">
-                  <p className="text-[10px] font-semibold text-text-muted">הרשמה</p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-text-primary">
+                  <p className="text-2xs font-semibold text-text-muted">הרשמה</p>
+                  <p className="mt-0.5 text-2xs font-semibold text-text-primary">
                     {hasInvite ? "פעיל" : "כבוי"}
                   </p>
                 </div>

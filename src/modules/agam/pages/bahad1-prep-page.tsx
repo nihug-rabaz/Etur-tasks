@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ds";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -64,7 +65,7 @@ export function AgamBahad1PrepPage() {
     }
   };
 
-  if (!loaded) return <p className="p-6 text-sm text-text-muted">טוען…</p>;
+  if (!loaded) return <LoadingState />;
   if (!payload) {
     return (
       <div className="mx-auto max-w-3xl p-6">
@@ -90,10 +91,10 @@ export function AgamBahad1PrepPage() {
             <Flag size={22} />
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+            <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-muted">
               מחזור · {payload.cycle.name}
             </p>
-            <h1 className="mt-1 text-3xl font-extrabold text-text-primary sm:text-4xl">
+            <h1 className="ds-title mt-1 text-2xl font-extrabold leading-tight tracking-tight text-text-primary sm:text-3xl">
               הכנות לבה״ד 1
             </h1>
             <p className="mt-2 text-sm text-text-secondary">
@@ -146,7 +147,7 @@ export function AgamBahad1PrepPage() {
                           } disabled:opacity-60`}
                         >
                           <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] ${
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-2xs ${
                               checked
                                 ? "border-text-primary bg-text-primary text-white"
                                 : "border-black/20 dark:border-white/25"

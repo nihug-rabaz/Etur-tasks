@@ -14,13 +14,13 @@ import { STATUS_LABELS } from "@/modules/agam/lib/stages";
 import { isSportsResultsDocument } from "@/modules/agam/lib/document-types";
 
 function PassPill({ value }: { value: boolean | null | undefined }) {
-  if (value == null) return <span className="text-[11px] font-semibold text-text-muted">טרם נקבע</span>;
+  if (value == null) return <span className="text-2xs font-semibold text-text-muted">טרם נקבע</span>;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-extrabold ${
         value
-          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200"
-          : "bg-rose-500/15 text-rose-700 dark:text-rose-200"
+          ? "bg-tone-success/15 text-tone-success-ink"
+          : "bg-tone-danger/15 text-tone-danger-ink"
       }`}
     >
       {value ? <Check size={11} strokeWidth={3} /> : <X size={11} strokeWidth={3} />}
@@ -32,7 +32,7 @@ function PassPill({ value }: { value: boolean | null | undefined }) {
 function ScoreChip({ label, value }: { label: string; value: number | string | null | undefined }) {
   return (
     <div className="min-w-0 rounded-xl bg-surface-2/80 px-2.5 py-2 text-center">
-      <p className="text-[10px] font-bold text-text-muted">{label}</p>
+      <p className="text-2xs font-bold text-text-muted">{label}</p>
       <p className="mt-0.5 text-sm font-extrabold tabular-nums text-text-primary" dir="ltr">
         {value == null || value === "" ? "—" : value}
       </p>
@@ -54,7 +54,7 @@ function CandidateShell({
   children: ReactNode;
 }) {
   return (
-    <article className="rounded-2xl bg-surface-1 p-3.5 shadow-[0_0_0_1px_rgba(22,24,29,0.06)] dark:bg-[#181a22] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
+    <article className="rounded-2xl bg-surface-1 p-3.5 shadow-card dark:bg-[#181a22]">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <Link
@@ -63,7 +63,7 @@ function CandidateShell({
           >
             {candidate.full_name}
           </Link>
-          <p className="text-[11px] font-semibold tabular-nums text-text-muted" dir="ltr">
+          <p className="text-2xs font-semibold tabular-nums text-text-muted" dir="ltr">
             {candidate.personal_number}
           </p>
         </div>
@@ -71,7 +71,7 @@ function CandidateShell({
           {badge}
           <Link
             href={`/agam/candidates/${candidate.id}?from=${cycleId}&stage=${stage}`}
-            className="inline-flex items-center gap-0.5 text-[11px] font-bold text-text-muted transition hover:text-text-primary"
+            className="inline-flex items-center gap-0.5 text-2xs font-bold text-text-muted transition hover:text-text-primary"
             aria-label={`פתיחת ${candidate.full_name}`}
           >
             תיק
@@ -148,7 +148,7 @@ function DaySelectionPanel({
                 {interviewRows
                   .filter((row) => row.recommendation)
                   .map((row) => (
-                    <li key={row.id} className="truncate text-[11px] font-semibold text-text-secondary">
+                    <li key={row.id} className="truncate text-2xs font-semibold text-text-secondary">
                       {row.evaluator_name ?? "מעריך"} · {row.recommendation}
                     </li>
                   ))}
@@ -203,14 +203,14 @@ function PrepDayPanel({
             {notes.length > 0 ? (
               <ul className="mt-2 space-y-1">
                 {notes.map((note) => (
-                  <li key={note} className="line-clamp-2 text-[11px] font-semibold leading-relaxed text-text-secondary">
+                  <li key={note} className="line-clamp-2 text-2xs font-semibold leading-relaxed text-text-secondary">
                     {note}
                   </li>
                 ))}
               </ul>
             ) : null}
             {evals.length > 1 ? (
-              <p className="mt-2 text-[10px] font-bold text-text-muted">{evals.length} הערכות</p>
+              <p className="mt-2 text-2xs font-bold text-text-muted">{evals.length} הערכות</p>
             ) : null}
           </CandidateShell>
         );
@@ -252,12 +252,12 @@ function SmachPanel({
               <ScoreChip label="המלצה" value={latest.decision} />
             </div>
             {latest.key_points ? (
-              <p className="mt-2 line-clamp-3 text-[11px] font-semibold leading-relaxed text-text-secondary">
+              <p className="mt-2 line-clamp-3 text-2xs font-semibold leading-relaxed text-text-secondary">
                 {latest.key_points}
               </p>
             ) : null}
             {evals.length > 1 ? (
-              <p className="mt-2 text-[10px] font-bold text-text-muted">{evals.length} הערכות</p>
+              <p className="mt-2 text-2xs font-bold text-text-muted">{evals.length} הערכות</p>
             ) : null}
           </CandidateShell>
         );
@@ -293,14 +293,14 @@ function DocumentsPanel({
             {docs.length > 0 ? (
               <ul className="mt-2 space-y-1">
                 {docs.slice(0, 4).map((doc) => (
-                  <li key={doc.id} className="truncate text-[11px] font-semibold text-text-secondary">
+                  <li key={doc.id} className="truncate text-2xs font-semibold text-text-secondary">
                     {doc.document_type || doc.name}
                     {doc.approved_at ? " · אושר" : ""}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-[11px] font-semibold text-text-muted">רק תמונות ספורט / אין מסמכים</p>
+              <p className="mt-2 text-2xs font-semibold text-text-muted">רק תמונות ספורט / אין מסמכים</p>
             )}
           </CandidateShell>
         );
@@ -326,12 +326,12 @@ function FinalDecisionPanel({
           cycleId={cycleId}
           stage="final_decision"
           badge={
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold text-text-primary">
+            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-2xs font-extrabold text-text-primary">
               {STATUS_LABELS[candidate.status] ?? candidate.status}
             </span>
           }
         >
-          <p className="text-[11px] font-semibold leading-relaxed text-text-secondary">
+          <p className="text-2xs font-semibold leading-relaxed text-text-secondary">
             {candidate.ramad_notes?.trim() || "אין הערת רמ״ד עדיין."}
           </p>
         </CandidateShell>

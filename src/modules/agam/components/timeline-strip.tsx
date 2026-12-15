@@ -189,7 +189,7 @@ export function AgamTimelineStrip({
         <header className="agam-timeline__header shrink-0 px-1 pb-3 pt-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-muted">
+              <p className="text-2xs font-bold uppercase tracking-[0.14em] text-text-muted">
                 מסלול המיון
               </p>
               <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-text-primary">
@@ -199,7 +199,7 @@ export function AgamTimelineStrip({
                 <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
                   {cycleOptions.length > 1 && onCycleChange ? (
                     <select
-                      className="max-w-full truncate rounded-lg border-0 bg-surface-2 px-2 py-1 text-[11px] font-extrabold text-text-primary"
+                      className="max-w-full truncate rounded-lg border-0 bg-surface-2 px-2 py-1 text-2xs font-extrabold text-text-primary"
                       value={cycle.id}
                       onChange={(event) => onCycleChange(event.target.value)}
                       aria-label="בחירת מחזור ללוח הזמנים"
@@ -212,18 +212,18 @@ export function AgamTimelineStrip({
                       ))}
                     </select>
                   ) : (
-                    <span className="truncate text-[11px] font-extrabold text-text-primary">
+                    <span className="truncate text-2xs font-extrabold text-text-primary">
                       {cycle.name}
                     </span>
                   )}
                   {cycle.cycle_date ? (
-                    <span className="text-[11px] font-bold text-text-muted" dir="ltr">
+                    <span className="text-2xs font-bold text-text-muted" dir="ltr">
                       {formatAgamDate(cycle.cycle_date)}
                     </span>
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-1.5 text-[11px] font-bold text-text-muted">
+                <p className="mt-1.5 text-2xs font-bold text-text-muted">
                   אין מחזור פעיל — צרו מחזור כדי לחשב תאריכים
                 </p>
               )}
@@ -484,7 +484,7 @@ export function AgamTimelineStrip({
                   {canManage && isCustomEvent(selectedEvent) ? (
                     <button
                       type="button"
-                      className={`${secondaryButtonClass} text-rose-700 dark:text-rose-300`}
+                      className={`${secondaryButtonClass} text-tone-danger-ink`}
                       disabled={saving}
                       onClick={() => void deleteEvent(selectedEvent)}
                     >

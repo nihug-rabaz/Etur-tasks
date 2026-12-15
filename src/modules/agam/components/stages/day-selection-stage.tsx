@@ -203,8 +203,8 @@ export function DaySelectionStage({
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${
                           evaluation.passed
-                            ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
-                            : "bg-rose-500/15 text-rose-800 dark:text-rose-200"
+                            ? "bg-tone-success/15 text-tone-success-ink"
+                            : "bg-tone-danger/15 text-tone-danger-ink"
                         }`}
                       >
                         {evaluation.passed ? "עבר" : "לא עבר"}

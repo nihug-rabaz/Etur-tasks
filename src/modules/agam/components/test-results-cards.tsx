@@ -69,12 +69,12 @@ const ATTEMPTS = [1, 2, 3, 4];
 
 const GROUP_TONE: Record<ExamGroup["id"], { icon: string; ring: string; soft: string }> = {
   fitness: {
-    icon: "text-emerald-700 dark:text-emerald-300",
+    icon: "text-tone-success-ink",
     ring: "ring-text-primary/30 text-text-primary",
     soft: "bg-surface-2/40",
   },
   theory: {
-    icon: "text-violet-700 dark:text-violet-300",
+    icon: "text-tone-accent-ink",
     ring: "ring-text-primary/30 text-text-primary",
     soft: "bg-surface-2/40",
   },
@@ -98,7 +98,7 @@ export function PassMark({ pass }: { pass: boolean | null }) {
   return (
     <span
       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-white ${
-        pass ? "bg-emerald-500" : "bg-rose-500"
+        pass ? "bg-tone-success" : "bg-tone-danger"
       }`}
       aria-label={pass ? "עבר" : "לא עבר"}
     >
@@ -111,7 +111,7 @@ export function ExamCellView({ cell }: { cell: ExamCell }) {
   return (
     <span className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5">
       <span
-        className={`whitespace-nowrap text-[14px] font-extrabold tabular-nums ${cell.value == null ? "text-text-muted/35" : "text-text-primary"}`}
+        className={`whitespace-nowrap text-sm font-extrabold tabular-nums ${cell.value == null ? "text-text-muted/35" : "text-text-primary"}`}
         dir="ltr"
       >
         {cell.value ?? "—"}
@@ -147,7 +147,7 @@ function ExamGroupPanel({
           className="flex shrink-0 items-center gap-2.5 text-start"
         >
           <Icon size={17} className={`shrink-0 ${tone.icon}`} />
-          <span className="text-[15px] font-extrabold text-text-primary">{group.title}</span>
+          <span className="text-sm font-extrabold text-text-primary">{group.title}</span>
         </button>
         {headerAction}
         <button
@@ -159,7 +159,7 @@ function ExamGroupPanel({
         >
           {summary ? (
             <span
-              className={`flex h-9 min-w-9 items-center justify-center rounded-full bg-surface-1 px-2 text-[13px] font-extrabold tabular-nums ring-2 ${tone.ring}`}
+              className={`flex h-9 min-w-9 items-center justify-center rounded-full bg-surface-1 px-2 text-sm font-extrabold tabular-nums ring-2 ${tone.ring}`}
               dir="ltr"
             >
               {summary}
@@ -176,7 +176,7 @@ function ExamGroupPanel({
         <div className="px-1.5 pb-1.5">
           <table className="w-full table-fixed overflow-hidden rounded-md bg-surface-1 text-center">
             <thead>
-              <tr className="text-[11px] font-extrabold text-text-muted">
+              <tr className="text-2xs font-extrabold text-text-muted">
                 <th className="w-[3.25rem] px-1.5 py-2 text-start font-extrabold">ניסיון</th>
                 {group.columns.map((column) => (
                   <th key={column.label} className="px-1 py-2 font-extrabold leading-tight">
@@ -188,7 +188,7 @@ function ExamGroupPanel({
             <tbody>
               {ATTEMPTS.map((attempt, index) => (
                 <tr key={attempt} className="border-t border-border-weak/50">
-                  <td className="whitespace-nowrap px-1.5 py-2 text-start text-[11px] font-bold text-text-secondary">
+                  <td className="whitespace-nowrap px-1.5 py-2 text-start text-2xs font-bold text-text-secondary">
                     מבחן {attempt}
                   </td>
                   {group.columns.map((column) => (
@@ -338,7 +338,7 @@ function ExamInput({
         aria-invalid={error ? true : undefined}
         title={error ?? undefined}
         className={`ui-field h-11 w-full rounded-xl bg-surface-1 ps-3 pe-9 text-center text-base font-extrabold tabular-nums text-text-primary outline-none transition placeholder:font-semibold placeholder:text-text-muted/50 ${
-          error ? "!shadow-[inset_0_0_0_1.5px_rgb(244_63_94)]" : ""
+          error ? "!shadow-[inset_0_0_0_1.5px_var(--tone-danger)]" : ""
         }`}
       />
       <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center">
@@ -368,21 +368,21 @@ function ExamsEditor({
           <section key={group.id} className={`rounded-2xl ${tone.soft} p-3 ring-1 ring-black/[0.04] dark:ring-white/[0.06] sm:p-4`}>
             <div className="mb-3 flex items-center gap-2">
               <Icon size={17} className={tone.icon} />
-              <h3 className="text-[15px] font-extrabold text-text-primary">{group.title}</h3>
+              <h3 className="text-sm font-extrabold text-text-primary">{group.title}</h3>
             </div>
             <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)]">
               <span />
               {group.columns.map((column, index) => (
                 <div key={column.label} className="text-center">
-                  <p className="text-[13px] font-extrabold text-text-primary">{column.label}</p>
-                  <p className="text-[11px] font-semibold text-text-muted" dir="rtl">
+                  <p className="text-sm font-extrabold text-text-primary">{column.label}</p>
+                  <p className="text-2xs font-semibold text-text-muted" dir="rtl">
                     {FAMILY_HINT[families[index].family]}
                   </p>
                 </div>
               ))}
               {ATTEMPTS.map((attempt, index) => (
                 <Fragment key={attempt}>
-                  <span className="text-[13px] font-bold text-text-secondary">מבחן {attempt}</span>
+                  <span className="text-sm font-bold text-text-secondary">מבחן {attempt}</span>
                   {group.columns.map((column) => {
                     const cell = column.cells[index];
                     return cell ? (
@@ -492,14 +492,14 @@ export function CandidateExamsCard({
           group.id === "fitness" ? (
             <button
               type="button"
-              className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-emerald-700/80 transition hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-300/80 dark:hover:text-emerald-200"
+              className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-tone-success-ink/80 transition hover:bg-tone-success/10 hover:text-tone-success-ink dark:hover:text-tone-success-ink"
               onClick={() => setSportsOpen(true)}
               aria-label="תוצאות ספורט"
               title="תוצאות ספורט"
             >
               <Info size={15} strokeWidth={2.25} />
               {pendingSports.length > 0 ? (
-                <span className="absolute -end-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-emerald-600 px-0.5 text-[8px] font-extrabold leading-none text-white">
+                <span className="absolute -end-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-tone-success px-0.5 text-2xs font-extrabold leading-none text-white">
                   {pendingSports.length}
                 </span>
               ) : null}
