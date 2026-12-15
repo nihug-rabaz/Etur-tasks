@@ -89,7 +89,7 @@ try {
     const [cycle] = await tx`
       insert into agam_cycles (name, cycle_date, cohort_year, notes, schedule, invite_slug)
       values (${DEMO_CYCLE_NAME}, ${schedule.selection_day}, ${new Date().getUTCFullYear() + 1},
-              ${"נתוני הדגמה — שמות בדויים"}, ${JSON.stringify(schedule)}::jsonb,
+              ${"נתוני הדגמה — שמות בדויים"}, ${JSON.stringify(schedule)}::text::jsonb,
               ${randomBytes(6).toString("base64url")})
       returning id`;
     let i = 0;
