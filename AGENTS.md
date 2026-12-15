@@ -39,6 +39,10 @@ Hard rules:
 
 Thin API routes; business logic in `modules/*/services` or `src/services/*`.
 
+## Signing in while you work (no Google)
+
+Local `npm run dev` against the dev Neon DB: open `http://localhost:3000/api/dev/login?next=/agam` in the browser pane and you are signed in as the dev user "E2E בדיקות" (platform admin). Use `?as=<email>` for another dev user. It only exists with `next dev` + `DEV_LOGIN=1` in `.env.local` + a Neon database + localhost; everywhere else it is 404. Never point a local server at the production database — sign-in cookies on localhost are shared across ports.
+
 ## Verify before claiming done
 
 - `npm run lint` (and `npm run build` when touching app-critical paths)
