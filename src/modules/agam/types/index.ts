@@ -128,6 +128,7 @@ export type AgamCycleScheduleKey =
   | "smach_run"
   | "smach_pushups"
   | "smach_end"
+  | "raan_interviews"
   | "bahad1_intake";
 
 /** Per-cycle schedule dates (YYYY-MM-DD); missing keys mean "no date yet". */
@@ -142,6 +143,7 @@ export type AgamDashboardEventType =
   | "smach"
   | "smach_test"
   | "mabdak"
+  | "raan_interview"
   | "bahad1"
   | "general";
 
@@ -194,8 +196,17 @@ export interface AgamOrgSettings {
   logo_url: string | null;
   unit_name: string | null;
   active_cycle_id?: string | null;
+  /** Staff assigned to automatic process tasks (migration 0074). */
+  process_manager_ids?: string[] | null;
   created_at: string;
   updated_at: string;
+}
+
+/** Agam staff user (non-candidate module role), for pickers in settings. */
+export interface AgamStaffMember {
+  user_id: string;
+  name: string;
+  role: string;
 }
 
 export interface AgamCriterion {

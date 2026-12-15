@@ -24,6 +24,7 @@ export const CYCLE_SCHEDULE_FIELDS: Array<{
   { key: "smach_run", label: "ריצה", eventType: "smach_test" },
   { key: "smach_pushups", label: "שכיבות סמיכה", eventType: "smach_test" },
   { key: "smach_end", label: "סמ״ח — סיום", eventType: "smach" },
+  { key: "raan_interviews", label: "ראיונות עם רע״ן משא״ן", eventType: "raan_interview" },
   { key: "bahad1_intake", label: "קליטה לבה״ד 1", eventType: "bahad1" },
 ];
 

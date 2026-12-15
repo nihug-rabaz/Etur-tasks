@@ -569,7 +569,7 @@ export function NotificationSettings({ candidates }: { candidates: AgamCandidate
           <div className="min-w-0">
             <h2 className="text-lg font-extrabold text-text-primary">התראות למועמדים</h2>
             <p className="mt-1 text-sm leading-relaxed text-text-secondary">
-              כל התראה נשלחת אוטומטית, פעם אחת לכל מועמד, בשעה שהגדרתם. היא מגיעה רק למועמדים שנכנסו לאתר ואישרו התראות.
+              כל התראה נשלחת אוטומטית, פעם אחת לכל מועמד (תזכורת שבועית — פעם בשבוע), בשעה שהגדרתם. היא מגיעה רק למועמדים שנכנסו לאתר ואישרו התראות.
               הכול כבוי עד שתפעילו.
             </p>
             <p className="mt-2 text-xs font-bold text-text-muted">

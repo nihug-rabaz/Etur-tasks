@@ -8,6 +8,7 @@ import {
   Dumbbell,
   Flag,
   GraduationCap,
+  Handshake,
   MessageCircle,
   Target,
 } from "lucide-react";
@@ -24,6 +25,7 @@ export const TIMELINE_EVENT_LABELS: Record<AgamDashboardTimelineEventType, strin
   smach: "סמ״ח",
   smach_test: "מבחן סמ״ח",
   mabdak: "מבדק",
+  raan_interview: "ראיונות רע״ן משא״ן",
   bahad1: "בה״ד 1",
   general: "כללי",
 };
@@ -40,6 +42,7 @@ export const TIMELINE_EVENT_ICONS: Record<
   smach: Activity,
   smach_test: Target,
   mabdak: ClipboardCheck,
+  raan_interview: Handshake,
   bahad1: Flag,
   general: CalendarDays,
 };
@@ -155,6 +158,7 @@ export const TIMELINE_EVENT_DOT: Record<AgamDashboardTimelineEventType, string> 
   smach: "bg-violet-400",
   smach_test: "bg-violet-300",
   mabdak: "bg-teal-400",
+  raan_interview: "bg-cyan-500",
   bahad1: "bg-rose-400",
   general: "bg-slate-400",
 };

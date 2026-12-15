@@ -29,6 +29,8 @@ import {
   type RequiredDocument,
 } from "@/modules/agam/lib/document-types";
 import { documentDownloadHref } from "@/modules/agam/lib/document-download";
+import { BAHAD1_CHECKLIST_FOLDER } from "@/modules/agam/lib/bahad1-checklist";
+import { Bahad1ChecklistFolderList } from "@/modules/agam/components/bahad1-checklist-folder";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { formatAgamDate } from "@/modules/agam/lib/date-format";
 import type { AgamCandidate, AgamDocument } from "@/modules/agam/types";
@@ -216,6 +218,14 @@ export function CandidateDocumentsCenter({
         <p className="text-[11px] text-text-muted">
           כולל חוו״ד 870, סימול מזון, תדפיס ת״ש, טפסים 1004/102 ומסמכים רפואיים · סכמ״ר לפי מדד תכנוני · PDF/Word/Excel/תמונה · עד 4MB
         </p>
+
+        <section>
+          <h3 className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-text-muted">
+            <FolderOpen size={13} />
+            {BAHAD1_CHECKLIST_FOLDER.title}
+          </h3>
+          <Bahad1ChecklistFolderList />
+        </section>
 
         {others.length > 0 ? (
           <section>

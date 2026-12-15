@@ -23,6 +23,26 @@ export class AgamOrgSettingsService extends BaseService {
     await db`insert into agam_org_settings (active_cycle_id) values (${cycleId})`;
   }
 
+  /** Staff ids that get the automatic process tasks; empty when unset or before migration 0074. */
+  public async getProcessManagerIds(): Promise<string[]> {
+    const settings = await this.getSingleton();
+    return Array.isArray(settings?.process_manager_ids) ? settings.process_manager_ids : [];
+  }
+
+  public async setProcessManagers(userIds: string[]): Promise<void> {
+    const ids = [...new Set(userIds)];
+    const existing = await this.getSingleton();
+    const db = this.getDb();
+    if (existing) {
+      await db`
+        update agam_org_settings set process_manager_ids = ${ids}::uuid[], updated_at = now()
+        where id = ${existing.id}
+      `;
+      return;
+    }
+    await db`insert into agam_org_settings (process_manager_ids) values (${ids}::uuid[])`;
+  }
+
   public async upsert(unitName: string, logoUrl?: string | null): Promise<AgamOrgSettings> {
     const existing = await this.getSingleton();
     const db = this.getDb();

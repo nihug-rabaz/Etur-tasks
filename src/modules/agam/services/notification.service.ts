@@ -5,8 +5,12 @@ import { documentMatchesType } from "@/modules/agam/lib/document-types";
 import {
   DEFAULT_LINK,
   NOTIFICATION_RULE_DEFAULTS,
+  addDaysToDateKey,
+  baseRuleKey,
+  dueWeeklyOccurrence,
   findRuleDefault,
   isDueNow,
+  occurrenceLogKey,
   israelDateKey,
   israelLocalNow,
   personalize,
@@ -81,7 +85,11 @@ export class AgamNotificationService extends BaseService {
         select rule_key, count(*)::int as n from agam_notification_targets group by rule_key
       `,
     ]);
-    const sentBy = new Map(sent.map((row) => [row.rule_key, row.n]));
+    const sentBy = new Map<string, number>();
+    for (const row of sent) {
+      const key = baseRuleKey(row.rule_key);
+      sentBy.set(key, (sentBy.get(key) ?? 0) + row.n);
+    }
     const selectedBy = new Map(selected.map((row) => [row.rule_key, row.n]));
     return NOTIFICATION_RULE_DEFAULTS.map((base) => ({
       ...toDef(base, rows.get(base.key)),
@@ -178,7 +186,8 @@ export class AgamNotificationService extends BaseService {
     const ruleKeys = rules.map((rule) => rule.key);
     const [logRows, targetRows] = await Promise.all([
       db<{ rule_key: string; candidate_id: string }[]>`
-        select rule_key, candidate_id from agam_notification_log where rule_key = any(${ruleKeys})
+        select rule_key, candidate_id from agam_notification_log
+        where split_part(rule_key, '#', 1) = any(${ruleKeys})
       `,
       db<{ rule_key: string; candidate_id: string }[]>`
         select rule_key, candidate_id from agam_notification_targets where rule_key = any(${ruleKeys})
@@ -197,17 +206,31 @@ export class AgamNotificationService extends BaseService {
     for (const rule of rules) {
       for (const candidate of candidates) {
         if (attempted >= MAX_ATTEMPTS_PER_RUN) return { attempted, sent, rules: rules.length };
-        const logKey = `${rule.key}:${candidate.id}`;
-        if (logged.has(logKey)) continue;
         if (rule.audience === "needs_sakmar" && candidate.needs_sakmar !== true) continue;
-        if (rule.audience === "selected" && !targeted.has(logKey)) continue;
+        if (rule.audience === "selected" && !targeted.has(`${rule.key}:${candidate.id}`)) continue;
 
         const anchorDate =
           rule.anchor === "registration"
             ? israelDateKey(new Date(candidate.created_at))
             : (candidate.schedule?.[rule.anchor] ?? null);
         if (!anchorDate || !/^\d{4}-\d{2}-\d{2}$/.test(anchorDate)) continue;
-        if (!isDueNow(anchorDate, rule, nowLocal)) continue;
+
+        let occurrence: string | null = null;
+        if (rule.repeat) {
+          const until = candidate.schedule?.[rule.repeat.until] ?? null;
+          occurrence = dueWeeklyOccurrence(
+            addDaysToDateKey(anchorDate, rule.offsetDays),
+            until && /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : null,
+            rule.repeat,
+            rule.sendTime,
+            nowLocal,
+          );
+          if (!occurrence) continue;
+        } else if (!isDueNow(anchorDate, rule, nowLocal)) {
+          continue;
+        }
+        const logKey = occurrenceLogKey(rule.key, occurrence);
+        if (logged.has(`${logKey}:${candidate.id}`)) continue;
         if (rule.skipWhen && done[rule.skipWhen].has(candidate.id)) continue;
 
         attempted += 1;
@@ -217,7 +240,7 @@ export class AgamNotificationService extends BaseService {
           if (!ok) continue;
           await db`
             insert into agam_notification_log (rule_key, candidate_id)
-            values (${rule.key}, ${candidate.id})
+            values (${logKey}, ${candidate.id})
             on conflict do nothing
           `;
           sent += 1;

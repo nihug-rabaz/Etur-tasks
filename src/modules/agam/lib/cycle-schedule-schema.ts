@@ -18,5 +18,6 @@ export const scheduleSchema = z.object({
   smach_run: scheduleDate,
   smach_pushups: scheduleDate,
   smach_end: scheduleDate,
+  raan_interviews: scheduleDate,
   bahad1_intake: scheduleDate,
 });
