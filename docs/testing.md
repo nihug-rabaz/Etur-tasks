@@ -26,15 +26,20 @@ with as little manual checking as possible and no risk to real data.
 - **Migrations go to both databases:** production (Supabase MCP or the apply script) and the dev
   Neon DB. Neon's data is an old copy — fine for testing, not a mirror of production.
 
-## Next step: automate the user stories (dev only)
+## Flow tests (dev only) — `e2e/`
 
-The user stories in `docs/kobi-meeting-pack.md` (once Rabbi Kobi confirms them) become Playwright
-tests that run after the preview deploy:
+The flows are listed in [`docs/use-cases.md`](use-cases.md) (per module and role, with priority) and
+automated with Playwright in `e2e/` — see [`e2e/README.md`](../e2e/README.md). They run in
+`deploy-preview-dev.yml` right after the smoke checks:
 
-1. A dedicated test user (approved, officers-app admin) and a test cycle named `בדיקות אוטומטיות`.
-2. CI signs in without Google by minting a NextAuth session cookie for that test user with
-   `NEXTAUTH_SECRET` (a preview-only GitHub secret). Production never gets this secret path.
-3. Each test creates what it needs inside the test cycle and deletes it at the end.
+1. **Public** flows always run (redirects, sign-in pages, officers' public links, APIs refuse with 401).
+2. **Signed-in, read-only** flows run when the test-user secrets exist: CI signs in without Google by
+   minting a NextAuth session cookie for the test user with the dev deployment's `NEXTAUTH_SECRET`.
+   Missing secrets → skipped with a warning, not a failure.
+3. **Write** flows (records named `E2E …`, deleted at the end) run only with the repo variable
+   `E2E_ALLOW_WRITES=1`.
+
+The tests refuse to run against production or a local server.
 
 ## Setup still needed
 
