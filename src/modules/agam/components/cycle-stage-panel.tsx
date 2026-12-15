@@ -138,7 +138,7 @@ function DaySelectionPanel({
             stage="day_selection"
             badge={<PassPill value={passed} />}
           >
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-4 gap-1.5">
               <ScoreChip label="ממוצע" value={avg} />
               <ScoreChip label="הערכות" value={dayRows.length || null} />
               <ScoreChip label="ראיונות" value={interviewRows.length || null} />
@@ -194,8 +194,9 @@ function PrepDayPanel({
             stage="preparation_day"
             badge={<PassPill value={latest.passed} />}
           >
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-4 gap-1.5">
               <ScoreChip label="מקראות" value={latest.mikra_score} />
+              <ScoreChip label="נשק" value={latest.weapon_score ?? null} />
               <ScoreChip label="שיחה" value={latest.conversation_score} />
               <ScoreChip label="דינמיקה" value={latest.social_dynamics_score} />
             </div>

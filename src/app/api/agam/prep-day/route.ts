@@ -7,6 +7,7 @@ import { AgamPrepDayService } from "@/modules/agam/services/prep-day.service";
 const bodySchema = z.object({
   candidateId: z.string().uuid(),
   mikraScore: z.number().nullable(),
+  weaponScore: z.number().nullable().optional(),
   conversationScore: z.number().nullable(),
   conversationFeedback: z.string(),
   socialDynamicsScore: z.number().nullable(),
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
     evaluator_id: access.profile.id,
     evaluator_name: access.profile.name,
     mikra_score: parsed.data.mikraScore,
+    weapon_score: parsed.data.weaponScore,
     conversation_score: parsed.data.conversationScore,
     conversation_feedback: parsed.data.conversationFeedback,
     social_dynamics_score: parsed.data.socialDynamicsScore,

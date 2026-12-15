@@ -108,7 +108,7 @@ export class AgamStageSummaryService extends BaseService {
     const map: Record<string, AgamStageSummary> = {};
     for (const [id, list] of byCandidate) {
       const scores = list.flatMap((row) =>
-        [row.mikra_score, row.conversation_score, row.social_dynamics_score].filter(
+        [row.mikra_score, row.weapon_score ?? null, row.conversation_score, row.social_dynamics_score].filter(
           (n): n is number => n != null,
         ),
       );

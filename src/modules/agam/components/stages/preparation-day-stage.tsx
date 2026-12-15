@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Check, ClipboardCheck, MessagesSquare, Pencil, Scale, Users, X } from "lucide-react";
+import { BookOpen, Check, ClipboardCheck, Crosshair, MessagesSquare, Pencil, Scale, Users, X } from "lucide-react";
 import { useMemo, useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { CaseRow, CaseSectionHead, caseCardClass, type CaseTone } from "@/modules/agam/components/case-file-kit";
@@ -17,6 +17,7 @@ function averageScores(values: Array<number | null | undefined>): number | null 
 
 type PrepDraft = {
   mikraScore: string;
+  weaponScore: string;
   conversationScore: string;
   conversationFeedback: string;
   socialDynamicsScore: string;
@@ -28,6 +29,7 @@ type PrepDraft = {
 function draftFrom(evaluation: AgamPrepDayEvaluation | undefined): PrepDraft {
   return {
     mikraScore: evaluation?.mikra_score?.toString() ?? "",
+    weaponScore: evaluation?.weapon_score?.toString() ?? "",
     conversationScore: evaluation?.conversation_score?.toString() ?? "",
     conversationFeedback: evaluation?.conversation_feedback ?? "",
     socialDynamicsScore: evaluation?.social_dynamics_score?.toString() ?? "",
@@ -42,18 +44,19 @@ const toNumber = (value: string) => (value ? Number(value) : null);
 function draftAverage(draft: PrepDraft): number | null {
   return averageScores([
     toNumber(draft.mikraScore),
+    toNumber(draft.weaponScore),
     toNumber(draft.conversationScore),
     toNumber(draft.socialDynamicsScore),
   ]);
 }
 
 type Criterion = {
-  key: "mikra" | "conversation" | "social";
+  key: "mikra" | "weapon" | "conversation" | "social";
   title: string;
   hint: string;
   icon: ComponentType<{ size?: number; className?: string }>;
   tone: CaseTone;
-  scoreKey: "mikraScore" | "conversationScore" | "socialDynamicsScore";
+  scoreKey: "mikraScore" | "weaponScore" | "conversationScore" | "socialDynamicsScore";
   feedbackKey?: "conversationFeedback" | "socialDynamicsFeedback";
 };
 
@@ -65,6 +68,14 @@ const CRITERIA: Criterion[] = [
     icon: BookOpen,
     tone: "sky",
     scoreKey: "mikraScore",
+  },
+  {
+    key: "weapon",
+    title: "מבחן נשק",
+    hint: "ציון בלבד",
+    icon: Crosshair,
+    tone: "slate",
+    scoreKey: "weaponScore",
   },
   {
     key: "conversation",
@@ -140,6 +151,7 @@ export function PreparationDayStage({
         body: JSON.stringify({
           candidateId,
           mikraScore: toNumber(draft.mikraScore),
+          weaponScore: toNumber(draft.weaponScore),
           conversationScore: toNumber(draft.conversationScore),
           conversationFeedback: draft.conversationFeedback,
           socialDynamicsScore: toNumber(draft.socialDynamicsScore),
@@ -220,7 +232,7 @@ export function PreparationDayStage({
         </section>
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {CRITERIA.map((criterion) => (
               <section key={criterion.key} className={`${caseCardClass} flex flex-col`}>
                 <CaseSectionHead icon={criterion.icon} title={criterion.title} tone={criterion.tone} />
@@ -359,6 +371,7 @@ function ScoreMeter({ value }: { value: number | null }) {
 function PrepReadOnlyCard({ evaluation }: { evaluation: AgamPrepDayEvaluation }) {
   const scores = [
     { label: "מקראות ישראל", value: evaluation.mikra_score, feedback: null },
+    { label: "מבחן נשק", value: evaluation.weapon_score ?? null, feedback: null },
     { label: "העברת שיחה", value: evaluation.conversation_score, feedback: evaluation.conversation_feedback },
     { label: "דינמיקות חברתיות", value: evaluation.social_dynamics_score, feedback: evaluation.social_dynamics_feedback },
   ];

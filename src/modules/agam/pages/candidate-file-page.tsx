@@ -764,7 +764,7 @@ function Overview({
       .join(" · ") || "טרם הוזנו ראיון או הערכות";
 
   const prepAverage = averageOf(
-    payload.prepDays.map((row) => averageOf([row.mikra_score, row.conversation_score, row.social_dynamics_score])),
+    payload.prepDays.map((row) => averageOf([row.mikra_score, row.weapon_score ?? null, row.conversation_score, row.social_dynamics_score])),
   );
   const prepSubtitle = countLabel(payload.prepDays.length, "מעריך", "מעריכים") ?? "טרם הוזנו הערכות";
 
@@ -917,10 +917,11 @@ function Overview({
                           <p className="text-sm font-bold text-text-primary">{row.evaluator_name ?? "מעריך"}</p>
                           <VerdictPill rows={[row]} />
                         </div>
-                        <div className="mt-2 grid grid-cols-3 gap-2">
+                        <div className="mt-2 grid grid-cols-4 gap-2">
                           {(
                             [
                               ["מקראות", row.mikra_score],
+                              ["נשק", row.weapon_score ?? null],
                               ["שיחה", row.conversation_score],
                               ["דינמיקה", row.social_dynamics_score],
                             ] as const

@@ -307,6 +307,7 @@ export class AgamCandidateMeService extends BaseService {
       .map((row) => {
         const items: CandidateFeedbackItem[] = [
           { key: "mikra", label: "מקראות ישראל", score: num(row.mikra_score), feedback: null },
+          { key: "weapon", label: "מבחן נשק", score: num(row.weapon_score ?? null), feedback: null },
           {
             key: "conversation",
             label: "העברת שיחה",

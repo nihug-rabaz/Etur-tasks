@@ -441,7 +441,7 @@ export class AgamCycleService extends BaseService {
         ) as day_average,
         (
           select round(avg((
-            select avg(v) from unnest(array[pd.mikra_score, pd.conversation_score, pd.social_dynamics_score]) v
+            select avg(v) from unnest(array[pd.mikra_score, pd.weapon_score, pd.conversation_score, pd.social_dynamics_score]) v
           ))::numeric, 1)::float
           from agam_preparation_day_evaluations pd where pd.candidate_id = cand.id
         ) as prep_average,
