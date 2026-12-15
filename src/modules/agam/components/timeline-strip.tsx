@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, Check } from "lucide-react";
+import { CalendarDays, Check, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Drawer } from "@/components/ui/drawer";
 import { TimelineDatePicker } from "@/modules/agam/components/timeline-date-picker";
@@ -21,6 +21,15 @@ import { primaryButtonClass, secondaryButtonClass } from "@/modules/agam/lib/ui"
 import type { AgamCycle, AgamTimelineEventItem } from "@/modules/agam/types";
 
 type TimelineStatus = "עבר" | "נותר" | "היום";
+
+/** Event types a user can add by hand (all allowed by the DB check on agam_timeline_events). */
+type CustomEventType = "mabdak" | "fitness_test" | "theory_test" | "general";
+const CUSTOM_EVENT_TYPES: Array<{ value: CustomEventType; label: string }> = [
+  { value: "mabdak", label: "מבדק" },
+  { value: "fitness_test", label: "מבחן כושר" },
+  { value: "theory_test", label: "מבחן עיוני" },
+  { value: "general", label: "כללי" },
+];
 
 function formatShortDate(value: string | null): string {
   if (!value) return "ללא תאריך";
@@ -46,6 +55,53 @@ export function AgamTimelineStrip({
   const [dateEvent, setDateEvent] = useState<AgamTimelineEventItem | null>(null);
   const [editDate, setEditDate] = useState("");
   const [saving, setSaving] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [newEvent, setNewEvent] = useState<{ title: string; date: string; type: CustomEventType }>({
+    title: "",
+    date: "",
+    type: "mabdak",
+  });
+
+  /** Hand-added events (not a fixed schedule milestone, not a template) can be deleted. */
+  const isCustomEvent = (event: AgamTimelineEventItem) => !event.schedule_key && !event.is_template;
+
+  const addEvent = async () => {
+    if (!cycle || !newEvent.title.trim()) return;
+    setSaving(true);
+    try {
+      const data = await agamFetch<{ event: AgamTimelineEventItem }>("/api/agam/timeline", {
+        method: "POST",
+        body: JSON.stringify({
+          title: newEvent.title.trim(),
+          eventDate: newEvent.date || null,
+          eventType: newEvent.type,
+          cycleId: cycle.id,
+        }),
+      });
+      onEventsChange?.(sortTimelineEvents([...events, data.event]));
+      toast.success("האירוע נוסף ללוח הזמנים");
+      setAddOpen(false);
+      setNewEvent({ title: "", date: "", type: "mabdak" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "הוספת האירוע נכשלה");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteEvent = async (event: AgamTimelineEventItem) => {
+    setSaving(true);
+    try {
+      await agamFetch(`/api/agam/timeline?id=${event.id}`, { method: "DELETE" });
+      onEventsChange?.(events.filter((row) => row.id !== event.id));
+      setSelectedEvent(null);
+      toast.success("האירוע נמחק");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "המחיקה נכשלה");
+    } finally {
+      setSaving(false);
+    }
+  };
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const sorted = useMemo(() => sortTimelineEvents(events), [events]);
   const smachSpan = useMemo(() => {
@@ -172,6 +228,16 @@ export function AgamTimelineStrip({
                 </p>
               )}
             </div>
+            {canManage && cycle ? (
+              <button
+                type="button"
+                className={`${secondaryButtonClass} shrink-0 !px-3 !py-1.5 text-xs`}
+                onClick={() => setAddOpen(true)}
+              >
+                <Plus size={14} />
+                אירוע
+              </button>
+            ) : null}
           </div>
 
           {sorted.length > 0 ? (
@@ -414,11 +480,75 @@ export function AgamTimelineStrip({
                       </p>
                     </div>
                   ) : null}
+
+                  {canManage && isCustomEvent(selectedEvent) ? (
+                    <button
+                      type="button"
+                      className={`${secondaryButtonClass} text-rose-700 dark:text-rose-300`}
+                      disabled={saving}
+                      onClick={() => void deleteEvent(selectedEvent)}
+                    >
+                      <Trash2 size={15} />
+                      מחיקת האירוע
+                    </button>
+                  ) : null}
                 </>
               );
             })()}
           </div>
         ) : null}
+      </Drawer>
+
+      <Drawer
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="הוספת אירוע ללוח הזמנים"
+        subtitle={cycle ? `מחזור ${cycle.name}` : undefined}
+      >
+        <div className="space-y-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-bold text-text-muted">שם האירוע</span>
+            <input
+              className="ui-field w-full rounded-xl bg-surface-1 px-3 py-2 text-sm font-bold text-text-primary"
+              value={newEvent.title}
+              placeholder="לדוגמה: מבדקים — יום שני"
+              maxLength={120}
+              onChange={(event) => setNewEvent((current) => ({ ...current, title: event.target.value }))}
+            />
+          </label>
+          <div className="space-y-1">
+            <span className="text-xs font-bold text-text-muted">סוג</span>
+            <div className="flex flex-wrap gap-1.5">
+              {CUSTOM_EVENT_TYPES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setNewEvent((current) => ({ ...current, type: option.value }))}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    newEvent.type === option.value
+                      ? "bg-accent-primary text-white"
+                      : "bg-surface-2 text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <TimelineDatePicker
+            value={newEvent.date}
+            onChange={(value) => setNewEvent((current) => ({ ...current, date: value }))}
+          />
+          <button
+            type="button"
+            className={primaryButtonClass}
+            disabled={saving || !newEvent.title.trim()}
+            onClick={() => void addEvent()}
+          >
+            <Check size={15} />
+            {saving ? "שומר…" : "הוספה"}
+          </button>
+        </div>
       </Drawer>
     </>
   );

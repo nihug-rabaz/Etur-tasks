@@ -7,6 +7,7 @@ import { AgamCandidateService } from "@/modules/agam/services/candidate.service"
 import { AgamCycleService } from "@/modules/agam/services/cycle.service";
 import { AgamOrgSettingsService } from "@/modules/agam/services/org-settings.service";
 import { AgamTaskLinkService } from "@/modules/agam/services/task-link.service";
+import { AgamTimelineEventService } from "@/modules/agam/services/timeline-event.service";
 
 export default async function Page() {
   const access = await new AgamAccessService().requireAgamAccess();
@@ -25,7 +26,8 @@ export default async function Page() {
   ]);
 
   const timelineCycle = resolveTimelineCycle(cycles, localTodayKey());
-  const timelineEvents = buildCycleTimelineEvents(timelineCycle);
+  const extraEvents = timelineCycle ? await new AgamTimelineEventService().listForCycle(timelineCycle.id) : [];
+  const timelineEvents = buildCycleTimelineEvents(timelineCycle, extraEvents);
 
   return (
     <AgamDashboardPage

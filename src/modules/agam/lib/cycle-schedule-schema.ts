@@ -12,6 +12,7 @@ export const scheduleSchema = z.object({
   fitness_test: scheduleDate,
   prep_day: scheduleDate,
   fitness_theory_test: scheduleDate,
+  mabdak: scheduleDate,
   smach_start: scheduleDate,
   smach_mikra: scheduleDate,
   smach_weapon: scheduleDate,

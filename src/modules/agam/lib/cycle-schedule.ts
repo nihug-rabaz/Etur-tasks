@@ -18,6 +18,7 @@ export const CYCLE_SCHEDULE_FIELDS: Array<{
   { key: "fitness_test", label: "מבחן כושר", eventType: "fitness_test" },
   { key: "prep_day", label: "יום מכין", eventType: "prep_day" },
   { key: "fitness_theory_test", label: "מבחן כושר ומבחן עיוני", eventType: "theory_test" },
+  { key: "mabdak", label: "מבדקים", eventType: "mabdak" },
   { key: "smach_start", label: "סמ״ח — פתיחה", eventType: "smach" },
   { key: "smach_mikra", label: "מקראות ישראל", eventType: "smach_test" },
   { key: "smach_weapon", label: "נשק", eventType: "smach_test" },
@@ -72,7 +73,15 @@ export function materializeScheduleEvents(cycle: AgamCycle): AgamTimelineEventIt
   }));
 }
 
-/** The timeline shows only the fixed cycle schedule. */
-export function buildCycleTimelineEvents(cycle: AgamCycle | null): AgamTimelineEventItem[] {
-  return sortTimelineEvents(cycle ? materializeScheduleEvents(cycle) : []);
+/**
+ * The cycle timeline: the fixed schedule milestones plus events added to this cycle by hand
+ * (e.g. a second מבדקים day). Global events without a cycle are not shown.
+ */
+export function buildCycleTimelineEvents(
+  cycle: AgamCycle | null,
+  extraEvents: AgamTimelineEventItem[] = [],
+): AgamTimelineEventItem[] {
+  if (!cycle) return [];
+  const own = extraEvents.filter((event) => event.cycle_id === cycle.id);
+  return sortTimelineEvents([...materializeScheduleEvents(cycle), ...own]);
 }

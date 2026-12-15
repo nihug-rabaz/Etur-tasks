@@ -52,7 +52,8 @@ const patchSchema = z.object({
 async function buildTimeline(cycleId?: string | null) {
   const cycles = await new AgamCycleService().list(false);
   const cycle = resolveTimelineCycle(cycles, localTodayKey(), cycleId);
-  const events = buildCycleTimelineEvents(cycle);
+  const extra = cycle ? await new AgamTimelineEventService().listForCycle(cycle.id) : [];
+  const events = buildCycleTimelineEvents(cycle, extra);
   return { cycle, cycles, events, role: null as string | null };
 }
 

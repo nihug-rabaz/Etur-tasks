@@ -122,6 +122,7 @@ export type AgamCycleScheduleKey =
   | "fitness_test"
   | "prep_day"
   | "fitness_theory_test"
+  | "mabdak"
   | "smach_start"
   | "smach_mikra"
   | "smach_weapon"
@@ -242,6 +243,7 @@ export interface AgamPrepDayEvaluation {
   evaluator_id: string | null;
   evaluator_name: string | null;
   mikra_score: number | null;
+  weapon_score?: number | null;
   conversation_score: number | null;
   conversation_feedback: string | null;
   social_dynamics_score: number | null;
