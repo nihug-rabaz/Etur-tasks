@@ -60,30 +60,16 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview deployment: $url"
 
-      # The domain is assigned to the dev branch in Vercel (Settings → Environments → Preview).
-      # If that already moved it to this deployment, skip the alias; otherwise set it. The log says which,
-      # so we can drop this step once the branch assignment is confirmed to work for CLI deploys.
-      - name: Point ${{ env.PREVIEW_ALIAS }} at this preview
-        run: |
-          want="${GITHUB_SHA::7}"
-          for i in 1 2 3 4 5 6; do
-            got="$(curl -s -m 10 "https://$PREVIEW_ALIAS/api/health" | sed -n 's/.*"commit":"\([^"]*\)".*/\1/p')"
-            if [ "$got" = "$want" ]; then
-              echo "::notice title=Branch domain followed automatically::$PREVIEW_ALIAS already serves $want — the alias step is not needed."
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "::notice title=Alias needed::$PREVIEW_ALIAS still served '${got:-?}' after 30s; setting the alias."
-          vercel alias set "${{ steps.deploy.outputs.url }}" "$PREVIEW_ALIAS" --token="$VERCEL_TOKEN"
-
+      # No alias step: dev.etur.rabaz.co.il is assigned to the dev branch in Vercel (Settings → Environments →
+      # Preview) and follows each deploy on its own (confirmed 2026-12-16). The smoke step below waits for the
+      # new commit on that domain, so it fails loudly if that ever stops.
       - name: Summary
         run: |
           {
             echo "### Preview deployed"
             echo ""
             echo "- Deployment: ${{ steps.deploy.outputs.url }}"
-            echo "- Alias: https://${PREVIEW_ALIAS}"
+            echo "- Domain: https://${PREVIEW_ALIAS} (follows the dev branch)"
             echo "- Commit: ${GITHUB_SHA::7}"
           } >> "$GITHUB_STEP_SUMMARY"
 
