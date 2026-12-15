@@ -24,7 +24,7 @@ export async function PUT(request: Request, context: { params: Promise<{ key: st
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
   const { key } = await context.params;
-  if (!findProcessTaskDefault(key)) return NextResponse.json({ error: "התראה לא קיימת" }, { status: 404 });
+  if (!findProcessTaskDefault(key)) return NextResponse.json({ error: "משימה לא קיימת" }, { status: 404 });
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "נתונים לא תקינים" }, { status: 400 });
@@ -40,7 +40,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ key
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
   const { key } = await context.params;
-  if (!findProcessTaskDefault(key)) return NextResponse.json({ error: "התראה לא קיימת" }, { status: 404 });
+  if (!findProcessTaskDefault(key)) return NextResponse.json({ error: "משימה לא קיימת" }, { status: 404 });
   await new AgamProcessTaskService().resetRule(key);
   return NextResponse.json({ ok: true });
 }

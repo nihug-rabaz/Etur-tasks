@@ -54,7 +54,7 @@ function RuleCard({ rule, onChange }: { rule: ProcessTaskRuleConfig; onChange: (
     try {
       await agamFetch(`/api/agam/process-tasks/${rule.key}`, { method: "PUT", body: JSON.stringify({ enabled }) });
       onChange({ ...rule, enabled, customized: true });
-      toast.success(enabled ? "ההתראה הופעלה" : "ההתראה כובתה");
+      toast.success(enabled ? "המשימה הופעלה" : "המשימה כובתה");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "העדכון נכשל");
     } finally {
@@ -208,7 +208,7 @@ function RuleCard({ rule, onChange }: { rule: ProcessTaskRuleConfig; onChange: (
   );
 }
 
-/** "התראות למנהלים": the automatic process tasks, configured like the candidate notifications. */
+/** "משימות למנהלים": the automatic process tasks, configured like the candidate notifications. */
 export function ProcessTaskSettings({ managerNames }: { managerNames: string[] }) {
   const [rules, setRules] = useState<ProcessTaskRuleConfig[] | null>(null);
 
@@ -217,7 +217,7 @@ export function ProcessTaskSettings({ managerNames }: { managerNames: string[] }
       const data = await agamFetch<{ rules: ProcessTaskRuleConfig[] }>("/api/agam/process-tasks");
       setRules(data.rules);
     } catch {
-      toast.error("טעינת ההתראות למנהלים נכשלה");
+      toast.error("טעינת המשימות למנהלים נכשלה");
       setRules([]);
     }
   }, []);
@@ -242,16 +242,16 @@ export function ProcessTaskSettings({ managerNames }: { managerNames: string[] }
         <div className="flex items-start gap-3">
           <ClipboardList size={22} className="mt-0.5 shrink-0 text-violet-600" />
           <div className="min-w-0">
-            <h2 className="text-lg font-extrabold text-text-primary">התראות למנהלים</h2>
+            <h2 className="text-lg font-extrabold text-text-primary">משימות למנהלים</h2>
             <p className="mt-1 text-sm leading-relaxed text-text-secondary">
-              כל התראה היא משימה בניהול משימות (פרויקט ״קצונה״). היא נוצרת פעם אחת לכל מחזור, ברגע שמזינים תאריך לשלב שלה,
+              כל משימה כאן נוצרת בניהול משימות (פרויקט ״קצונה״). היא נוצרת פעם אחת לכל מחזור, ברגע שמזינים תאריך לשלב שלה,
               עם מועד יעד לפי ההגדרה. משימה שמועד היעד שלה כבר עבר לא נוצרת.
             </p>
             <p className="mt-2 text-xs font-bold text-text-muted">
               משובצות ל: {managerNames.length > 0 ? managerNames.join(", ") : "מי שקבע את התאריך (לא נבחרו מנהלי תהליך — ניהול ← הגדרות)"}
             </p>
             <p className="mt-1 text-xs font-bold text-text-muted">
-              {activeCount === 0 ? "אין התראות פעילות" : `${activeCount} מתוך ${rules.length} התראות פעילות`}
+              {activeCount === 0 ? "אין משימות פעילות" : `${activeCount} מתוך ${rules.length} משימות פעילות`}
             </p>
           </div>
         </div>

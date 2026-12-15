@@ -99,7 +99,7 @@ export function AgamAdminPage() {
     ["criteria", "קריטריונים"],
     ["timeline", "אירועים קבועים"],
     ["notifications", "התראות למועמדים"],
-    ["manager-notifications", "התראות למנהלים"],
+    ["manager-notifications", "משימות למנהלים"],
     ["settings", "הגדרות"],
     ["export", "ייצוא"],
   ];
@@ -637,7 +637,7 @@ function SettingsTab({
       <fieldset className="space-y-2">
         <legend className="text-sm font-bold text-text-secondary">מנהלי תהליך</legend>
         <p className="text-xs text-text-muted">
-          ההתראות למנהלים (משימות שנוצרות אוטומטית לפי תאריכי המחזור) משובצות לכל המסומנים. שינוי כאן מעביר גם משימות פתוחות
+          המשימות למנהלים (נוצרות אוטומטית לפי תאריכי המחזור) משובצות לכל המסומנים. כל שמירה מעבירה אליהם גם משימות פתוחות
           שכבר נוצרו. בלי סימון — למי שקבע את התאריך.
         </p>
         {staff.length === 0 ? (

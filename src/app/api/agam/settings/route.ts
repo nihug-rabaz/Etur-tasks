@@ -36,14 +36,14 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Validation failed" }, { status: 400 });
   }
   const service = new AgamOrgSettingsService();
-  const previousManagers = await service.getProcessManagerIds();
   await service.upsert(parsed.data.unit_name, parsed.data.logo_url);
   let reassigned = 0;
   if (parsed.data.process_manager_ids) {
     const next = [...new Set(parsed.data.process_manager_ids)];
     await service.setProcessManagers(next);
-    const changed = next.length !== previousManagers.length || next.some((id) => !previousManagers.includes(id));
-    if (changed) reassigned = await new AgamProcessTaskService().reassignOpenTasks(next);
+    // Every save syncs open process tasks to the managers (idempotent), so tasks created
+    // before a change, or before this sync existed, are fixed by saving again.
+    reassigned = await new AgamProcessTaskService().reassignOpenTasks(next);
   }
   const settings = await service.getSingleton();
   return NextResponse.json({ settings, reassigned });
