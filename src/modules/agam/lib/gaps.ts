@@ -14,7 +14,12 @@ export function derivedGaps(candidate: AgamGapCandidate): string[] {
   const gaps: string[] = [];
   const release = candidate.release_date ? toDateInputValue(candidate.release_date) : "";
   const bahad1 = candidate.cycle_bahad1_date ? toDateInputValue(candidate.cycle_bahad1_date) : "";
-  if (release && bahad1 && release < addMonths(bahad1, 7)) gaps.push("הקצאת קבע");
+  if (release && bahad1) {
+    // Up to ~2 months after Bahad 1 intake (קק״צ) → sipuach keva allocation.
+    if (release <= addMonths(bahad1, 2)) gaps.push("הקצאת קבע- נקלט בסיפוח");
+    // Within 7 months of intake inclusive (e.g. 1 Mar → through 1 Oct).
+    if (release <= addMonths(bahad1, 7)) gaps.push("כנגד הוראת רע״ן משא״ן");
+  }
   if (candidate.planning_index === 1) gaps.push("נדרש רח״ט תומכ״א");
   if (candidate.planning_index === 2) gaps.push("נדרש באישור ראש עתכא״ס");
   return gaps;
