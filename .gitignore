@@ -48,3 +48,8 @@ JiraFlow/
 .migration-dumps/
 .env.migration.local
 
+
+# playwright flow tests (e2e/)
+/playwright-report/
+/test-results/
+/e2e/.auth/
