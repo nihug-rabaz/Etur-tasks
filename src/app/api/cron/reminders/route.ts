@@ -7,6 +7,9 @@ import { MalshabimWaitlistService } from "@/modules/malshabim/services/waitlist.
 import { NeonDatabase } from "@/lib/db/neon";
 import { Env } from "@/lib/env";
 
+/** Hard cap so a stuck DB or external call can't hold the function until the 300s platform limit. */
+export const maxDuration = 120;
+
 const ISRAEL_TZ = "Asia/Jerusalem";
 const TOMORROW_REMINDER_HOURS = { from: 8, to: 20 };
 /** Israel wall-clock window for waitlist morning digest (cron runs every 10m). */

@@ -4,6 +4,9 @@ import { DovrutCampaignService } from "@/modules/dovrut/services/campaign.servic
 import { DovrutConceptService } from "@/modules/dovrut/services/concept.service";
 import { DovrutProjectService } from "@/modules/dovrut/services/project.service";
 
+/** Hard cap so a stuck DB or external call can't hold the function until the 300s platform limit. */
+export const maxDuration = 60;
+
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
   const cronSecret = Env.get("CRON_SECRET");

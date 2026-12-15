@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { Env } from "@/lib/env";
 import { DovrutNewsWatchService } from "@/modules/dovrut/services/news-watch.service";
 
+/** Hard cap so a stuck DB or external call can't hold the function until the 300s platform limit. */
+export const maxDuration = 60;
+
 const ISRAEL_TZ = "Asia/Jerusalem";
 
 function israelHour(date: Date): number {

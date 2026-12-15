@@ -3,6 +3,9 @@ import { z } from "zod";
 import { AgamAccessService } from "@/modules/agam/services/access.service";
 import { AgamProcessTaskService } from "@/modules/agam/services/process-task.service";
 
+/** Hard cap so a stuck DB or external call can't hold the function until the 300s platform limit. */
+export const maxDuration = 60;
+
 const bodySchema = z.object({ cycleId: z.string().uuid() });
 
 /** Deletes a cycle's open manager tasks and recreates them from the current rules. */

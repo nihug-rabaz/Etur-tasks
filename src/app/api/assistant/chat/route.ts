@@ -6,6 +6,9 @@ import { AssistantRateLimit } from "@/modules/assistant/lib/rate-limit";
 import type { AssistantChatMessage } from "@/modules/assistant/lib/protocol";
 import { buildRequestOrigin } from "@/modules/assistant/tools/api-proxy";
 
+/** Hard cap so a stuck DB or external call can't hold the function until the 300s platform limit. */
+export const maxDuration = 120;
+
 const bodySchema = z.object({
   messages: z
     .array(
