@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 
 import { GoogleSignInForm } from "@/components/google-signin-form";
 import { DevelopedByCredit } from "@/components/developed-by-credit";
+import { isDevLoginAllowed } from "@/lib/auth/dev-login";
 
 type LoginPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -60,6 +61,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const origin = inferOriginFromHeaders(headerList);
   const callbackPrimary = `${origin}/api/auth/callback/google`;
   const callbackAlt = pairedLocalCallbackUrl(origin);
+  const loginHost = (headerList.get("host") ?? "").split(":")[0];
+  const devLoginHref = isDevLoginAllowed(loginHost)
+    ? `/api/dev/login?next=${encodeURIComponent(pickParam(q, "callbackUrl") ?? "/")}`
+    : null;
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
@@ -115,6 +120,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         ) : null}
         <div className="mt-6">
           <GoogleSignInForm callbackUrl={pickParam(q, "callbackUrl") ?? "/"} />
+          {devLoginHref ? (
+            <a
+              href={devLoginHref}
+              className="mt-3 flex w-full items-center justify-center rounded-xl border border-dashed border-amber-500/60 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-900 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-100"
+            >
+              כניסת פיתוח (מקומי בלבד) · E2E בדיקות
+            </a>
+          ) : null}
         </div>
         <a
           href="/agam/login"

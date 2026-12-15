@@ -24,6 +24,7 @@ export function AgamDashboardPage({
   initialGeneralTasks = [],
   initialCycles = [],
   initialCurrentUserId = "",
+  initialTrashCount = null,
 }: {
   initialCandidates?: AgamCandidate[];
   initialSettings?: AgamOrgSettings | null;
@@ -33,6 +34,8 @@ export function AgamDashboardPage({
   initialGeneralTasks?: AgamLinkedTask[];
   initialCycles?: AgamCycle[];
   initialCurrentUserId?: string;
+  /** Yearbooks in the recycle bin, read by the server (null → the bar fetches it). */
+  initialTrashCount?: number | null;
 }) {
   const router = useRouter();
   const hasSSR = Boolean(initialRole);
@@ -147,6 +150,7 @@ export function AgamDashboardPage({
             candidates={candidates}
             canCreate={canEvaluate(role)}
             canDelete={canAdmin(role)}
+            initialTrashCount={initialTrashCount}
             onCyclesChanged={refreshCyclesAndCandidates}
             onCycleCreated={(cycle) => {
               setCycles((current) => [cycle, ...current]);

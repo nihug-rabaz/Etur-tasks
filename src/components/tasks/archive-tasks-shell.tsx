@@ -27,6 +27,7 @@ import {
 } from "@/lib/ui/domains";
 import { toHebrewSubtopicLabel } from "@/lib/ui/labels";
 import { TaskWithRelations } from "@/types/models";
+import { scheduleDayKey } from "@/lib/dates/schedule-range";
 
 type ViewMode = "timeline" | "table";
 
@@ -34,8 +35,9 @@ interface ArchiveTasksShellProps {
   tasks: TaskWithRelations[];
 }
 
+// Israel time on both server (UTC on Vercel) and browser, so the page renders the same on both.
 function monthKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  return scheduleDayKey(date).slice(0, 7);
 }
 
 function monthLabel(key: string): string {
@@ -47,7 +49,7 @@ function formatDate(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jerusalem" });
 }
 
 export function ArchiveTasksShell({ tasks }: ArchiveTasksShellProps) {

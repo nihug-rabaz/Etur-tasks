@@ -72,6 +72,7 @@ export function CohortSpotlight({
   candidates,
   canCreate = false,
   canDelete = false,
+  initialTrashCount = null,
   onCyclesChanged,
   onCycleCreated,
   onCyclesEnsured,
@@ -82,6 +83,8 @@ export function CohortSpotlight({
   canCreate?: boolean;
   /** Administrators only: delete a yearbook (moves it to the recycle bin). */
   canDelete?: boolean;
+  /** Recycle-bin count already read by the server; null → fetch it. */
+  initialTrashCount?: number | null;
   /** Cycles/candidates changed server-side (trash / restore) — parent should reload. */
   onCyclesChanged?: () => void;
   onCycleCreated?: (cycle: AgamCycle) => void;
@@ -94,7 +97,8 @@ export function CohortSpotlight({
   const [confirmYear, setConfirmYear] = useState<string | null>(null);
   const [trashing, setTrashing] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
-  const [trashCount, setTrashCount] = useState(0);
+  const [trashCount, setTrashCount] = useState(initialTrashCount ?? 0);
+  const trashCountKnown = useRef(initialTrashCount !== null);
   const [inviteCopied, setInviteCopied] = useState(false);
   const today = useMemo(() => toDateInputValue(new Date()), []);
   const currentYear = String(currentCohortYear());
@@ -123,7 +127,7 @@ export function CohortSpotlight({
   const ensuredYears = useRef(new Set<number>());
 
   useEffect(() => {
-    if (!canDelete) return;
+    if (!canDelete || trashCountKnown.current) return;
     void fetchTrashedYears()
       .then((rows) => setTrashCount(rows.length))
       .catch(() => undefined);

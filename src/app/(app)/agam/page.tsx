@@ -14,15 +14,20 @@ export default async function Page() {
   if ("error" in access) {
     redirect(access.status === 401 ? "/login" : "/");
   }
-  if (new AgamAccessService().canScreen(access.role)) {
+  const accessService = new AgamAccessService();
+  if (accessService.canScreen(access.role)) {
     redirect("/agam/evaluate");
   }
 
-  const [candidates, settings, generalTasks, cycles] = await Promise.all([
+  const [candidates, settings, generalTasks, cycles, trashedYears] = await Promise.all([
     new AgamCandidateService().list(false),
     new AgamOrgSettingsService().getSingleton(),
     new AgamTaskLinkService().list({ includeGeneral: true }),
     new AgamCycleService().list(false),
+    // Recycle-bin count for the yearbook bar — administrators only, like GET /api/agam/cycles/trash.
+    accessService.canAdmin(access.role)
+      ? new AgamCycleService().listTrashedYears().catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   const timelineCycle = resolveTimelineCycle(cycles, localTodayKey());
@@ -39,6 +44,7 @@ export default async function Page() {
       initialGeneralTasks={generalTasks}
       initialCycles={cycles}
       initialCurrentUserId={access.profile.id}
+      initialTrashCount={trashedYears ? trashedYears.length : null}
     />
   );
 }

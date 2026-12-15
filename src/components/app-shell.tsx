@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { signOut } from "next-auth/react";
-import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ImpersonationBanner, type ImpersonationViewState } from "@/components/admin/impersonation-banner";
 import { SideMenu, SideMenuTrigger, useSideMenu, type SideMenuItem } from "@/components/side-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -21,6 +21,7 @@ import {
   type ModuleRole,
 } from "@/shared/modules/registry";
 import { DevelopedByCredit } from "@/components/developed-by-credit";
+import { useShellBootstrap } from "@/components/shell-bootstrap";
 import { CreateTaskDrawer } from "@/components/create-task-drawer";
 import { AssistantFloatingPanel } from "@/components/assistant/floating-panel";
 import { DevFeedbackFab } from "@/components/dev-feedback/dev-feedback-fab";
@@ -174,15 +175,30 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const segments = pathname.split("/").filter(Boolean);
-  const [session, setSession] = useState<SessionSnapshot | null>(null);
-  const [profile, setProfile] = useState<ProfileSnapshot | null>(null);
-  const [moduleRoles, setModuleRoles] = useState<Record<string, ModuleRole>>({});
-  const [moduleRolesLoaded, setModuleRolesLoaded] = useState(false);
-  const [impersonation, setImpersonation] = useState<ImpersonationViewState>({
-    active: false,
-    actor: null,
-    target: null,
-  });
+  // Shell data rendered by the server with the page (null → fetch it below, as before).
+  const bootstrap = useShellBootstrap();
+  const [session, setSession] = useState<SessionSnapshot | null>(bootstrap?.session ?? null);
+  const [profile, setProfile] = useState<ProfileSnapshot | null>(bootstrap?.profile ?? null);
+  const [moduleRoles, setModuleRoles] = useState<Record<string, ModuleRole>>(bootstrap?.moduleRoles ?? {});
+  const [moduleRolesLoaded, setModuleRolesLoaded] = useState(Boolean(bootstrap));
+  const [impersonation, setImpersonation] = useState<ImpersonationViewState>(
+    bootstrap?.profile?.impersonation ?? { active: false, actor: null, target: null },
+  );
+  const [bootstrapSeen, setBootstrapSeen] = useState(bootstrap);
+  if (bootstrap !== bootstrapSeen) {
+    // The server re-rendered the layout (router.refresh, e.g. after impersonation) — take its data.
+    setBootstrapSeen(bootstrap);
+    if (bootstrap) {
+      setSession(bootstrap.session);
+      setModuleRoles(bootstrap.moduleRoles);
+      setModuleRolesLoaded(true);
+      if (bootstrap.profile) {
+        setProfile(bootstrap.profile);
+        setImpersonation(bootstrap.profile.impersonation);
+      }
+    }
+  }
+  const bootstrapAtMount = useRef(bootstrap);
   const sideMenu = useSideMenu();
 
   const loadProfile = useCallback(async () => {
@@ -217,9 +233,10 @@ export function AppShell({
       if (cancelled || !data?.user) return;
       setSession(data);
     };
-    void loadSession();
-    void loadProfile();
-    void loadModuleRoles();
+    const known = bootstrapAtMount.current;
+    if (!known) void loadSession();
+    if (!known?.profile) void loadProfile();
+    if (!known) void loadModuleRoles();
     return () => {
       cancelled = true;
     };

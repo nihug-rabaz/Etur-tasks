@@ -24,11 +24,16 @@ export async function resolveRealAuthenticatedUserId(): Promise<string | null> {
   }
 
   const jwtModule = (await import("next-auth/jwt")) as unknown as JwtDecoder;
-  const token = await jwtModule.decode({
-    token: sessionToken,
-    secret: process.env.NEXTAUTH_SECRET,
-  });
-  return token?.userId ? String(token.userId) : null;
+  try {
+    const token = await jwtModule.decode({
+      token: sessionToken,
+      secret: process.env.NEXTAUTH_SECRET,
+    });
+    return token?.userId ? String(token.userId) : null;
+  } catch {
+    // Unreadable cookie (garbage, or NEXTAUTH_SECRET changed) = signed out → 401, not 500.
+    return null;
+  }
 }
 
 export async function resolveEffectiveUserId(): Promise<string | null> {
