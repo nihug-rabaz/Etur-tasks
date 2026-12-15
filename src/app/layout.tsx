@@ -43,13 +43,23 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "מערכת ניהול משימות",
   description: "ניהול משימות ידידותי ליחידה ארגונית.",
-  // The image comes from app/opengraph-image.jpg (the department logo, 1200×630).
+  // Explicit absolute image URL (not the opengraph-image file convention): on Vercel previews
+  // Next points file-based images at the protected deployment URL, which WhatsApp can't fetch.
   openGraph: {
     type: "website",
     locale: "he_IL",
     siteName: "מדור אומ״ץ",
     title: "מדור אומ״ץ",
     description: "מערכת העבודה של מדור אומ״ץ — הרבנות הצבאית",
+    images: [
+      {
+        url: `${siteUrl}/og-image.jpg`,
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "מדור אומ״ץ — הרבנות הצבאית",
+      },
+    ],
   },
   applicationName: "משימות",
   appleWebApp: {
