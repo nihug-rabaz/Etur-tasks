@@ -53,7 +53,7 @@ tests that run after the preview deploy:
 
 ## Dev sign-in for agents
 
-`/api/dev/login` signs a browser in without Google — local `next dev` only, with `DEV_LOGIN=1` and a Neon `DATABASE_URL` (404 anywhere else, including the dev preview). Default user: `DEV_LOGIN_EMAIL` (`e2e@etur.test`, "E2E בדיקות", platform admin in the dev DB). The CI flow tests sign in the same user through the dev `NEXTAUTH_SECRET`.
+`/api/dev/login` signs a browser in without Google — local `next dev` only, off Vercel, with a `.env.local` that sets `IS_LOCAL=1`, `DEV_LOGIN=1` and `DEV_LOGIN_DB_HOST` (must equal the active `DATABASE_URL` host — the dev Neon DB). 404 anywhere else, including the dev preview; the login page shows a "כניסת פיתוח" button only when it works. Default user: `DEV_LOGIN_EMAIL` (`e2e@etur.test`, "E2E בדיקות", platform admin in the dev DB). The CI flow tests sign in the same user through the dev `NEXTAUTH_SECRET`.
 
 ## Run by hand
 

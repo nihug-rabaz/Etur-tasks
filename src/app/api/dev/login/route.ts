@@ -9,11 +9,8 @@ import { isDevLoginAllowed } from "@/lib/auth/dev-login";
  *   http://localhost:3000/api/dev/login                      → the DEV_LOGIN_EMAIL user (or the first admin)
  *   http://localhost:3000/api/dev/login?as=<email>&next=/agam → that user, then go to /agam
  *
- * Exists only when ALL hold, otherwise it answers 404:
- *   - `next dev` (NODE_ENV=development) — a deployed build is always production mode
- *   - DEV_LOGIN=1 in .env.local
- *   - the database is the dev Neon DB (never production data)
- *   - the request comes to localhost / 127.0.0.1
+ * Exists only when every condition in `isDevLoginAllowed` holds (src/lib/auth/dev-login.ts);
+ * otherwise it answers 404.
  */
 export async function GET(request: NextRequest) {
   if (!isDevLoginAllowed(request.nextUrl.hostname)) {
