@@ -190,18 +190,18 @@ export function CreateMenu({ moduleId }: { moduleId: string }) {
                 aria-haspopup="menu"
                 aria-expanded={open}
                 onClick={() => setOpen((value) => !value)}
-                className="vs-fab ds-focus md:hidden"
+                className="vs-fab ds-focus inline-flex md:hidden"
               >
                 <Plus size={24} strokeWidth={2.5} className={`transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
               </button>
               {open ? (
-                <div className="fixed inset-0 z-[70] md:hidden" dir="rtl">
+                <div className="fixed inset-0 z-[200] md:hidden" dir="rtl">
                   <div className="vs-scrim absolute inset-0" aria-hidden />
                   <div ref={sheetRef} className="vs-sheet absolute inset-x-0 bottom-0 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
                     <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-text-muted/30" aria-hidden />
                     <div className="mb-1 flex items-center justify-between px-2">
                       <p className="text-base font-extrabold text-text-primary">חדש</p>
-                      <button type="button" onClick={() => setOpen(false)} aria-label="סגירה" className="vs-icon-button ds-focus">
+                      <button type="button" onClick={() => setOpen(false)} aria-label="סגירה" className="vs-icon-button ds-focus inline-flex">
                         <X size={18} />
                       </button>
                     </div>

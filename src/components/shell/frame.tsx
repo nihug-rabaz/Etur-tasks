@@ -354,7 +354,7 @@ export function PhoneMenuButton({ onClick, open }: { onClick: () => void; open: 
       onClick={onClick}
       aria-expanded={open}
       aria-label={open ? "סגירת תפריט" : "תפריט"}
-      className="vs-icon-button ds-focus md:hidden"
+      className="vs-icon-button ds-focus inline-flex md:hidden"
     >
       <Menu size={20} />
     </button>
@@ -397,12 +397,12 @@ export function PhoneMenu({
   const current = area ? activeTabHref(pathname, area.tabs) : null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] md:hidden" dir="rtl">
+    <div className="fixed inset-0 z-[200] md:hidden" dir="rtl">
       <div className="vs-scrim absolute inset-0" onClick={onClose} aria-hidden />
       <aside className="vs-drawer absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col" aria-label="תפריט">
         <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
           <Brand />
-          <button type="button" onClick={onClose} aria-label="סגירת תפריט" className="vs-icon-button ds-focus">
+          <button type="button" onClick={onClose} aria-label="סגירת תפריט" className="vs-icon-button ds-focus inline-flex">
             <X size={20} />
           </button>
         </div>
@@ -423,7 +423,6 @@ export function PhoneMenu({
                     className="vs-drawer-link ds-focus"
                   >
                     <span className="flex-1">{tab.label}</span>
-                    {tab.description ? <span className="max-w-[45%] truncate text-2xs text-text-muted">{tab.description}</span> : null}
                   </Link>
                 ))}
               </nav>
@@ -461,7 +460,7 @@ export function PhoneMenu({
             <span className="block truncate text-sm font-bold text-text-primary">{name}</span>
             <span className="block text-2xs text-text-muted">הגדרות אישיות</span>
           </Link>
-          <button type="button" onClick={() => signOut({ callbackUrl: "/login" })} aria-label="התנתקות" className="vs-icon-button ds-focus">
+          <button type="button" onClick={() => signOut({ callbackUrl: "/login" })} aria-label="התנתקות" className="vs-icon-button ds-focus inline-flex">
             <LogOut size={18} />
           </button>
         </div>

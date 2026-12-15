@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AgamCandidatesTable } from "@/modules/agam/components/candidates-table";
-import { CreateCandidateDrawer } from "@/modules/agam/components/create-drawers";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import type { AgamCandidate } from "@/modules/agam/types";
-import { canAdmin, canEvaluate, canRamad } from "@/modules/agam/lib/permissions";
+import { canAdmin, canRamad } from "@/modules/agam/lib/permissions";
 import { LoadingState, PageHeader, PageShell } from "@/components/ds";
 import type { ModuleRole } from "@/shared/modules/types";
 
@@ -45,7 +44,6 @@ export function AgamCandidatesPage({ archived }: { archived: boolean }) {
         subtitle={
           archived ? "מועמדים שהועברו לארכיון" : `${candidates.length} מועמדים · חיפוש, סינון ומעבר מהיר לתיק`
         }
-        actions={!archived && canEvaluate(role) ? <CreateCandidateDrawer onCreated={() => void load()} /> : null}
       />
 
       <AgamCandidatesTable

@@ -1,16 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck, UserRound } from "lucide-react";
-import { AreaTile } from "@/components/shell/area-identity";
+import { AREA_ICON, AreaTile } from "@/components/shell/area-identity";
 import { moduleEntryHref } from "@/components/shell/frame-model";
 import { listAccessibleModules, type ModuleRole } from "@/shared/modules/registry";
 
-const PHOTO: Record<string, string> = {
-  tasks: "/intro/portal/todo-list-hd.png",
-  dovrut: "/intro/portal/newspapers-hd.png",
-  agam: "/intro/portal/bahad1-hd.png",
-  malshabim: "/intro/portal/soldiers-bags-hd.png",
-  nagadim: "/intro/portal/beret-hd.png",
-};
+function ModuleMark({ id }: { id: string }) {
+  const Icon = AREA_ICON[id];
+  return Icon ? <Icon size={132} strokeWidth={1.4} className="vs-module-mark absolute -bottom-8 end-4" aria-hidden /> : null;
+}
 
 /** Platform home (vision): who you are, the modules you work in, and the two settings levels above them. */
 export function VisionHome({
@@ -44,12 +41,9 @@ export function VisionHome({
             data-area={moduleDef.id}
             className="vs-card vs-card-link vs-module-card ds-focus group flex flex-col overflow-hidden"
           >
-            <div className="relative h-32 overflow-hidden bg-surface-2 sm:h-36">
-              {PHOTO[moduleDef.id] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={PHOTO[moduleDef.id]} alt="" className="vs-module-photo h-full w-full object-cover" />
-              ) : null}
-              <span className="vs-module-rule absolute inset-x-0 bottom-0 h-1" aria-hidden />
+            <div className="vs-module-band relative h-24 overflow-hidden sm:h-28">
+              <ModuleMark id={moduleDef.id} />
+              <span className="vs-module-rule absolute inset-x-0 bottom-0 h-[3px]" aria-hidden />
             </div>
             <div className="flex items-center gap-3 p-4 sm:p-5">
               <AreaTile area={moduleDef.id} size="lg" />

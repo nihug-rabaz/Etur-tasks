@@ -59,7 +59,7 @@
   flex-shrink: 0;
 }
 .vs-icon-button {
-  display: inline-flex;
+  /* display comes from the markup (inline-flex / md:hidden): unlayered CSS would beat the utilities */
   height: 2.5rem;
   width: 2.5rem;
   flex-shrink: 0;
@@ -252,7 +252,6 @@ a.vs-crumb:hover {
   z-index: 65;
   inset-inline-end: 1rem;
   bottom: max(1.1rem, calc(env(safe-area-inset-bottom) + 0.75rem));
-  display: inline-flex;
   height: 3.5rem;
   width: 3.5rem;
   align-items: center;
@@ -382,14 +381,19 @@ a.vs-crumb:hover {
   transform: translateY(-2px);
   box-shadow: var(--ds-shadow-raised, 0 16px 40px rgba(22, 24, 29, 0.12));
 }
-.vs-module-card .vs-module-photo {
-  filter: grayscale(1) contrast(1.05);
-  opacity: 0.9;
-  transition: filter 300ms ease, transform 500ms ease;
+.vs-module-band {
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--mod) 22%, transparent) 0%, transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--mod) 7%, var(--surface-1)), var(--surface-1));
 }
-.vs-module-card:hover .vs-module-photo {
-  filter: grayscale(0.15);
-  transform: scale(1.03);
+.vs-module-mark {
+  color: var(--mod);
+  opacity: 0.16;
+  transition: transform 400ms ease, opacity 300ms ease;
+}
+.vs-module-card:hover .vs-module-mark {
+  opacity: 0.24;
+  transform: rotate(-6deg) scale(1.06);
 }
 .vs-module-card .vs-module-rule {
   background: var(--mod);
@@ -457,4 +461,9 @@ html[data-agam-theme="c"] .vs-card {
 }
 html[data-agam-theme="c"] .vs-module-card .vs-module-rule {
   background: var(--agam-gold, #c49a2c);
+}
+/* Round helper buttons in the bar (notifications, feedback) sit quietly on the dark command bar. */
+html[data-agam-theme="c"]:not(.dark) .vs-topbar :is(button, a).rounded-full:not(.vs-direction-option):not(.vs-user-button) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d9d4c0;
 }
