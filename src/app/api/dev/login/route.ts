@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { encode } from "next-auth/jwt";
 import { NeonDatabase } from "@/lib/db/neon";
+import { isDevLoginAllowed } from "@/lib/auth/dev-login";
 
 /**
  * Development sign-in for coding agents and local testing — no Google round trip.
@@ -15,7 +16,7 @@ import { NeonDatabase } from "@/lib/db/neon";
  *   - the request comes to localhost / 127.0.0.1
  */
 export async function GET(request: NextRequest) {
-  if (!devLoginAllowed(request)) {
+  if (!isDevLoginAllowed(request.nextUrl.hostname)) {
     return new NextResponse("Not found", { status: 404 });
   }
   const secret = process.env.NEXTAUTH_SECRET;
@@ -61,15 +62,3 @@ export async function GET(request: NextRequest) {
   return response;
 }
 
-function devLoginAllowed(request: NextRequest): boolean {
-  if (process.env.NODE_ENV !== "development") return false;
-  if (process.env.DEV_LOGIN !== "1") return false;
-  const host = request.nextUrl.hostname;
-  if (host !== "localhost" && host !== "127.0.0.1") return false;
-  try {
-    const raw = (process.env.DATABASE_URL ?? "").trim().replace(/^["']|["']$/g, "");
-    return new URL(raw).hostname.endsWith("neon.tech");
-  } catch {
-    return false;
-  }
-}
