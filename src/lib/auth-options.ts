@@ -48,6 +48,8 @@ async function ensureProfile(email: string, name: string) {
   return { id: userId, is_approved: isApproved };
 }
 
+const APPROVAL_REFRESH_MS = 60_000;
+
 async function fetchProfileApproval(userId: string) {
   const db = NeonDatabase.createClient();
   const rows = await db<Array<{ is_approved: boolean; role: "admin" | "user" }>>`
@@ -134,9 +136,21 @@ export const authOptions = {
         }
       }
       if (token.userId) {
-        const profile = await fetchProfileApproval(String(token.userId));
-        token.isApproved = profile.is_approved;
-        token.role = profile.role;
+        // Re-read approval/role at most once a minute (on sign-in always), not on every request.
+        // A DB error keeps the last known values: throwing here makes next-auth delete the
+        // session cookie, which logged everyone out during DB outages (JWT_SESSION_ERROR).
+        const now = Date.now();
+        const stale = !token.approvalCheckedAt || now - token.approvalCheckedAt > APPROVAL_REFRESH_MS;
+        if (account || stale) {
+          try {
+            const fresh = await fetchProfileApproval(String(token.userId));
+            token.isApproved = fresh.is_approved;
+            token.role = fresh.role;
+            token.approvalCheckedAt = now;
+          } catch (error) {
+            console.error("[auth] approval refresh failed; keeping previous token values:", error);
+          }
+        }
       }
       return token;
     },

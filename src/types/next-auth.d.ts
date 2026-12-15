@@ -19,5 +19,7 @@ declare module "next-auth/jwt" {
     userId?: string;
     isApproved?: boolean;
     role?: "admin" | "user";
+    /** Epoch ms of the last approval/role read from the DB. */
+    approvalCheckedAt?: number;
   }
 }
