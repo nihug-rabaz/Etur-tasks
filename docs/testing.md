@@ -45,6 +45,12 @@ tests that run after the preview deploy:
 - Uptime alerts are GitHub failure emails (to whoever last changed `uptime.yml`). To get them,
   keep *Actions* notifications on in GitHub → Settings → Notifications.
 
+## Dev data (Neon)
+
+- Local `npm run dev` can point at the dev Neon database too (`DATABASE_URL` in `.env.local`; keep the production line commented next to it). Then nothing you click locally touches real data.
+- `node scripts/sync-users-to-dev.mjs` — copies users and their module roles from production (read-only) into dev, so people sign in to dev with their real permissions. Needs `SOURCE_DATABASE_URL` (production) and `DATABASE_URL` (Neon). Prints counts only.
+- `node scripts/seed-agam-demo.mjs [--reset]` — an officers cycle in progress ("מחזור הדגמה") with 15 fictional candidates, for live demos. Refuses any non-Neon database.
+
 ## Run by hand
 
 ```

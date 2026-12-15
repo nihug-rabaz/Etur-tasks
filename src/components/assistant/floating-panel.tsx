@@ -10,6 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Send, X, Loader2, GripVertical } from "lucide-react";
+import { useShellBootstrap } from "@/components/shell-bootstrap";
 import {
   ASSISTANT_DISPLAY_NAME,
   ASSISTANT_LOGO_SRC,
@@ -117,7 +118,7 @@ function parseSseChunk(buffer: string): { events: AssistantSseEvent[]; rest: str
 export function AssistantFloatingPanel() {
   const pathname = usePathname();
   const router = useRouter();
-  const [allowed, setAllowed] = useState(false);
+  const [fetchedAllowed, setAllowed] = useState(false);
   const [layout, setLayout] = useState<PanelLayout>(() => defaultLayout());
   const [hydrated, setHydrated] = useState(false);
   const [input, setInput] = useState("");
@@ -158,8 +159,13 @@ export function AssistantFloatingPanel() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  const bootstrap = useShellBootstrap();
+  const knownAssistantAccess = bootstrap ? bootstrap.assistantAllowed : null;
+  const allowed = knownAssistantAccess ?? fetchedAllowed;
+
   useEffect(() => {
     let cancelled = false;
+    if (knownAssistantAccess !== null) return;
     const load = async () => {
       try {
         const res = await fetch("/api/assistant/access");
@@ -177,7 +183,7 @@ export function AssistantFloatingPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [knownAssistantAccess]);
 
   useEffect(() => {
     if (!listRef.current) return;

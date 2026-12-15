@@ -9,9 +9,11 @@ import {
 
 interface FontScaleRootProps {
   initialPreset: FontScalePreset;
+  /** The server already read this user's preset — no need to ask /api/ui/font-scale again. */
+  serverSynced?: boolean;
 }
 
-export function FontScaleRoot({ initialPreset }: FontScaleRootProps) {
+export function FontScaleRoot({ initialPreset, serverSynced = false }: FontScaleRootProps) {
   useEffect(() => {
     let cancelled = false;
 
@@ -28,7 +30,7 @@ export function FontScaleRoot({ initialPreset }: FontScaleRootProps) {
     };
 
     applyFontScaleToDocument(normalizeFontScalePreset(initialPreset));
-    void syncFromServer();
+    if (!serverSynced) void syncFromServer();
 
     const onFontScaleChanged = (event: Event) => {
       const preset = (event as CustomEvent<{ preset: FontScalePreset }>).detail?.preset;
@@ -40,7 +42,7 @@ export function FontScaleRoot({ initialPreset }: FontScaleRootProps) {
       cancelled = true;
       window.removeEventListener("app-font-scale-changed", onFontScaleChanged);
     };
-  }, [initialPreset]);
+  }, [initialPreset, serverSynced]);
 
   return null;
 }

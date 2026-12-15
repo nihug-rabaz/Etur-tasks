@@ -6,6 +6,8 @@ import { IntroSplash } from "@/components/intro-splash";
 import { OneSignalBootstrap } from "@/components/onesignal/onesignal-bootstrap";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
 import { FontScaleRoot } from "@/components/ui/font-scale-root";
+import { ShellBootstrapProvider } from "@/components/shell-bootstrap";
+import { loadShellBootstrap } from "@/lib/shell/bootstrap";
 import { isAgamCandidateSoldier } from "@/modules/agam/lib/candidate-access";
 import { AuthorizationService } from "@/services/authorization.service";
 import { ProfileService } from "@/services/profile.service";
@@ -97,16 +99,17 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const profile = await new AuthorizationService().getCurrentProfile();
-  const moduleRoles = profile
-    ? await new ModuleRoleService().getRolesForUser(profile.id)
-    : {};
+  const [moduleRoles, fontScale] = profile
+    ? await Promise.all([
+        new ModuleRoleService().getRolesForUser(profile.id),
+        new ProfileService().getFontScale(profile.id),
+      ])
+    : [{}, getFontScaleOption("default")];
+  const shellBootstrap = await loadShellBootstrap(profile, moduleRoles);
   const candidateSoldier = isAgamCandidateSoldier({
     platformRole: profile?.role,
     moduleRoles,
   });
-  const fontScale = profile
-    ? await new ProfileService().getFontScale(profile.id)
-    : getFontScaleOption("default");
   const pathname = (await headers()).get("x-etur-pathname") ?? "";
   const isPublicDeepLink =
     pathname.startsWith("/agam/apply") ||
@@ -128,10 +131,12 @@ export default async function RootLayout({
       }}
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <FontScaleRoot initialPreset={fontScale.preset} />
+        <FontScaleRoot initialPreset={fontScale.preset} serverSynced={Boolean(profile)} />
         <OneSignalBootstrap externalId={profile?.id} />
-        {hidePlatformChrome ? null : <IntroSplash />}
-        {children}
+        <ShellBootstrapProvider value={shellBootstrap}>
+          {hidePlatformChrome ? null : <IntroSplash />}
+          {children}
+        </ShellBootstrapProvider>
         {hidePlatformChrome ? null : <PwaInstallPrompt />}
         <Toaster richColors theme="light" />
       </body>

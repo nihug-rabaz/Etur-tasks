@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { PlatformPortal } from "@/components/platform-portal";
+import { useShellBootstrap } from "@/components/shell-bootstrap";
 import { isAgamCandidateSoldier } from "@/modules/agam/lib/candidate-access";
 import type { ModuleRole } from "@/shared/modules/types";
 
@@ -21,6 +22,8 @@ export function IntroSplash() {
     moduleRoles: Record<string, ModuleRole>;
   }>({ isPlatformAdmin: true, moduleRoles: {} });
   const videoRef = useRef<HTMLVideoElement>(null);
+  const bootstrap = useShellBootstrap();
+  const bootstrapRef = useRef(bootstrap);
   const backgroundVideoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -52,7 +55,10 @@ export function IntroSplash() {
       }
     };
 
-    void Promise.all([
+    const known = bootstrapRef.current;
+    void (known
+      ? Promise.resolve([known.session, known.moduleRoles] as const)
+      : Promise.all([
       fetch("/api/auth/session").then(async (response) => {
         if (!response.ok) return null;
         return (await response.json()) as {
@@ -64,7 +70,7 @@ export function IntroSplash() {
         const data = (await response.json()) as { roles?: Record<string, ModuleRole> };
         return data.roles ?? {};
       }),
-    ])
+    ]))
       .then(([session, roles]) => {
         if (cancelled) return;
         const isPlatformAdmin =
