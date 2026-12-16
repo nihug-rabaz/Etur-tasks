@@ -67,3 +67,14 @@ node scripts/smoke.mjs http://localhost:3000
 node scripts/smoke.mjs https://etur.rabaz.co.il
 node scripts/smoke.mjs https://etur.rabaz.co.il --health-only
 ```
+
+## main is protected (ruleset)
+
+Production (main) takes changes only through a **PR from `dev`**, after:
+- **Only dev may merge to main** (`.github/workflows/main-only-from-dev.yml`) — fails any PR whose source isn't `dev`;
+- **Deploy preview to dev.etur.rabaz.co.il** — the dev deploy + smoke + flow tests on that same commit.
+
+No force-push, no deleting main. Org / repo admins can bypass in an emergency.
+The rule itself: `docs/github/main-ruleset.json`. An admin of `nihug-rabaz` applies it once:
+`gh api -X POST repos/nihug-rabaz/Etur-tasks/rulesets --input docs/github/main-ruleset.json`
+(or Settings → Rules → Rulesets → New branch ruleset, same settings).

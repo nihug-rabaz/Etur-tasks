@@ -61,7 +61,7 @@ per request, not 5×.** The big wins are fewer round trips per screen and fewer 
 - **Protect `main`** so production only takes changes from `dev`, after its checks pass: require a PR,
   a check that fails unless the PR comes from `dev`, required status = the dev deploy + flow tests, no
   force-push / delete; admins can bypass in an emergency. Reason: anyone with repo access can push straight
-  to production today. (Discussed 2026-12-16; "not yet".)
+  to production today. (2026-12-16: decided — the check and the ruleset file are in the repo; an org admin applies , see docs/testing.md.)
 - **Deep health check in production**: a token-protected endpoint that runs one read-only query per module
   and reports ok/fail per module — after every production deploy and in the 15-minute uptime check. The
   token opens no user and changes nothing (safer than signing tests in to production).

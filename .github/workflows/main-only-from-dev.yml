@@ -1,0 +1,28 @@
+name: Main only from dev
+
+# Production (main) takes changes only from dev, after dev was deployed and tested.
+# The ruleset on main (docs/github/main-ruleset.json) requires this check and the dev deploy's check.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  only-from-dev:
+    name: Only dev may merge to main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the source branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error title=Main only from dev::This PR comes from '$HEAD_REPO:$HEAD_REF'. Merge your branch into dev first; dev deploys and tests it, then open dev → main."
+            exit 1
+          fi
+          echo "Source is dev — OK."
