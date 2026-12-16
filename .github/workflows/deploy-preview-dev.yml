@@ -88,10 +88,14 @@ jobs:
 
       # Flow tests (docs/use-cases.md) — dev only. e2e/env.ts refuses any host but the dev preview,
       # and global-setup refuses a target whose /api/health does not report the Neon (dev) DB.
+      # The runner's extra apt sources (e.g. packages.microsoft.com) sometimes answer 403, which made
+      # `--with-deps` fail before any test ran. Chromium's deps live in the Ubuntu archive, so drop the
+      # extra sources first, and retry the browser install once.
       - name: Install Playwright
         run: |
           npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list || true
+          npx playwright install --with-deps chromium || { echo "Playwright install failed; retrying once in 20s"; sleep 20; npx playwright install --with-deps chromium; }
 
       - name: Flow tests on the preview
         env:
