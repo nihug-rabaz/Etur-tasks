@@ -19,6 +19,8 @@ import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import {
   buildCandidateListExportColumns,
   buildCandidateListExportRow,
+  buildTrackingTableRow,
+  TRACKING_TABLE_COLUMNS,
   downloadExcel,
 } from "@/modules/agam/lib/csv";
 import type { AgamQuestion } from "@/modules/agam/types";
@@ -161,6 +163,23 @@ export function AgamCandidatesTable({
                   }}
                 >
                   ייצוא
+                </Button>
+                <Button
+                  icon={<FileSpreadsheet size={15} />}
+                  title="מספר אישי, שם, פערים, מפקד, פז״ם, קה״ס, מדד תכנוני, דפ״ר, ת״ש, כ״מ"
+                  onClick={() => {
+                    try {
+                      downloadExcel(
+                        `טבלת_מעקב_${new Date().toISOString().slice(0, 10)}.xlsx`,
+                        filtered.map(buildTrackingTableRow),
+                        TRACKING_TABLE_COLUMNS,
+                      );
+                    } catch {
+                      toast.error("ייצוא טבלת המעקב נכשל");
+                    }
+                  }}
+                >
+                  טבלת מעקב
                 </Button>
               </>
             ) : null}

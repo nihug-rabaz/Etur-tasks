@@ -43,6 +43,7 @@ const QUESTIONNAIRE_FIELD_LABELS: Record<string, string> = {
   phone: "טלפון",
   command: "פיקוד",
   direct_commander_name: "שם המפקד הישיר",
+  direct_commander_phone: "טלפון המפקד הישיר",
   planning_index: "מדד תכנוני",
   dapar: "דפ״ר",
   remaining_cycles: "מחזורים שנותרו",
@@ -367,4 +368,57 @@ export function buildCandidateListExportColumns(
     })),
     ...buildQuestionnaireExportColumns(questions, questionnaireKeys),
   ];
+}
+
+/**
+ * "טבלת מעקב" — the officers team's own Excel tracking table, same columns and order.
+ * Commander phone comes from the questionnaire (`direct_commander_phone`).
+ * פז״ם is computed from the questionnaire's enlistment date (`enlistment_date`) once that question exists.
+ */
+export const TRACKING_TABLE_COLUMNS: Array<{ key: string; label: string }> = [
+  { key: "personal_number", label: "מספר אישי" },
+  { key: "full_name", label: "שם מלא" },
+  { key: "gaps", label: "פערים" },
+  { key: "commander_name", label: "שם מפקד" },
+  { key: "commander_phone", label: "טלפון מפקד" },
+  { key: "pazam", label: "פז״ם" },
+  { key: "kahas", label: "קה״ס" },
+  { key: "planning_index", label: "מדד תכנוני" },
+  { key: "dapar", label: "דפ״ר" },
+  { key: "tash", label: "ת״ש" },
+  { key: "km", label: "כ״מ" },
+];
+
+/** Whole months between enlistment and today, e.g. "1 שנה ו-4 חודשים"; empty when unknown. */
+export function pazamLabel(enlistmentDate: unknown, today: Date = new Date()): string {
+  if (typeof enlistmentDate !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(enlistmentDate)) return "";
+  const [y, m, d] = enlistmentDate.slice(0, 10).split("-").map(Number);
+  let months = (today.getFullYear() - y) * 12 + (today.getMonth() + 1 - m);
+  if (today.getDate() < d) months -= 1;
+  if (months < 0) return "";
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const yearsText = years === 0 ? "" : years === 1 ? "שנה" : years === 2 ? "שנתיים" : `${years} שנים`;
+  const monthsText = rest === 0 ? "" : rest === 1 ? "חודש" : `${rest} חודשים`;
+  if (yearsText && monthsText) return `${yearsText} ו${monthsText}`;
+  return yearsText || monthsText || "פחות מחודש";
+}
+
+export function buildTrackingTableRow(candidate: AgamCandidate): Record<string, unknown> {
+  const q = (candidate.questionnaire_data ?? {}) as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : "");
+  const hasTash = text(q.has_tash);
+  return {
+    personal_number: candidate.personal_number,
+    full_name: candidate.full_name,
+    gaps: candidateGaps(candidate).join(", "),
+    commander_name: candidate.direct_commander_name ?? text(q.direct_commander_name),
+    commander_phone: text(q.direct_commander_phone),
+    pazam: pazamLabel(q.enlistment_date),
+    kahas: candidate.kahas,
+    planning_index: candidate.planning_index,
+    dapar: candidate.dapar,
+    tash: candidate.tash ?? (hasTash === "לא" ? "אין" : ""),
+    km: candidate.km,
+  };
 }
