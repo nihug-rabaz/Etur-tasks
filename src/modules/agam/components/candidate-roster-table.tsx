@@ -129,13 +129,17 @@ export function CandidateRosterTable({
                       <span className="text-xs text-text-muted/60">אין נתונים</span>
                     )
                   ) : gaps.length > 0 ? (
-                    <span
-                      className="inline-flex max-w-[12rem] items-center gap-1 rounded-full bg-tone-warning/12 px-2 py-0.5 text-2xs font-bold text-tone-warning-ink"
-                      title={gaps.join(" · ")}
-                    >
-                      <AlertTriangle size={11} className="shrink-0" />
-                      <span className="truncate">{gaps.length === 1 ? gaps[0] : `${gaps.length} פערים`}</span>
-                    </span>
+                    <ul className="flex max-w-[18rem] flex-wrap gap-1" aria-label="פערים">
+                      {gaps.map((gap) => (
+                        <li
+                          key={gap}
+                          className="inline-flex items-center gap-1 rounded-full bg-tone-warning/12 px-2 py-0.5 text-2xs font-bold text-tone-warning-ink"
+                        >
+                          <AlertTriangle size={11} className="shrink-0" />
+                          {gap}
+                        </li>
+                      ))}
+                    </ul>
                   ) : (
                     <span className="text-xs text-text-muted/60">—</span>
                   )}

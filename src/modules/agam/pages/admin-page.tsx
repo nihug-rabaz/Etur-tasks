@@ -399,7 +399,7 @@ function QuestionEditor({
       </select>
       <input
         className={fieldClass}
-        placeholder="ערך תנאי"
+        placeholder="ערך תנאי (כמה ערכים: א|ב)"
         value={draft.condition_value}
         onChange={(event) => onChange({ ...draft, condition_value: event.target.value })}
       />

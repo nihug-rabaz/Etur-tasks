@@ -101,6 +101,13 @@ export function isCustomDocType(documentType: string): boolean {
   return documentType === "מסמך אחר" || documentType === "אחר";
 }
 
+function oneOf(expected: string): string[] {
+  return String(expected)
+    .split("|")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
 export function evalCondition(
   operator: string | null | undefined,
   value: unknown,
@@ -112,7 +119,7 @@ export function evalCondition(
   const right = expected;
   switch (op) {
     case "neq":
-      return String(left) !== String(right);
+      return !oneOf(right).includes(String(left));
     case "gt":
       return Number(left) > Number(right);
     case "lt":
@@ -123,6 +130,7 @@ export function evalCondition(
       return Number(left) <= Number(right);
     case "eq":
     default:
-      return String(left) === String(right);
+      // "a|b" = any of the listed answers (e.g. marriage plans only for רווק/ה|גרוש/ה).
+      return oneOf(right).includes(String(left));
   }
 }

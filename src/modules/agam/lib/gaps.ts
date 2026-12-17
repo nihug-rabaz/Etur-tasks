@@ -1,7 +1,16 @@
 import { toDateInputValue } from "@/modules/agam/lib/date-format";
 import type { AgamCandidate } from "@/modules/agam/types";
 
-export type AgamGapCandidate = Pick<AgamCandidate, "planning_index" | "release_date" | "cycle_bahad1_date" | "gaps">;
+export type AgamGapCandidate = Pick<AgamCandidate, "planning_index" | "release_date" | "cycle_bahad1_date" | "gaps"> &
+  Partial<Pick<AgamCandidate, "questionnaire_data">>;
+
+export const GAP_MEDICAL_TASH = "ת״ש רפואי";
+export const GAP_ASSIGNMENT_LIMIT = "מגבלת שיבוץ";
+
+function answer(candidate: AgamGapCandidate, key: string): string {
+  const value = (candidate.questionnaire_data as Record<string, unknown> | null | undefined)?.[key];
+  return typeof value === "string" ? value.trim() : "";
+}
 
 function addMonths(dateKey: string, months: number): string {
   const date = new Date(`${dateKey}T00:00:00`);
@@ -22,6 +31,9 @@ export function derivedGaps(candidate: AgamGapCandidate): string[] {
   }
   if (candidate.planning_index === 1) gaps.push("נדרש רח״ט תומכ״א");
   if (candidate.planning_index === 2) gaps.push("נדרש באישור ראש עתכא״ס");
+  // From the questionnaire (Baruchi, 2026-12-17): any medical ת״ש, and "yes" to an assignment limit.
+  if (answer(candidate, "has_tash") === "כן" && answer(candidate, "tash_medical") === "כן") gaps.push(GAP_MEDICAL_TASH);
+  if (answer(candidate, "assignment_limit") === "כן") gaps.push(GAP_ASSIGNMENT_LIMIT);
   return gaps;
 }
 
