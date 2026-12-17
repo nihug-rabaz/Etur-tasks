@@ -46,6 +46,8 @@ type ExamDetailResponse = {
   exam: ExamDetail;
   attempt: CandidateExamAttempt | null;
   review: ReviewKey | null;
+  /** Practice exams only: check each answer as soon as it's given. */
+  practiceKey?: ReviewKey | null;
 };
 
 function isAnswerCorrect(review: ReviewKey, questionId: string, answers: CandidateExamAnswers) {
@@ -233,6 +235,7 @@ export function CandidateKnowledgeExams({
   const [saving, setSaving] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [review, setReview] = useState<ReviewKey | null>(null);
+  const [practiceKey, setPracticeKey] = useState<ReviewKey | null>(null);
   const [sectionOpen, setSectionOpen] = useState(false);
 
   const loadBoard = useCallback(async () => {
@@ -268,6 +271,7 @@ export function CandidateKnowledgeExams({
       setReadOnly(isSubmitted);
       setAnswers({ ...(data.attempt?.answers ?? {}) });
       setReview(data.review ?? null);
+      setPracticeKey(data.practiceKey ?? null);
     } catch (error) {
       setActiveId(null);
       setDetail(null);
@@ -284,9 +288,19 @@ export function CandidateKnowledgeExams({
     setConfirmSubmit(false);
     setReadOnly(false);
     setReview(null);
+    setPracticeKey(null);
   };
 
   const currentQuestion = detail?.questions[index] ?? null;
+  /** The key to show for a question: after submission, or in practice once it's been answered. */
+  const keyFor = (questionId: string): ReviewKey | null => {
+    if (review) return review;
+    if (!practiceKey) return null;
+    const given = answers[questionId] ?? [];
+    const expected = practiceKey[questionId] ?? [];
+    return given.length > 0 && given.length >= expected.length ? practiceKey : null;
+  };
+  const currentKey = currentQuestion ? keyFor(currentQuestion.id) : null;
   const total = detail?.questions.length ?? 0;
   const doneIds = useMemo(
     () => (detail ? answeredSet(answers, detail.questions) : new Set<string>()),
@@ -332,6 +346,8 @@ export function CandidateKnowledgeExams({
 
   const toggleOption = (question: CandidateExamQuestion, optionId: string) => {
     if (readOnly) return;
+    // Practice: an answer that was already checked stays as given.
+    if (practiceKey && keyFor(question.id)) return;
     clearAutoAdvance();
     if (question.multi) {
       setAnswers((prev) => {
@@ -350,7 +366,8 @@ export function CandidateKnowledgeExams({
     answersRef.current = nextAnswers;
     setAnswers(nextAnswers);
     scheduleQuietSave();
-    if (index < total - 1) {
+    // Practice shows the right answer right away — stay on the question so it can be read.
+    if (index < total - 1 && !practiceKey) {
       const nextIndex = index + 1;
       autoAdvanceRef.current = setTimeout(() => {
         autoAdvanceRef.current = null;
@@ -651,7 +668,7 @@ export function CandidateKnowledgeExams({
                     {isPractice
                       ? review
                         ? "השאלות המסומנות באדום הן טעויות — התשובה הנכונה מסומנת בירוק."
-                        : "להכנה עצמית. אחרי ההגשה תראו ציון, טעויות ותשובות נכונות, ואפשר לתרגל שוב."
+                        : "להכנה עצמית. אחרי כל שאלה תראו מיד אם צדקתם ומה התשובה הנכונה; בסוף — ציון, ואפשר לתרגל שוב."
                       : "התשובות נשמרות אוטומטית במעבר בין שאלות. ניתן להגיש פעם אחת בלבד."}
                   </p>
                 </div>
@@ -674,7 +691,8 @@ export function CandidateKnowledgeExams({
                   {detail.questions.map((question, questionIndex) => {
                     const answered = doneIds.has(question.id);
                     const active = questionIndex === index;
-                    const correct = review ? isAnswerCorrect(review, question.id, answers) : null;
+                    const questionKey = keyFor(question.id);
+                    const correct = questionKey ? isAnswerCorrect(questionKey, question.id, answers) : null;
                     const tone =
                       correct === null
                         ? active
@@ -718,8 +736,8 @@ export function CandidateKnowledgeExams({
                       בחירה אחת
                     </span>
                   )}
-                  {review ? (
-                    isAnswerCorrect(review, currentQuestion.id, answers) ? (
+                  {currentKey ? (
+                    isAnswerCorrect(currentKey, currentQuestion.id, answers) ? (
                       <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700/40 px-2 py-0.5 text-2xs font-bold text-tone-success-ink dark:border-emerald-400/40">
                         <Check size={11} strokeWidth={3} />
                         ענית נכון
@@ -745,9 +763,9 @@ export function CandidateKnowledgeExams({
                 {currentQuestion.options.map((option, optionIndex) => {
                   const selected = (answers[currentQuestion.id] ?? []).includes(option.id);
                   const letter = HEBREW_LETTERS[optionIndex] ?? String(optionIndex + 1);
-                  const isKey = review ? (review[currentQuestion.id] ?? []).includes(option.id) : false;
-                  const wrongPick = Boolean(review) && selected && !isKey;
-                  const rowTone = review
+                  const isKey = currentKey ? (currentKey[currentQuestion.id] ?? []).includes(option.id) : false;
+                  const wrongPick = Boolean(currentKey) && selected && !isKey;
+                  const rowTone = currentKey
                     ? isKey
                       ? "bg-tone-success/10 ring-1 ring-tone-success/40"
                       : wrongPick
@@ -756,7 +774,7 @@ export function CandidateKnowledgeExams({
                     : selected
                       ? "bg-surface-2 ring-1 ring-text-primary/50"
                       : "bg-surface-2/40 hover:bg-surface-2";
-                  const badgeTone = review
+                  const badgeTone = currentKey
                     ? isKey
                       ? "bg-tone-success text-white"
                       : wrongPick
@@ -769,7 +787,7 @@ export function CandidateKnowledgeExams({
                     <li key={option.id}>
                       <button
                         type="button"
-                        disabled={readOnly}
+                        disabled={readOnly || Boolean(practiceKey && currentKey)}
                         onClick={() => toggleOption(currentQuestion, option.id)}
                         className={`flex w-full items-start gap-3 rounded-lg px-3.5 py-3 text-start transition ${rowTone} ${
                           readOnly ? "cursor-default" : ""
@@ -780,7 +798,7 @@ export function CandidateKnowledgeExams({
                         >
                           {wrongPick ? (
                             <X size={14} strokeWidth={3} />
-                          ) : (review ? isKey : selected) ? (
+                          ) : (currentKey ? isKey : selected) ? (
                             <Check size={14} strokeWidth={3} />
                           ) : (
                             letter
@@ -790,7 +808,7 @@ export function CandidateKnowledgeExams({
                           <span className="block whitespace-pre-line text-sm font-bold leading-relaxed text-text-primary">
                             {option.label}
                           </span>
-                          {review && (isKey || wrongPick) ? (
+                          {currentKey && (isKey || wrongPick) ? (
                             <span
                               className={`mt-1 block text-2xs font-extrabold ${
                                 isKey ? "text-tone-success-ink" : "text-tone-danger-ink"

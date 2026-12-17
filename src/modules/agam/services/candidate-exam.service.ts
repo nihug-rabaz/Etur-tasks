@@ -119,6 +119,11 @@ export class AgamCandidateExamService extends BaseService {
     return CANDIDATE_EXAM_ANSWER_KEY[exam.id] ?? null;
   }
 
+  /** Practice exams: the key from the start, so each answer is checked right away (Baruchi, 2026-12-17). */
+  public practiceKey(exam: CandidateExamDefinition): Record<string, string[]> | null {
+    return exam.kind === "practice" ? (CANDIDATE_EXAM_ANSWER_KEY[exam.id] ?? null) : null;
+  }
+
   private async cycleFor(candidate: ExamCandidate): Promise<AgamCycle | null> {
     return candidate.cycle_id ? new AgamCycleService().getById(candidate.cycle_id) : null;
   }

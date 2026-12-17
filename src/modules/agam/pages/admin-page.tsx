@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { NotificationSettings } from "@/modules/agam/components/notification-settings";
 import { ProcessTaskSettings } from "@/modules/agam/components/process-task-settings";
 import { TimelineEventsSettings } from "@/modules/agam/components/timeline-events-settings";
+import { ChecklistSettings } from "@/modules/agam/components/checklist-settings";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import {
   CANDIDATE_EXPORT_FIELDS,
@@ -34,9 +35,9 @@ import type {
   AgamStaffMember,
 } from "@/modules/agam/types";
 
-type Tab = "pre" | "interview" | "criteria" | "timeline" | "notifications" | "manager-notifications" | "settings" | "export";
+type Tab = "pre" | "interview" | "criteria" | "timeline" | "checklist" | "notifications" | "manager-notifications" | "settings" | "export";
 
-const VALID_TABS: Tab[] = ["pre", "interview", "criteria", "timeline", "notifications", "manager-notifications", "settings", "export"];
+const VALID_TABS: Tab[] = ["pre", "interview", "criteria", "timeline", "checklist", "notifications", "manager-notifications", "settings", "export"];
 
 function tabFromSearch(value: string | null): Tab {
   if (value && VALID_TABS.includes(value as Tab)) return value as Tab;
@@ -99,6 +100,7 @@ export function AgamAdminPage() {
     ["interview", "שאלות ראיון"],
     ["criteria", "קריטריונים"],
     ["timeline", "אירועים קבועים"],
+    ["checklist", "צ׳ק ליסט"],
     ["notifications", "התראות למועמדים"],
     ["manager-notifications", "משימות למנהלים"],
     ["settings", "הגדרות"],
@@ -139,6 +141,7 @@ export function AgamAdminPage() {
       ) : null}
       {tab === "criteria" ? <CriteriaTab criteria={criteria} onChanged={() => void load()} /> : null}
       {tab === "timeline" ? <TimelineEventsSettings /> : null}
+      {tab === "checklist" ? <ChecklistSettings /> : null}
       {tab === "notifications" ? <NotificationSettings candidates={candidates} /> : null}
       {tab === "manager-notifications" ? (
         <ProcessTaskSettings

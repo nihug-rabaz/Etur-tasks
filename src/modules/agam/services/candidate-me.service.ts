@@ -32,6 +32,9 @@ import { AgamCycleService } from "@/modules/agam/services/cycle.service";
 import { AgamTimelineEventService } from "@/modules/agam/services/timeline-event.service";
 import { buildCycleTimelineEvents } from "@/modules/agam/lib/cycle-schedule";
 import { candidateGaps } from "@/modules/agam/lib/gaps";
+import { AgamChecklistService } from "@/modules/agam/services/checklist.service";
+import { openBahad1ChecklistItems } from "@/modules/agam/lib/bahad1-checklist";
+import { scheduleDayKey } from "@/lib/dates/schedule-range";
 
 /** One scored area with the evaluator's written note (only what the candidate may see). */
 export type CandidateFeedbackItem = {
@@ -89,6 +92,8 @@ export type CandidateMePayload = {
   timeline: { cycle: AgamCycle | null; events: AgamTimelineEventItem[] };
   /** Gaps on the candidate's file — what still blocks him (also shown to managers). */
   gaps: string[];
+  /** Bahad 1 checklist items open for this cycle today, with the candidate's own ticks. */
+  checklist: Array<{ id: string; label: string; done: boolean }>;
   currentStage: Awaited<ReturnType<AgamCandidateService["getTrackProgress"]>>[number] | null;
   personalDetails: Array<{
     section: string;
@@ -198,7 +203,16 @@ export class AgamCandidateMeService extends BaseService {
         this.examResults.listByCandidate(candidate.id),
         this.questions.listAll(),
       ]);
-    const timeline = await this.loadTimeline(candidate.cycle_id);
+    const [timeline, checklistConfig] = await Promise.all([
+      this.loadTimeline(candidate.cycle_id),
+      new AgamChecklistService().getConfig().catch(() => []),
+    ]);
+    const ticks = (candidate.pre_bahad1_checklist ?? {}) as Record<string, boolean>;
+    const checklist = openBahad1ChecklistItems(
+      checklistConfig,
+      (timeline.cycle?.schedule ?? null) as Record<string, string | null> | null,
+      scheduleDayKey(new Date()),
+    ).map((item) => ({ id: item.id, label: item.label, done: Boolean(ticks[item.id]) }));
 
     const questionnaire = (candidate.questionnaire_data ?? {}) as Record<string, unknown>;
 
@@ -216,6 +230,7 @@ export class AgamCandidateMeService extends BaseService {
       stages,
       timeline,
       gaps: candidateGaps(candidate),
+      checklist,
       currentStage: stages.find((stage) => stage.state === "current") ?? null,
       personalDetails: this.personalDetails(questions, questionnaire, candidate),
       feedback: this.buildFeedback({
@@ -433,7 +448,8 @@ export class AgamCandidateMeService extends BaseService {
       uploaded: paperwork.map((document) => ({
         id: document.id,
         name: document.name,
-        document_type: document.document_type,
+        // An extra document shows the name the candidate gave it.
+        document_type: document.document_type === "מסמך אחר" && document.notes ? document.notes : document.document_type,
         approved: Boolean(document.approved_at),
         created_at: document.created_at,
       })),

@@ -49,6 +49,7 @@ export async function GET(_request: Request, context: RouteContext) {
     },
     attempt,
     review: examService.reviewKey(exam, attempt),
+    practiceKey: examService.practiceKey(exam),
   });
 }
 

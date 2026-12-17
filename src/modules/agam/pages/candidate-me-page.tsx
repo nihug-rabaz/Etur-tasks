@@ -143,6 +143,42 @@ function FileAccordion({
   );
 }
 
+/** The candidate ticks what he has done. Only items open for his cycle right now are listed. */
+function Bahad1ChecklistTicks({ items }: { items: CandidateMePayload["checklist"] }) {
+  const [done, setDone] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(items.map((item) => [item.id, item.done])),
+  );
+  if (items.length === 0) return null;
+  const toggle = (id: string) => {
+    const next = !done[id];
+    setDone((current) => ({ ...current, [id]: next }));
+    void agamFetch("/api/agam/me/checklist", { method: "PATCH", body: JSON.stringify({ itemId: id, done: next }) }).catch(() => {
+      setDone((current) => ({ ...current, [id]: !next }));
+      toast.error("השמירה נכשלה");
+    });
+  };
+  return (
+    <ul className="mb-4 space-y-1.5" aria-label="צ׳ק ליסט">
+      {items.map((item) => (
+        <li key={item.id}>
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg bg-surface-2/60 px-3 py-2.5 text-sm font-semibold text-text-primary">
+            <input
+              type="checkbox"
+              className="h-4 w-4 shrink-0 accent-[var(--accent-primary)]"
+              checked={Boolean(done[item.id])}
+              onChange={() => toggle(item.id)}
+            />
+            <span className={done[item.id] ? "text-text-muted line-through" : ""}>{item.label}</span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Extra documents the candidate names himself are stored under this type. */
+const EXTRA_DOC_TYPE = "מסמך אחר";
+
 function EmptyHint({ text }: { text: string }) {
   return <p className="py-2 text-center text-sm font-semibold text-text-muted">{text}</p>;
 }
@@ -152,7 +188,7 @@ export function AgamCandidateMePage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
-  const [extraType, setExtraType] = useState("מסמך אחר");
+  const [extraTitle, setExtraTitle] = useState("");
   const [docsGuideOpen, setDocsGuideOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const sportsInputRef = useRef<HTMLInputElement>(null);
@@ -192,6 +228,7 @@ export function AgamCandidateMePage() {
     try {
       const form = new FormData();
       form.set("documentType", documentType);
+      if (documentType === EXTRA_DOC_TYPE && extraTitle.trim()) form.set("title", extraTitle.trim());
       form.set("file", file);
       const response = await fetch("/api/agam/me/documents", { method: "POST", body: form });
       const data = (await response.json().catch(() => ({}))) as {
@@ -208,6 +245,7 @@ export function AgamCandidateMePage() {
         throw new Error(data.error || fallback);
       }
       await load();
+      if (documentType === EXTRA_DOC_TYPE) setExtraTitle("");
       toast.success(successMessage);
     } catch (uploadError) {
       toast.error(uploadError instanceof Error ? uploadError.message : "העלאה נכשלה");
@@ -566,24 +604,20 @@ export function AgamCandidateMePage() {
             מסמך נוסף
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <select
+            <input
               className="ui-field h-11 w-full flex-1 rounded-lg bg-surface-1 px-3 text-sm font-semibold text-text-primary outline-none"
-              value={extraType}
-              onChange={(event) => setExtraType(event.target.value)}
-            >
-              {documents.docTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
+              value={extraTitle}
+              maxLength={120}
+              placeholder="שם / תיאור המסמך"
+              onChange={(event) => setExtraTitle(event.target.value)}
+            />
             <button
               type="button"
               className={`${primaryButtonClass} h-11 w-full sm:w-auto`}
-              disabled={uploadingKey === extraType}
-              onClick={() => pickFile(extraType)}
+              disabled={uploadingKey === EXTRA_DOC_TYPE || !extraTitle.trim()}
+              onClick={() => pickFile(EXTRA_DOC_TYPE)}
             >
-              {uploadingKey === extraType ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+              {uploadingKey === EXTRA_DOC_TYPE ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
               העלאה
             </button>
           </div>
@@ -612,7 +646,20 @@ export function AgamCandidateMePage() {
         ) : null}
       </FileAccordion>
 
-      <FileAccordion icon={FolderOpen} title={BAHAD1_CHECKLIST_FOLDER.title} tone="slate" iconTone="rose">
+      <FileAccordion
+        icon={FolderOpen}
+        title={BAHAD1_CHECKLIST_FOLDER.title}
+        tone="slate"
+        iconTone="rose"
+        badge={
+          payload.checklist.length > 0 ? (
+            <span className="rounded-md bg-surface-1/80 px-1.5 py-0.5 text-2xs font-bold tabular-nums text-text-muted">
+              {payload.checklist.filter((item) => item.done).length}/{payload.checklist.length}
+            </span>
+          ) : undefined
+        }
+      >
+        <Bahad1ChecklistTicks items={payload.checklist} />
         <Bahad1ChecklistFolderList />
       </FileAccordion>
 

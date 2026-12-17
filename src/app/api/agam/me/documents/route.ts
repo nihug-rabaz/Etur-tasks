@@ -36,6 +36,8 @@ export async function POST(request: Request) {
 
   const form = await request.formData();
   const documentType = String(form.get("documentType") ?? "").trim();
+  // "מסמך נוסף": the candidate names it himself (no type list, 2026-12-17).
+  const title = String(form.get("title") ?? "").trim().slice(0, 120);
   const rawFile = form.get("file");
   if (!(rawFile instanceof Blob) || !documentType) {
     return NextResponse.json({ error: "חסרים שדות" }, { status: 400 });
@@ -63,7 +65,7 @@ export async function POST(request: Request) {
       file_url: fileUrl,
       document_type: documentType,
       upload_source: "candidate",
-      notes: null,
+      notes: title || null,
       uploaded_by_name: candidate.full_name,
       file_size: file.size,
       content_type: file.type || null,
@@ -71,7 +73,7 @@ export async function POST(request: Request) {
     await new AgamCandidateService().addTimeline({
       candidate_id: candidate.id,
       event_type: "document",
-      title: `הועלה מסמך ע״י מועמד: ${sanitizeFileName(file.name)}`,
+      title: `הועלה מסמך ע״י מועמד: ${title || sanitizeFileName(file.name)}`,
       actor_name: candidate.full_name,
       stage_key: "documents",
     });
