@@ -52,7 +52,8 @@ export type TimelineNodeSize = "sm" | "lg" | "xl";
 /** Rail node size: בה״ד 1 is the milestone, tests are minor stops, everything else is a full day. */
 export function timelineNodeSize(type: AgamDashboardTimelineEventType): TimelineNodeSize {
   if (type === "bahad1") return "xl";
-  if (type === "fitness_test" || type === "theory_test" || type === "mabdak" || type === "smach_test") return "sm";
+  // מבדקים is a main milestone (left side) since 2026-12-17.
+  if (type === "fitness_test" || type === "theory_test" || type === "smach_test") return "sm";
   return "lg";
 }
 

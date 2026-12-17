@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ChevronLeft } from "lucide-react";
 import { candidateGaps } from "@/modules/agam/lib/gaps";
+import { candidateToneRowClass } from "@/modules/agam/lib/candidate-tone";
 import { Badge } from "@/components/ds/badge";
 import { STATUS_LABELS, STATUS_TONE } from "@/modules/agam/lib/stages";
 import type { AgamCandidate, AgamCandidateStatus, AgamStageSummary } from "@/modules/agam/types";
@@ -79,7 +80,7 @@ export function CandidateRosterTable({
               <tr
                 key={candidate.id}
                 onClick={() => router.push(href)}
-                className="group cursor-pointer transition-colors hover:bg-accent-primary/[0.04] [&:not(:first-child)]:ds-divider-t"
+                className={`group cursor-pointer transition-colors hover:bg-accent-primary/[0.04] [&:not(:first-child)]:ds-divider-t ${candidateToneRowClass(candidate.rank_color)}`}
               >
                 <td className="py-3 pe-3 ps-4">
                   {rank != null ? (

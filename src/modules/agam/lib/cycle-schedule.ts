@@ -77,11 +77,15 @@ export function materializeScheduleEvents(cycle: AgamCycle): AgamTimelineEventIt
  * The cycle timeline: the fixed schedule milestones plus events added to this cycle by hand
  * (e.g. a second מבדקים day). Global events without a cycle are not shown.
  */
+const TIMELINE_HIDDEN_KEYS = new Set<string>(["fitness_test"]);
+
 export function buildCycleTimelineEvents(
   cycle: AgamCycle | null,
   extraEvents: AgamTimelineEventItem[] = [],
 ): AgamTimelineEventItem[] {
   if (!cycle) return [];
   const own = extraEvents.filter((event) => event.cycle_id === cycle.id);
-  return sortTimelineEvents([...materializeScheduleEvents(cycle), ...own]);
+  // The first fitness test stays in the cycle schedule and stages, but not on the timeline (2026-12-17).
+  const milestones = materializeScheduleEvents(cycle).filter((event) => !TIMELINE_HIDDEN_KEYS.has(event.schedule_key ?? ""));
+  return sortTimelineEvents([...milestones, ...own]);
 }

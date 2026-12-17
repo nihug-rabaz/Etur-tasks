@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { candidateToneRowClass } from "@/modules/agam/lib/candidate-tone";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import {
   buildCandidateListExportColumns,
@@ -38,11 +39,6 @@ import {
 } from "@/components/ds";
 import type { AgamCandidate, AgamStageKey, AgamStageSummary } from "@/modules/agam/types";
 
-const RANK_COLOR_LABELS: Record<string, string> = {
-  green: "ירוק",
-  orange: "כתום",
-  red: "אדום",
-};
 
 const ghostIconClass = buttonClass({ variant: "ghost", size: "icon-sm" });
 
@@ -242,7 +238,7 @@ export function AgamCandidatesTable({
                 return (
                   <article
                     key={candidate.id}
-                    className="group flex flex-col rounded-card bg-surface-1 p-4 shadow-card transition hover:shadow-raised"
+                    className={`group flex flex-col rounded-card bg-surface-1 p-4 shadow-card transition hover:shadow-raised ${candidateToneRowClass(candidate.rank_color)}`}
                   >
                     <div className="flex items-start gap-3">
                       <Avatar name={candidate.full_name} />
@@ -272,14 +268,6 @@ export function AgamCandidatesTable({
                           {candidate.cycle_name || "—"}
                         </span>
                       </div>
-                      {candidate.rank_color ? (
-                        <div className="flex justify-between gap-2">
-                          <span className="text-text-muted">דירוג</span>
-                          <span className="font-semibold text-text-primary">
-                            {RANK_COLOR_LABELS[candidate.rank_color] ?? candidate.rank_color}
-                          </span>
-                        </div>
-                      ) : null}
                       {exceptional ? (
                         <div className="flex items-center gap-1.5 pt-0.5 font-semibold text-text-primary">
                           <AlertTriangle size={13} className="text-tone-danger-ink" />

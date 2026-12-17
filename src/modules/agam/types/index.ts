@@ -37,6 +37,7 @@ export interface AgamRankingRow {
   planning_index: number | null;
   dapar: number | null;
   cycle_rank: number | null;
+  rank_color: AgamRankColor | null;
   day_average: number | null;
   prep_average: number | null;
   smach_average: number | null;

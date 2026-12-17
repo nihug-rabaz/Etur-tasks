@@ -434,7 +434,7 @@ export class AgamCycleService extends BaseService {
     return db<AgamRankingRow[]>`
       select
         cand.id, cand.full_name, cand.personal_number, cand.status, cand.planning_index, cand.dapar,
-        cand.cycle_rank,
+        cand.cycle_rank, cand.rank_color,
         (
           select round(avg(coalesce(ev.final_score, ev.weighted_score))::numeric, 1)::float
           from agam_day_evaluations ev where ev.candidate_id = cand.id

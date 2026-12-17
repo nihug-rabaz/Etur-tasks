@@ -112,18 +112,6 @@ type FilePayload = {
   currentUserName: string;
 };
 
-const RANK_COLORS: Record<string, { label: string; className: string }> = {
-  green: { label: "ירוק", className: "bg-surface-2 text-text-primary" },
-  orange: { label: "כתום", className: "bg-[var(--agam-orange-soft)] text-text-primary" },
-  red: { label: "אדום", className: "bg-surface-2 text-text-primary" },
-};
-
-const RANK_DOTS: Record<string, string> = {
-  green: "bg-tone-success",
-  orange: "bg-[var(--agam-orange,#f97316)]",
-  red: "bg-tone-danger",
-};
-
 export function AgamCandidateFilePage() {
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
@@ -245,6 +233,15 @@ export function AgamCandidateFilePage() {
     </div>
   );
 }
+
+/** כ״מ — limited-fitness categories. Placeholder list until the officers team sends theirs (2026-12-17). */
+const KM_OPTIONS = [
+  "מגבלה בריצה",
+  "מגבלה בשכיבות סמיכה",
+  "מגבלה בריצה ובשכיבות סמיכה",
+  "פטור מלא מכושר",
+  "מגבלה זמנית",
+];
 
 const GAP_HINTS: Record<string, string> = {
   "הקצאת קבע- נקלט בסיפוח": "תאריך השחרור עד כחודשיים אחרי הקליטה לבה״ד 1 (קק״צ)",
@@ -1119,7 +1116,6 @@ function CandidateProfileCard({
   const [releaseDate, setReleaseDate] = useState(candidate.release_date ? toDateInputValue(candidate.release_date) : "");
   const [kahas, setKahas] = useState(candidate.kahas?.toString() ?? "");
   const [tash, setTash] = useState(candidate.tash?.toString() ?? "");
-  const [rankColor, setRankColor] = useState(candidate.rank_color ?? "");
   const [needsSakmar, setNeedsSakmar] = useState(
     candidate.needs_sakmar == null ? "" : candidate.needs_sakmar ? "yes" : "no",
   );
@@ -1151,7 +1147,6 @@ function CandidateProfileCard({
     setReleaseDate(candidate.release_date ? toDateInputValue(candidate.release_date) : "");
     setKahas(candidate.kahas?.toString() ?? "");
     setTash(candidate.tash?.toString() ?? "");
-    setRankColor(candidate.rank_color ?? "");
     setNeedsSakmar(candidate.needs_sakmar == null ? "" : candidate.needs_sakmar ? "yes" : "no");
     setMabdakApproval(candidate.mabdak_approval == null ? "" : candidate.mabdak_approval ? "yes" : "no");
     setMedicalIssue(candidate.medical_issue == null ? "" : candidate.medical_issue ? "yes" : "no");
@@ -1192,7 +1187,6 @@ function CandidateProfileCard({
           release_date: releaseDate || null,
           kahas: kahas ? Number(kahas) : null,
           tash: tash ? Number(tash) : null,
-          rank_color: rankColor || null,
           needs_sakmar: needsSakmar ? needsSakmar === "yes" : null,
           mabdak_approval: mabdakApproval ? mabdakApproval === "yes" : null,
           medical_issue: medicalIssue ? medicalIssue === "yes" : null,
@@ -1264,7 +1258,7 @@ function CandidateProfileCard({
 
   const notes = [
     { key: "exemptions", label: "פטורים", icon: ShieldCheck, tone: "slate" as const, value: exemptions, setter: setExemptions },
-    { key: "km", label: "כ״מ", icon: FileText, tone: "violet" as const, value: km, setter: setKm },
+    { key: "km", label: "כ״מ (כושר מוגבל)", icon: FileText, tone: "violet" as const, value: km, setter: setKm },
   ];
 
   const autoGaps = derivedGaps({
@@ -1474,12 +1468,6 @@ function CandidateProfileCard({
           </span>
         </div>
         <div className="flex items-center gap-2">
-          {rankColor && !isEditing ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-text-primary">
-              <span className={`h-2.5 w-2.5 rounded-full ${RANK_DOTS[rankColor] ?? "bg-tone-neutral"}`} />
-              דירוג {RANK_COLORS[rankColor]?.label ?? rankColor}
-            </span>
-          ) : null}
           {canEvaluate && !editing ? (
             <button
               type="button"
@@ -1553,17 +1541,6 @@ function CandidateProfileCard({
           <CaseSectionHead icon={Gauge} title="נתוני צוות" tone="emerald" centered />
           <CaseRows>
               {selectRow("קה״ס", kahas, setKahas, ["40", "41", "42", "43"], kahas)}
-              {selectRow(
-                "צבע דירוג",
-                rankColor,
-                setRankColor,
-                [
-                  ["green", "ירוק"],
-                  ["orange", "כתום"],
-                  ["red", "אדום"],
-                ],
-                rankColor ? (RANK_COLORS[rankColor]?.label ?? rankColor) : "",
-              )}
               <CaseRow label="הכנות לבה״ד 1">
                 <dd className="flex min-w-0 items-center gap-2">
                   <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
@@ -1635,7 +1612,16 @@ function CandidateProfileCard({
           <div key={note.key} className="break-inside-avoid">
             <CaseSectionHead icon={note.icon} title={note.label} tone={note.tone} centered />
             <div className="px-4 py-3">
-              {isEditing ? (
+              {isEditing && note.key === "km" ? (
+                <select className={fieldClass} value={note.value} onChange={(event) => note.setter(event.target.value)}>
+                  <option value="">ללא כושר מוגבל</option>
+                  {[...KM_OPTIONS, ...(note.value && !KM_OPTIONS.includes(note.value) ? [note.value] : [])].map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              ) : isEditing ? (
                 <textarea
                   className={fieldClass}
                   rows={3}

@@ -346,9 +346,6 @@ export function AgamTimelineStrip({
                         className="agam-timeline__card-btn"
                         onClick={() => openEvent(event)}
                       >
-                        <span className="agam-timeline__type">
-                          {TIMELINE_EVENT_LABELS[event.event_type]}
-                        </span>
                         <h3 className="agam-timeline__title">{event.title}</h3>
                         {event.notes ? (
                           <p className="agam-timeline__notes">{event.notes}</p>

@@ -23,7 +23,8 @@ import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { canEvaluate } from "@/modules/agam/lib/permissions";
 import { STATUS_LABELS } from "@/modules/agam/lib/stages";
 import { pageShellClass, panelClass, panelPadClass, primaryButtonClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
-import type { AgamCycle, AgamRankingRow } from "@/modules/agam/types";
+import type { AgamCycle, AgamRankColor, AgamRankingRow } from "@/modules/agam/types";
+import { CANDIDATE_TONES, candidateToneRowClass } from "@/modules/agam/lib/candidate-tone";
 import type { ModuleRole } from "@/shared/modules/types";
 
 type RankingPayload = { cycle: AgamCycle; rows: AgamRankingRow[]; role: ModuleRole };
@@ -274,14 +275,7 @@ export function AgamCycleRankingPage() {
           </div>
           <ul className="space-y-2">
             {unranked.map((row) => (
-              <li
-                key={row.id}
-                className="flex items-center gap-3 rounded-2xl bg-surface-2/60 px-3 py-2.5"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-1 text-sm font-bold text-text-muted">
-                  –
-                </span>
-                <CandidateSummary row={row} />
+              <UnrankedItem key={row.id} row={row}>
                 {editable ? (
                   <button
                     type="button"
@@ -292,7 +286,7 @@ export function AgamCycleRankingPage() {
                     לדירוג
                   </button>
                 ) : null}
-              </li>
+              </UnrankedItem>
             ))}
           </ul>
         </section>
@@ -320,13 +314,14 @@ function RankingItem({
 }) {
   const controls = useDragControls();
   const podium = PODIUM_TONES[rank - 1];
+  const [tone, setTone] = useState<AgamRankColor | null>(row.rank_color ?? null);
 
   return (
     <Reorder.Item
       value={row}
       dragListener={false}
       dragControls={controls}
-      className="group relative flex items-center gap-3 rounded-2xl bg-surface-1 px-3 py-2.5 shadow-card"
+      className={`group relative flex items-center gap-3 rounded-2xl bg-surface-1 px-3 py-2.5 shadow-card ${candidateToneRowClass(tone)}`}
       whileDrag={{ scale: 1.015, boxShadow: "0 14px 32px rgba(22,24,29,0.16)", zIndex: 10 }}
     >
       {editable ? (
@@ -349,6 +344,8 @@ function RankingItem({
       </span>
 
       <CandidateSummary row={row} />
+
+      <TonePicker candidateId={row.id} value={tone} onChange={setTone} />
 
       {editable ? (
         <div className="ms-auto flex shrink-0 items-center gap-0.5">
@@ -382,6 +379,62 @@ function RankingItem({
         </div>
       ) : null}
     </Reorder.Item>
+  );
+}
+
+function UnrankedItem({ row, children }: { row: AgamRankingRow; children: React.ReactNode }) {
+  const [tone, setTone] = useState<AgamRankColor | null>(row.rank_color ?? null);
+  return (
+    <li className={`flex items-center gap-3 rounded-2xl bg-surface-2/60 px-3 py-2.5 ${candidateToneRowClass(tone)}`}>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-1 text-sm font-bold text-text-muted">
+        –
+      </span>
+      <CandidateSummary row={row} />
+      <TonePicker candidateId={row.id} value={tone} onChange={setTone} />
+      {children}
+    </li>
+  );
+}
+
+/** Manager's call on the candidate: green / yellow / red — tints the candidate's rows everywhere. */
+function TonePicker({
+  candidateId,
+  value,
+  onChange,
+}: {
+  candidateId: string;
+  value: AgamRankColor | null;
+  onChange: (next: AgamRankColor | null) => void;
+}) {
+  const choose = (next: AgamRankColor) => {
+    const target = value === next ? null : next;
+    const previous = value;
+    onChange(target);
+    void agamFetch(`/api/agam/candidates/${candidateId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ rank_color: target }),
+    }).catch(() => {
+      onChange(previous);
+      toast.error("שמירת הסימון נכשלה");
+    });
+  };
+  return (
+    <div className="flex shrink-0 items-center gap-1" role="radiogroup" aria-label="סימון מועמד">
+      {CANDIDATE_TONES.map((tone) => (
+        <button
+          key={tone.key}
+          type="button"
+          role="radio"
+          aria-checked={value === tone.key}
+          title={tone.label}
+          aria-label={tone.label}
+          onClick={() => choose(tone.key)}
+          className={`h-5 w-5 rounded-full ${tone.dot} transition ${
+            value === tone.key ? "ring-2 ring-offset-2 ring-offset-surface-1 ring-text-primary/60" : "opacity-30 hover:opacity-80"
+          }`}
+        />
+      ))}
+    </div>
   );
 }
 
