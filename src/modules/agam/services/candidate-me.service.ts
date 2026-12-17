@@ -27,7 +27,11 @@ import {
   AgamCandidateExamService,
   type CandidateExamBoardItem,
 } from "@/modules/agam/services/candidate-exam.service";
-import type { AgamCandidate, AgamDocument, AgamExamResult, AgamQuestion } from "@/modules/agam/types";
+import type { AgamCandidate, AgamCycle, AgamDocument, AgamExamResult, AgamQuestion, AgamTimelineEventItem } from "@/modules/agam/types";
+import { AgamCycleService } from "@/modules/agam/services/cycle.service";
+import { AgamTimelineEventService } from "@/modules/agam/services/timeline-event.service";
+import { buildCycleTimelineEvents } from "@/modules/agam/lib/cycle-schedule";
+import { candidateGaps } from "@/modules/agam/lib/gaps";
 
 /** One scored area with the evaluator's written note (only what the candidate may see). */
 export type CandidateFeedbackItem = {
@@ -81,6 +85,10 @@ export type CandidateMePayload = {
     status_label: string;
   };
   stages: Awaited<ReturnType<AgamCandidateService["getTrackProgress"]>>;
+  /** The cycle's timeline, the same one managers see (read-only for the candidate). */
+  timeline: { cycle: AgamCycle | null; events: AgamTimelineEventItem[] };
+  /** Gaps on the candidate's file — what still blocks him (also shown to managers). */
+  gaps: string[];
   currentStage: Awaited<ReturnType<AgamCandidateService["getTrackProgress"]>>[number] | null;
   personalDetails: Array<{
     section: string;
@@ -151,6 +159,18 @@ export class AgamCandidateMeService extends BaseService {
     return candidate;
   }
 
+  private async loadTimeline(cycleId: string | null): Promise<CandidateMePayload["timeline"]> {
+    if (!cycleId) return { cycle: null, events: [] };
+    try {
+      const cycle = await new AgamCycleService().getById(cycleId);
+      if (!cycle) return { cycle: null, events: [] };
+      const extra = await new AgamTimelineEventService().listForCycle(cycle.id);
+      return { cycle, events: buildCycleTimelineEvents(cycle, extra) };
+    } catch {
+      return { cycle: null, events: [] };
+    }
+  }
+
   public async buildPayload(candidate: AgamCandidate): Promise<CandidateMePayload> {
     const [
       stages,
@@ -178,6 +198,7 @@ export class AgamCandidateMeService extends BaseService {
         this.examResults.listByCandidate(candidate.id),
         this.questions.listAll(),
       ]);
+    const timeline = await this.loadTimeline(candidate.cycle_id);
 
     const questionnaire = (candidate.questionnaire_data ?? {}) as Record<string, unknown>;
 
@@ -193,6 +214,8 @@ export class AgamCandidateMeService extends BaseService {
         status_label: STATUS_LABELS[candidate.status] ?? candidate.status,
       },
       stages,
+      timeline,
+      gaps: candidateGaps(candidate),
       currentStage: stages.find((stage) => stage.state === "current") ?? null,
       personalDetails: this.personalDetails(questions, questionnaire, candidate),
       feedback: this.buildFeedback({

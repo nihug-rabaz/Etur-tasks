@@ -260,3 +260,29 @@ export function CandidateFeedbackCard({ feedback }: { feedback: CandidateFeedbac
     </>
   );
 }
+
+/**
+ * Selection day + prep day feedback inline, for the candidate's "ציונים והערכות" section
+ * (2026-12-17: no separate "יום מיונים" / "יום מכין" tabs — every score lives under ציונים).
+ */
+export function CandidateFeedbackInline({ feedback }: { feedback: CandidateFeedback }) {
+  const hasSelection = feedback.selectionDay.evaluations.length + feedback.selectionDay.interviews.length > 0;
+  const hasPrep = feedback.prepDay.length > 0;
+  if (!hasSelection && !hasPrep) return null;
+  return (
+    <div className="space-y-4">
+      {hasSelection ? (
+        <div className="space-y-2">
+          <p className="text-2xs font-extrabold text-text-muted">יום מיונים</p>
+          <SelectionDay data={feedback.selectionDay} />
+        </div>
+      ) : null}
+      {hasPrep ? (
+        <div className="space-y-2">
+          <p className="text-2xs font-extrabold text-text-muted">יום מכין</p>
+          <PrepDay rows={feedback.prepDay} />
+        </div>
+      ) : null}
+    </div>
+  );
+}

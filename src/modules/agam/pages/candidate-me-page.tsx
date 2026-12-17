@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
+  AlertTriangle,
   Activity,
   Check,
   ClipboardList,
@@ -21,9 +22,10 @@ import {
   type CaseTone,
 } from "@/modules/agam/components/case-file-kit";
 import { CandidateNotificationsPrompt } from "@/modules/agam/components/candidate-notifications-prompt";
+import { AgamTimelineStrip } from "@/modules/agam/components/timeline-strip";
 import { Bahad1ChecklistFolderList } from "@/modules/agam/components/bahad1-checklist-folder";
 import { BAHAD1_CHECKLIST_FOLDER } from "@/modules/agam/lib/bahad1-checklist";
-import { CandidateFeedbackCard } from "@/modules/agam/components/candidate-feedback";
+import { CandidateFeedbackInline } from "@/modules/agam/components/candidate-feedback";
 import { Modal } from "@/components/ui/modal";
 import { EXAM_GROUPS, ExamsBoard, type ExamGroup } from "@/modules/agam/components/test-results-cards";
 import { CandidateKnowledgeExams } from "@/modules/agam/components/candidate-knowledge-exams";
@@ -94,6 +96,7 @@ function FieldChip({
 }
 
 function FileAccordion({
+  id,
   icon,
   title,
   tone,
@@ -102,6 +105,7 @@ function FileAccordion({
   defaultOpen = false,
   children,
 }: {
+  id?: string;
   icon: IconType;
   title: string;
   tone: CaseTone;
@@ -111,8 +115,20 @@ function FileAccordion({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  // A route stage links here (e.g. #me-documents): open the section and bring it into view.
+  useEffect(() => {
+    if (!id) return;
+    const sync = () => {
+      if (window.location.hash !== `#${id}`) return;
+      setOpen(true);
+      window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [id]);
   return (
-    <section className={caseCardClass}>
+    <section id={id} className={`${caseCardClass} scroll-mt-24`}>
       <CaseSectionHead
         icon={icon}
         title={title}
@@ -235,7 +251,10 @@ export function AgamCandidateMePage() {
 
   const { candidate, stages, personalDetails, scores, sportsResults, documents } = payload;
   const requiredDone = documents.required.filter((row) => row.uploaded).length;
-  const hasScoreDetails = scores.smach.length > 0;
+  const hasScoreDetails =
+    scores.smach.length > 0 ||
+    payload.feedback.prepDay.length > 0 ||
+    payload.feedback.selectionDay.evaluations.length + payload.feedback.selectionDay.interviews.length > 0;
   const testsByKey = new Map(scores.tests.map((test) => [test.key, test]));
   const examGroups: ExamGroup[] = EXAM_GROUPS.map((group) => ({
     id: group.id,
@@ -309,9 +328,10 @@ export function AgamCandidateMePage() {
           </div>
           <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {stages.map((stage) => (
-              <li
-                key={stage.key}
-                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm ${
+              <li key={stage.key}>
+                <a
+                href={stage.key === "documents" ? "#me-documents" : "#me-scores"}
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm transition hover:border-text-primary/40 ${
                   stage.state === "current"
                     ? "border-text-primary/50 bg-surface-2/70 font-extrabold text-text-primary"
                     : stage.state === "done"
@@ -324,11 +344,33 @@ export function AgamCandidateMePage() {
                   {stage.state === "done" ? <Check size={12} strokeWidth={3} className="text-tone-success-ink" /> : null}
                   {stage.state === "done" ? "הושלם" : stage.state === "current" ? "נוכחי" : "ממתין"}
                 </span>
+                </a>
               </li>
             ))}
           </ol>
         </div>
       </section>
+
+      {payload.gaps.length > 0 ? (
+        <section className="rounded-card border border-tone-warning/40 bg-tone-warning/10 px-4 py-3.5" aria-label="פערים">
+          <p className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-tone-warning-ink">
+            <AlertTriangle size={15} />
+            פערים שעוד צריך לסגור
+          </p>
+          <ul className="flex flex-wrap gap-1.5">
+            {payload.gaps.map((gap) => (
+              <li key={gap} className="rounded-full bg-surface-1/80 px-2.5 py-1 text-xs font-bold text-text-primary">
+                {gap}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {payload.timeline.events.length > 0 ? (
+        <AgamTimelineStrip events={payload.timeline.events} cycle={payload.timeline.cycle} />
+      ) : null}
+
 
       <FileAccordion
         icon={UserRound}
@@ -365,13 +407,13 @@ export function AgamCandidateMePage() {
         )}
       </FileAccordion>
 
-      <CandidateFeedbackCard feedback={payload.feedback} />
 
       <CandidateKnowledgeExams initialExams={payload.knowledgeExams} />
 
       <ExamsBoard groups={examGroups} defaultOpen={false} />
 
       <FileAccordion
+        id="me-scores"
         icon={GraduationCap}
         title="ציונים והערכות"
         tone="slate"
@@ -384,6 +426,7 @@ export function AgamCandidateMePage() {
       >
         <div className="space-y-4">
           {!hasScoreDetails ? <EmptyHint text="עדיין אין הערכות בתיק." /> : null}
+          <CandidateFeedbackInline feedback={payload.feedback} />
 
           {scores.smach.length > 0 ? (
             <div className="space-y-2">
@@ -456,6 +499,7 @@ export function AgamCandidateMePage() {
       </FileAccordion>
 
       <FileAccordion
+        id="me-documents"
         icon={FileUp}
         title="מסמכים"
         tone="slate"
