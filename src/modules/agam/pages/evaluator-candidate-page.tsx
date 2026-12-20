@@ -282,7 +282,7 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
 
   if (form && formMeta) {
     const formMissing =
-      payload.entries[form]?.mineId != null
+      payload.me.role !== "user" || payload.entries[form]?.mineId != null
         ? []
         : entryBlockers(form, { hasQuestionnaire: payload.candidate.hasQuestionnaire, entries: payload.entries });
     return (
@@ -365,7 +365,11 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
               date={meta.date(cycle)}
               recommendation={payload.interviewRecommendation}
               canEvaluate={payload.canEvaluate}
-              missing={entryBlockers(meta.kind, { hasQuestionnaire: payload.candidate.hasQuestionnaire, entries })}
+              missing={
+                payload.me.role === "user"
+                  ? entryBlockers(meta.kind, { hasQuestionnaire: payload.candidate.hasQuestionnaire, entries })
+                  : []
+              }
               onOpen={() => openForm(meta.kind)}
             />
           ))}

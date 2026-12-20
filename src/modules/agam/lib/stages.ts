@@ -258,3 +258,10 @@ export const STAGE_VIEWS: Array<{
     actionLabel: "פתח החלטה סופית",
   },
 ];
+
+/** Names of the four test attempts (Yair, 2026-12-20): 1 = the prep day, then a retake, then two in סמ״ח. */
+export const ATTEMPT_LABELS = ["יום מכין", "מבחן 2", "סמ״ח מבחן 1", "סמ״ח מבחן 2"] as const;
+
+export function attemptLabel(attempt: number): string {
+  return ATTEMPT_LABELS[attempt - 1] ?? `מבחן ${attempt}`;
+}

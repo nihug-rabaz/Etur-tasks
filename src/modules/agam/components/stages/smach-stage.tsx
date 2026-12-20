@@ -17,7 +17,7 @@ import {
 } from "@/modules/agam/lib/stages";
 import { fieldClass, primaryButtonClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
 import type { AgamExamResult, AgamSmachDecision, AgamSmachEvaluation } from "@/modules/agam/types";
-import { THRESHOLD_TESTS } from "@/modules/agam/lib/stages";
+import { THRESHOLD_TESTS, attemptLabel } from "@/modules/agam/lib/stages";
 import { examResultValue } from "@/modules/agam/lib/exam-results";
 
 function averageScores(values: Array<number | null | undefined>): number | null {
@@ -308,7 +308,7 @@ function SmachTestsSummary({ results }: { results: AgamExamResult[] }) {
                             : "bg-surface-1 text-text-primary"
                     }`}
                   >
-                    <span className="text-2xs font-semibold opacity-70">ניסיון {index + 1}</span>
+                    <span className="text-2xs font-semibold opacity-70">{attemptLabel(index + 1)}</span>
                     <span dir="ltr">{attempt.value ?? "—"}</span>
                   </span>
                 ))}

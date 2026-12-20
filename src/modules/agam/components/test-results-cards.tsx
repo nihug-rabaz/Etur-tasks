@@ -13,6 +13,7 @@ import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { examResultValue } from "@/modules/agam/lib/exam-results";
 import { primaryButtonClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
 import {
+  attemptLabel,
   THRESHOLD_PASS,
   THRESHOLD_TESTS,
   computeThresholdPass,
@@ -177,7 +178,7 @@ function ExamGroupPanel({
           <table className="w-full table-fixed overflow-hidden rounded-md bg-surface-1 text-center">
             <thead>
               <tr className="text-2xs font-extrabold text-text-muted">
-                <th className="w-[3.25rem] px-1.5 py-2 text-start font-extrabold">ניסיון</th>
+                <th className="px-1.5 py-2 text-start font-extrabold">מבחן</th>
                 {group.columns.map((column) => (
                   <th key={column.label} className="px-1 py-2 font-extrabold leading-tight">
                     {column.label}
@@ -189,7 +190,7 @@ function ExamGroupPanel({
               {ATTEMPTS.map((attempt, index) => (
                 <tr key={attempt} className="border-t border-border-weak/50">
                   <td className="whitespace-nowrap px-1.5 py-2 text-start text-2xs font-bold text-text-secondary">
-                    מבחן {attempt}
+                    {attemptLabel(Number(attempt))}
                   </td>
                   {group.columns.map((column) => (
                     <td key={column.label} className="px-1 py-1.5">
@@ -382,7 +383,7 @@ function ExamsEditor({
               ))}
               {ATTEMPTS.map((attempt, index) => (
                 <Fragment key={attempt}>
-                  <span className="text-sm font-bold text-text-secondary">מבחן {attempt}</span>
+                  <span className="text-sm font-bold text-text-secondary">{attemptLabel(Number(attempt))}</span>
                   {group.columns.map((column) => {
                     const cell = column.cells[index];
                     return cell ? (

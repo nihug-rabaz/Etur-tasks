@@ -351,15 +351,18 @@ function CandidateStageCard({
   candidate,
   meta,
   canEvaluate,
+  gated = false,
 }: {
   candidate: EvaluatorRosterItem;
   meta: EvaluatorEntryMeta;
   canEvaluate: boolean;
+  /** Evaluators only: managers may always fill (Yair, 2026-12-20). */
+  gated?: boolean;
 }) {
   const entry = candidate.entries[meta.kind];
   const tone = entryTone(entry);
   const href = `/agam/evaluate/${candidate.id}?form=${meta.kind}`;
-  const missing = tone === "mine" ? [] : entryBlockers(meta.kind, { hasQuestionnaire: candidate.hasQuestionnaire, entries: candidate.entries });
+  const missing = tone === "mine" || !gated ? [] : entryBlockers(meta.kind, { hasQuestionnaire: candidate.hasQuestionnaire, entries: candidate.entries });
   const lockedByOther = (meta.shared && tone === "others") || missing.length > 0;
   const Icon = meta.icon;
 
@@ -612,6 +615,7 @@ export function AgamEvaluatorHomePage() {
                     candidate={candidate}
                     meta={activeMeta}
                     canEvaluate={Boolean(payload?.canEvaluate)}
+                    gated={payload?.me.role === "user"}
                   />
                 </li>
               ))}
