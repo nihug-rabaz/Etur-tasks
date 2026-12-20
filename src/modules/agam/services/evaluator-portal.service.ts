@@ -1,4 +1,5 @@
 import { BaseService } from "@/services/base.service";
+import { hasQuestionnaireAnswers } from "@/modules/agam/lib/evaluator-entries";
 import type {
   AgamCandidate,
   AgamCycle,
@@ -33,6 +34,8 @@ export interface EvaluatorRosterItem {
   full_name: string;
   personal_number: string;
   command: string | null;
+  /** The pre-screening questionnaire was filled — needed before any evaluation. */
+  hasQuestionnaire: boolean;
   entries: Record<EvaluatorEntryKind, EvaluatorEntryState>;
 }
 
@@ -58,6 +61,7 @@ export interface EvaluatorCandidateView {
     command: string | null;
     direct_commander_name: string | null;
     direct_commander_role: string | null;
+    hasQuestionnaire: boolean;
   };
   entries: Record<EvaluatorEntryKind, EvaluatorEntryState>;
   interviewRecommendation: AgamRecommendation | null;
@@ -201,6 +205,7 @@ export class AgamEvaluatorPortalService extends BaseService {
         full_name: row.full_name,
         personal_number: row.personal_number,
         command: row.command,
+        hasQuestionnaire: hasQuestionnaireAnswers(row.questionnaire_data),
         entries: this.buildEntries(row.id, rows, userId),
       })),
     };
@@ -235,6 +240,7 @@ export class AgamEvaluatorPortalService extends BaseService {
         command: candidate.command,
         direct_commander_name: candidate.direct_commander_name,
         direct_commander_role: candidate.direct_commander_role,
+        hasQuestionnaire: hasQuestionnaireAnswers(candidate.questionnaire_data),
       },
       entries: this.buildEntries(candidateId, rows, userId),
       interviewRecommendation: latestInterview[0]?.recommendation ?? null,

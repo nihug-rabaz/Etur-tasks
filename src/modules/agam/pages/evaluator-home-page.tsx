@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Check, ChevronLeft, Lock, Loader2, Pencil, Plus, Search, Users } from "lucide-react";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { formatAgamDate } from "@/modules/agam/lib/date-format";
-import { EVALUATOR_ENTRIES, entryTone, type EvaluatorEntryMeta } from "@/modules/agam/lib/evaluator-entries";
+import { EVALUATOR_ENTRIES, entryTone, type EvaluatorEntryMeta, entryBlockers } from "@/modules/agam/lib/evaluator-entries";
 import { fieldClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
 import { Card, EmptyState, LoadingState, PageHeader, PageShell, SearchField, Tabs } from "@/components/ds";
 import type {
@@ -359,7 +359,8 @@ function CandidateStageCard({
   const entry = candidate.entries[meta.kind];
   const tone = entryTone(entry);
   const href = `/agam/evaluate/${candidate.id}?form=${meta.kind}`;
-  const lockedByOther = meta.shared && tone === "others";
+  const missing = tone === "mine" ? [] : entryBlockers(meta.kind, { hasQuestionnaire: candidate.hasQuestionnaire, entries: candidate.entries });
+  const lockedByOther = (meta.shared && tone === "others") || missing.length > 0;
   const Icon = meta.icon;
 
   const statusLabel =
@@ -373,9 +374,11 @@ function CandidateStageCard({
           ? entry.count === 1
             ? "מעריך אחד מילא"
             : `${entry.count} מעריכים מילאו`
-          : meta.shared
-            ? "טרם בוצע ראיון"
-            : "טרם הוספת הערכה";
+          : missing.length > 0
+            ? `חסר: ${missing.join(", ")}`
+            : meta.shared
+              ? "טרם בוצע ראיון"
+              : "טרם הוספת הערכה";
 
   const actionHref = canEvaluate && !lockedByOther ? href : `/agam/evaluate/${candidate.id}`;
 

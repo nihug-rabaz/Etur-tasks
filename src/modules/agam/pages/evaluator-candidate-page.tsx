@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Check, ClipboardCheck, Lock, Pencil, Phone, Plus, UserX } from "lucide-react";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { formatAgamDate } from "@/modules/agam/lib/date-format";
-import { EVALUATOR_ENTRIES, entryTone, type EvaluatorEntryMeta } from "@/modules/agam/lib/evaluator-entries";
+import { EVALUATOR_ENTRIES, entryTone, type EvaluatorEntryMeta, entryBlockers } from "@/modules/agam/lib/evaluator-entries";
 import { primaryButtonClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
 import { Avatar, Badge, Card, EmptyState, LoadingState, PageHeader, PageShell, SectionHeader } from "@/components/ds";
 import type {
@@ -75,7 +75,10 @@ function EntryRow({
   recommendation,
   canEvaluate,
   onOpen,
+  missing = [],
 }: {
+  /** What must exist before this can be filled (empty = may fill). */
+  missing?: string[];
   meta: EvaluatorEntryMeta;
   entry: EvaluatorEntryState;
   date: string | null;
@@ -126,7 +129,12 @@ function EntryRow({
       </div>
 
       {canEvaluate ? (
-        lockedByOther ? (
+        missing.length > 0 && tone !== "mine" ? (
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-tone-warning/10 px-2.5 py-1.5 text-2xs font-bold text-tone-warning-ink sm:max-w-[13rem]">
+            <Lock size={12} className="shrink-0" />
+            עוד לא אפשר למלא · חסר: {missing.join(", ")}
+          </span>
+        ) : lockedByOther ? (
           <span className="inline-flex items-center gap-1.5 text-2xs font-bold text-text-muted sm:max-w-[11rem]">
             <Lock size={12} className="shrink-0" />
             רק כותב הראיון יכול לערוך
@@ -273,6 +281,10 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
   const cycleName = cycle.cohort_year ? `${cycle.name} ${cycle.cohort_year}` : cycle.name;
 
   if (form && formMeta) {
+    const formMissing =
+      payload.entries[form]?.mineId != null
+        ? []
+        : entryBlockers(form, { hasQuestionnaire: payload.candidate.hasQuestionnaire, entries: payload.entries });
     return (
       <PageShell>
         <button type="button" onClick={() => closeForm(false)} className={BACK_LINK_CLASS}>
@@ -294,7 +306,11 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
         />
 
         <Card>
-          <FormBody form={form} candidateId={candidateId} payload={payload} onDone={closeForm} />
+          {formMissing.length > 0 ? (
+            <EmptyState icon={Lock} title="עוד לא אפשר למלא" hint={`חסר: ${formMissing.join(", ")}`} />
+          ) : (
+            <FormBody form={form} candidateId={candidateId} payload={payload} onDone={closeForm} />
+          )}
         </Card>
       </PageShell>
     );
@@ -349,6 +365,7 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
               date={meta.date(cycle)}
               recommendation={payload.interviewRecommendation}
               canEvaluate={payload.canEvaluate}
+              missing={entryBlockers(meta.kind, { hasQuestionnaire: payload.candidate.hasQuestionnaire, entries })}
               onOpen={() => openForm(meta.kind)}
             />
           ))}

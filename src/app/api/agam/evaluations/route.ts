@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AgamAccessService } from "@/modules/agam/services/access.service";
+import { AgamEvaluatorGateService } from "@/modules/agam/services/evaluator-gate.service";
 import { AgamCandidateService } from "@/modules/agam/services/candidate.service";
 import { AgamCriterionService, AgamDayEvaluationService } from "@/modules/agam/services/evaluation.service";
 
@@ -44,6 +45,13 @@ export async function POST(request: Request) {
   }
   if (!(await accessService.canAccessCandidate(access.role, parsed.data.candidateId))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  // Evaluators fill only when the info exists (questionnaire, earlier stages) — officers team, 2026-12-20.
+  if (accessService.canScreen(access.role)) {
+    const missing = await new AgamEvaluatorGateService().missingFor("evaluation", parsed.data.candidateId, access.profile.id);
+    if (missing.length > 0) {
+      return NextResponse.json({ error: `עוד לא אפשר למלא — חסר: ${missing.join(", ")}` }, { status: 409 });
+    }
   }
   const criteria = await new AgamCriterionService().listActive();
   try {
