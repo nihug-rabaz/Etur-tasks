@@ -71,6 +71,7 @@ import {
 import { Avatar, Card, EmptyState, ErrorState, LoadingState, PageShell, buttonClass } from "@/components/ds";
 import { BAHAD1_CHECKLIST } from "@/modules/agam/lib/bahad1-checklist";
 import { derivedGaps, manualGaps, serializeManualGaps } from "@/modules/agam/lib/gaps";
+import { examResultValue } from "@/modules/agam/lib/exam-results";
 import { groupQuestionsBySection, isQuestionVisible, parseQuestionOptions } from "@/modules/agam/lib/questions";
 import {
   AGAM_STAGES,
@@ -198,6 +199,10 @@ export function AgamCandidateFilePage() {
         />
       ) : stage === "preparation_day" ? (
         <PreparationDayStage
+          fitness={{
+            run: examResultValue(payload.examResults?.find((row) => row.test_key === "fitness_run_1")) ?? null,
+            pushups: examResultValue(payload.examResults?.find((row) => row.test_key === "fitness_strength_1")) ?? null,
+          }}
           candidateId={candidate.id}
           evaluations={payload.prepDays}
           currentUserId={payload.currentUserId}

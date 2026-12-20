@@ -415,6 +415,11 @@ export class AgamCandidateMeService extends BaseService {
       [...prepDays]
         .sort((a, b) => new Date(b.updated_at ?? b.created_at).getTime() - new Date(a.updated_at ?? a.created_at).getTime())
         .find((row) => row.mikra_score != null)?.mikra_score ?? null;
+    // The prep day's weapon test counts as the first weapon attempt, like מקראות (bug fix 2026-12-18).
+    const prepWeapon =
+      [...prepDays]
+        .sort((a, b) => new Date(b.updated_at ?? b.created_at).getTime() - new Date(a.updated_at ?? a.created_at).getTime())
+        .find((row) => row.weapon_score != null)?.weapon_score ?? null;
 
     return THRESHOLD_TESTS.map((test) => {
       const result = resultByKey.get(test.key);
@@ -423,6 +428,10 @@ export class AgamCandidateMeService extends BaseService {
       if (test.key === "mikraot_israel_1" && value == null && prepMikra != null) {
         value = String(prepMikra);
         pass = computeThresholdPass(test.key, { score: prepMikra });
+      }
+      if (test.key === "weapon_test_1" && value == null && prepWeapon != null) {
+        value = String(prepWeapon);
+        pass = computeThresholdPass(test.key, { score: prepWeapon });
       }
       const group: "tests" | "fitness" =
         test.family === "fitness_run" || test.family === "fitness_strength" ? "fitness" : "tests";

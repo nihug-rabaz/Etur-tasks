@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Check, ClipboardCheck, Crosshair, MessagesSquare, Pencil, Scale, Users, X } from "lucide-react";
+import { BookOpen, Check, ClipboardCheck, Crosshair, MessagesSquare, Pencil, Scale, Users, X, Activity } from "lucide-react";
 import { useMemo, useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { CaseRow, CaseSectionHead, caseCardClass, type CaseTone } from "@/modules/agam/components/case-file-kit";
@@ -105,7 +105,10 @@ export function PreparationDayStage({
   onSaved,
   formOnly = false,
   onClose,
+  fitness,
 }: {
+  /** Current first-attempt fitness results (tests board), if the caller has them. */
+  fitness?: { run: string | null; pushups: string | null };
   candidateId: string;
   evaluations: AgamPrepDayEvaluation[];
   currentUserId: string;
@@ -120,6 +123,9 @@ export function PreparationDayStage({
   const [draft, setDraft] = useState<PrepDraft>(() => draftFrom(mine));
   const [editing, setEditing] = useState(formOnly);
   const [saving, setSaving] = useState(false);
+  // Run + push-ups at the prep day (officers team, 2026-12-18) — saved as the first attempt in the tests board.
+  const [run, setRun] = useState(fitness?.run ?? "");
+  const [pushups, setPushups] = useState(fitness?.pushups ?? "");
 
   const saved = useMemo(() => draftFrom(mine), [mine]);
   const shown = editing ? draft : saved;
@@ -144,6 +150,14 @@ export function PreparationDayStage({
       toast.error("נא לבחור עבר או לא עבר");
       return;
     }
+    if (run.trim() && !/^\d{1,2}:\d{2}$/.test(run.trim())) {
+      toast.error("זמן ריצה בפורמט דקות:שניות, למשל 15:40");
+      return;
+    }
+    if (pushups.trim() && !/^\d{1,3}$/.test(pushups.trim())) {
+      toast.error("שכיבות סמיכה — מספר");
+      return;
+    }
     setSaving(true);
     try {
       await agamFetch("/api/agam/prep-day", {
@@ -160,6 +174,16 @@ export function PreparationDayStage({
           passed: draft.passed,
         }),
       });
+      const fitnessChanges = [
+        { testKey: "fitness_run_1", value: run.trim() || null, before: fitness?.run ?? null },
+        { testKey: "fitness_strength_1", value: pushups.trim() || null, before: fitness?.pushups ?? null },
+      ].filter((row) => row.value !== row.before && (row.value != null || row.before != null));
+      if (fitnessChanges.length > 0) {
+        await agamFetch(`/api/agam/candidates/${candidateId}/exam-results`, {
+          method: "PUT",
+          body: JSON.stringify({ results: fitnessChanges.map(({ testKey, value }) => ({ testKey, value })) }),
+        });
+      }
       toast.success("היום המכין נשמר");
       setEditing(false);
       onSaved();
@@ -284,6 +308,29 @@ export function PreparationDayStage({
               </section>
             ))}
           </div>
+
+          <section className={caseCardClass}>
+            <CaseSectionHead icon={Activity} title="כושר" tone="emerald" />
+            <div className="grid gap-4 p-4 sm:grid-cols-2">
+              <label className="space-y-1.5">
+                <span className="text-sm font-semibold text-text-muted">ריצה (דקות:שניות)</span>
+                {editing ? (
+                  <input className={fieldClass} dir="ltr" inputMode="numeric" placeholder="15:40" value={run} onChange={(event) => setRun(event.target.value)} />
+                ) : (
+                  <p className="text-sm font-extrabold tabular-nums text-text-primary" dir="ltr">{run || "—"}</p>
+                )}
+              </label>
+              <label className="space-y-1.5">
+                <span className="text-sm font-semibold text-text-muted">שכיבות סמיכה (מספר)</span>
+                {editing ? (
+                  <input className={fieldClass} dir="ltr" inputMode="numeric" placeholder="20" value={pushups} onChange={(event) => setPushups(event.target.value)} />
+                ) : (
+                  <p className="text-sm font-extrabold tabular-nums text-text-primary" dir="ltr">{pushups || "—"}</p>
+                )}
+              </label>
+              <p className="text-2xs text-text-muted sm:col-span-2">נשמר כניסיון הראשון בלוח המבחנים (כושר).</p>
+            </div>
+          </section>
 
           <section className={caseCardClass}>
             <CaseSectionHead icon={Scale} title="סיכום והחלטה" tone="violet" />

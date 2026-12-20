@@ -431,12 +431,17 @@ export function CandidateExamsCard({
   const pendingSports = pendingSportsResultPhotos(documents);
   const resultByKey = new Map(examResults.map((result) => [result.test_key, result]));
   const prepMikra = byRecency(prepDays).find((row) => row.mikra_score != null)?.mikra_score ?? null;
+  const prepWeapon = byRecency(prepDays).find((row) => row.weapon_score != null)?.weapon_score ?? null;
 
   const groups = buildExamGroups((test): ExamCell => {
     const result = resultByKey.get(test.key);
     const value = examResultValue(result);
     if (test.key === "mikraot_israel_1" && value == null && prepMikra != null) {
       return { key: test.key, inputType: test.inputType, value: String(prepMikra), pass: computeThresholdPass(test.key, { score: prepMikra }) };
+    }
+    // The prep day's weapon test is the first weapon attempt, like מקראות (bug fix 2026-12-18).
+    if (test.key === "weapon_test_1" && value == null && prepWeapon != null) {
+      return { key: test.key, inputType: test.inputType, value: String(prepWeapon), pass: computeThresholdPass(test.key, { score: prepWeapon }) };
     }
     return { key: test.key, inputType: test.inputType, value, pass: result?.pass ?? null };
   });
