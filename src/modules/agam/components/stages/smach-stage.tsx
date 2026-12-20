@@ -86,6 +86,14 @@ export function SmachStage({
   const [draft, setDraft] = useState<SmachDraft>(() => draftFrom(mine));
   const [editing, setEditing] = useState(formOnly);
   const [saving, setSaving] = useState(false);
+  // Run + push-ups for the two סמ״ח tests (officers team, 2026-12-20) — attempts 3 and 4 in the tests board.
+  const fitnessBefore = useMemo(() => {
+    const byKey = new Map((examResults ?? []).map((row) => [row.test_key, examResultValue(row)]));
+    return Object.fromEntries(SMACH_FITNESS_KEYS.map((key) => [key, byKey.get(key) ?? null])) as Record<string, string | null>;
+  }, [examResults]);
+  const [fitness, setFitness] = useState<Record<string, string>>(() =>
+    Object.fromEntries(SMACH_FITNESS_KEYS.map((key) => [key, fitnessBefore[key] ?? ""])),
+  );
 
   const update = <K extends keyof SmachDraft>(key: K, value: SmachDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -106,6 +114,18 @@ export function SmachStage({
       toast.error("נא לבחור עבר או לא עבר");
       return;
     }
+    for (const key of SMACH_FITNESS_KEYS) {
+      const value = (fitness[key] ?? "").trim();
+      if (!value) continue;
+      if (key.startsWith("fitness_run") && !/^\d{1,2}:\d{2}$/.test(value)) {
+        toast.error("זמן ריצה בפורמט דקות:שניות, למשל 15:40");
+        return;
+      }
+      if (key.startsWith("fitness_strength") && !/^\d{1,3}$/.test(value)) {
+        toast.error("שכיבות סמיכה — מספר");
+        return;
+      }
+    }
     setSaving(true);
     try {
       await agamFetch("/api/agam/smach", {
@@ -120,6 +140,14 @@ export function SmachStage({
           passed: draft.passed,
         }),
       });
+      const fitnessChanges = SMACH_FITNESS_KEYS.map((testKey) => ({ testKey, value: (fitness[testKey] ?? "").trim() || null }))
+        .filter((row) => row.value !== (fitnessBefore[row.testKey] ?? null) && (row.value != null || fitnessBefore[row.testKey] != null));
+      if (fitnessChanges.length > 0) {
+        await agamFetch(`/api/agam/candidates/${candidateId}/exam-results`, {
+          method: "PUT",
+          body: JSON.stringify({ results: fitnessChanges }),
+        });
+      }
       toast.success("הערכת סמ״ח נשמרה");
       setEditing(false);
       onSaved();
@@ -178,6 +206,43 @@ export function SmachStage({
         </div>
       </section>
 
+      {editing ? (
+        <section className={caseCardClass}>
+          <CaseSectionHead icon={ClipboardCheck} title="כושר בסמ״ח" tone="emerald" />
+          <div className="grid gap-4 p-4 sm:grid-cols-2">
+            {[3, 4].map((attempt) => (
+              <div key={attempt} className="space-y-2 rounded-xl bg-surface-2/60 p-3">
+                <p className="text-sm font-extrabold text-text-primary">{attemptLabel(attempt)}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1">
+                    <span className="text-2xs font-semibold text-text-muted">ריצה (דק׳:שנ׳)</span>
+                    <input
+                      className={fieldClass}
+                      dir="ltr"
+                      inputMode="numeric"
+                      placeholder="15:40"
+                      value={fitness[`fitness_run_${attempt}`] ?? ""}
+                      onChange={(event) => setFitness((current) => ({ ...current, [`fitness_run_${attempt}`]: event.target.value }))}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-2xs font-semibold text-text-muted">שכיבות סמיכה</span>
+                    <input
+                      className={fieldClass}
+                      dir="ltr"
+                      inputMode="numeric"
+                      placeholder="20"
+                      value={fitness[`fitness_strength_${attempt}`] ?? ""}
+                      onChange={(event) => setFitness((current) => ({ ...current, [`fitness_strength_${attempt}`]: event.target.value }))}
+                    />
+                  </label>
+                </div>
+              </div>
+            ))}
+            <p className="text-2xs text-text-muted sm:col-span-2">נשמר בלוח המבחנים של המועמד (כושר).</p>
+          </div>
+        </section>
+      ) : null}
       {editing ? (
         <SmachEditor
           draft={draft}
@@ -271,6 +336,8 @@ function TextBlock({ label, text }: { label: string; text: string | null | undef
 }
 
 /** Read-only body of a סמ״ח evaluation — used for the evaluator's own view and for other evaluators. */
+const SMACH_FITNESS_KEYS = ["fitness_run_3", "fitness_strength_3", "fitness_run_4", "fitness_strength_4"] as const;
+
 const SMACH_TEST_FAMILIES: Array<{ family: string; label: string }> = [
   { family: "mikraot_israel", label: "מקראות ישראל" },
   { family: "weapon_test", label: "נשק" },

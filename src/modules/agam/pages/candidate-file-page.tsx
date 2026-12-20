@@ -1054,6 +1054,7 @@ function Overview({
           />
         ) : entryForm === "smach" ? (
           <SmachStage
+            examResults={payload.examResults ?? []}
             candidateId={candidateId}
             evaluations={payload.smach}
             currentUserId={currentUserId}
