@@ -16,7 +16,9 @@ import {
   SMACH_DECISIONS,
 } from "@/modules/agam/lib/stages";
 import { fieldClass, primaryButtonClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
-import type { AgamSmachDecision, AgamSmachEvaluation } from "@/modules/agam/types";
+import type { AgamExamResult, AgamSmachDecision, AgamSmachEvaluation } from "@/modules/agam/types";
+import { THRESHOLD_TESTS } from "@/modules/agam/lib/stages";
+import { examResultValue } from "@/modules/agam/lib/exam-results";
 
 function averageScores(values: Array<number | null | undefined>): number | null {
   const nums = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
@@ -66,7 +68,10 @@ export function SmachStage({
   onSaved,
   formOnly = false,
   onClose,
+  examResults,
 }: {
+  /** The four סמ״ח tests (מקראות, נשק, ריצה, שכיבות סמיכה) from the tests board, shown read-only. */
+  examResults?: AgamExamResult[];
   candidateId: string;
   evaluations: AgamSmachEvaluation[];
   currentUserId: string;
@@ -131,6 +136,7 @@ export function SmachStage({
 
   return (
     <div className="space-y-4">
+      {examResults && !formOnly ? <SmachTestsSummary results={examResults} /> : null}
       <section className={`${caseCardClass} flex flex-wrap items-center justify-between gap-4 px-5 py-4`}>
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-primary/10 text-accent-primary">
@@ -265,6 +271,56 @@ function TextBlock({ label, text }: { label: string; text: string | null | undef
 }
 
 /** Read-only body of a סמ״ח evaluation — used for the evaluator's own view and for other evaluators. */
+const SMACH_TEST_FAMILIES: Array<{ family: string; label: string }> = [
+  { family: "mikraot_israel", label: "מקראות ישראל" },
+  { family: "weapon_test", label: "נשק" },
+  { family: "fitness_run", label: "ריצה" },
+  { family: "fitness_strength", label: "שכיבות סמיכה" },
+];
+
+/** The four tests, every attempt, read-only — edited in the tests board ("מבחנים"). */
+function SmachTestsSummary({ results }: { results: AgamExamResult[] }) {
+  const byKey = new Map(results.map((row) => [row.test_key, row]));
+  return (
+    <section className={caseCardClass}>
+      <CaseSectionHead icon={ClipboardCheck} title="מבחני סמ״ח" tone="sky" />
+      <ul className="grid gap-2 p-4 sm:grid-cols-2">
+        {SMACH_TEST_FAMILIES.map(({ family, label }) => {
+          const attempts = THRESHOLD_TESTS.filter((test) => test.family === family).map((test) => ({
+            key: test.key,
+            value: examResultValue(byKey.get(test.key)),
+            pass: byKey.get(test.key)?.pass ?? null,
+          }));
+          return (
+            <li key={family} className="rounded-xl bg-surface-2/60 px-3 py-2.5">
+              <p className="mb-1.5 text-sm font-extrabold text-text-primary">{label}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {attempts.map((attempt, index) => (
+                  <span
+                    key={attempt.key}
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
+                      attempt.value == null
+                        ? "bg-surface-1 text-text-muted"
+                        : attempt.pass
+                          ? "bg-tone-success/12 text-tone-success-ink"
+                          : attempt.pass === false
+                            ? "bg-tone-danger/12 text-tone-danger-ink"
+                            : "bg-surface-1 text-text-primary"
+                    }`}
+                  >
+                    <span className="text-2xs font-semibold opacity-70">ניסיון {index + 1}</span>
+                    <span dir="ltr">{attempt.value ?? "—"}</span>
+                  </span>
+                ))}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function SmachEvaluationView({ evaluation, compact = false }: { evaluation: AgamSmachEvaluation; compact?: boolean }) {
   const scores = evaluation.professional_scores ?? {};
   const feedback = evaluation.professional_feedback ?? {};

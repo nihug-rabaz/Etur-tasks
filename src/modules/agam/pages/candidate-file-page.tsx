@@ -211,6 +211,7 @@ export function AgamCandidateFilePage() {
         />
       ) : stage === "smach" ? (
         <SmachStage
+          examResults={payload.examResults ?? []}
           candidateId={candidate.id}
           evaluations={payload.smach}
           currentUserId={payload.currentUserId}

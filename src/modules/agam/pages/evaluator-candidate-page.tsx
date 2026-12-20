@@ -245,7 +245,11 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
   };
 
   const closeForm = (saved = false) => {
-    if (saved) void load();
+    // After saving, back to the cycle's candidate list — the screen the evaluator came from (2026-12-18).
+    if (saved) {
+      router.push("/agam/evaluate");
+      return;
+    }
     router.replace(`/agam/evaluate/${candidateId}`);
   };
 

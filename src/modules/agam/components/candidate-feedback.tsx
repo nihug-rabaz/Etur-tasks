@@ -158,7 +158,7 @@ function SelectionDay({ data }: { data: CandidateFeedback["selectionDay"] }) {
       ))}
 
       {data.interviews.map((row) => (
-        <Entry key={row.id} name={row.evaluator_name} date={row.date} kind="ראיון">
+        <Entry key={row.id} name={row.evaluator_name} date={row.date} kind="ראיון אישי">
           {row.recommendation ? (
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-sm font-bold text-text-primary">המלצת המראיין</span>

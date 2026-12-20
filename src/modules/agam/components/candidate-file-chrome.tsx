@@ -56,7 +56,7 @@ export function ChronoStageBlocks({
 
   const blocks = [
     {
-      title: "ראיון",
+      title: "ראיון אישי",
       href: `/agam/candidates/${candidateId}?stage=day_selection`,
       metric: interviewSummary,
       count: interviews.length,
@@ -142,7 +142,7 @@ export function ScreenerChronoMenu({
 
   const items = [
     {
-      label: "ראיון",
+      label: "ראיון אישי",
       href: `/agam/candidates/${candidateId}/interview`,
       locked: !candidatePartReady,
       hint: candidatePartReady ? "חלק המועמד הושלם" : incompleteHint,

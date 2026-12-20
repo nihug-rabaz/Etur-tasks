@@ -64,7 +64,7 @@ export const agamModule: AppModuleDefinition = {
     ranking: "דירוג",
     candidates: "מועמדים",
     archive: "ארכיון",
-    interview: "ראיון",
+    interview: "ראיון אישי",
     evaluation: "הערכה",
     admin: "ניהול",
     users: "משתמשים",
