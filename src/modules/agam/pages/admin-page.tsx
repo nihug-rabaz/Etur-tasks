@@ -622,6 +622,16 @@ function SettingsTab({
     setManagerIds((current) =>
       current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
     );
+  const [activityIds, setActivityIds] = useState<string[] | null>(null);
+  useEffect(() => {
+    void agamFetch<{ ids: string[] }>("/api/agam/activity-recipients")
+      .then((data) => setActivityIds(data.ids))
+      .catch(() => setActivityIds([]));
+  }, []);
+  const toggleActivity = (userId: string) =>
+    setActivityIds((current) =>
+      (current ?? []).includes(userId) ? (current ?? []).filter((id) => id !== userId) : [...(current ?? []), userId],
+    );
 
   return (
     <div className={`${panelClass} space-y-4 p-6`}>
@@ -665,10 +675,35 @@ function SettingsTab({
           </div>
         )}
       </fieldset>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-bold text-text-secondary">התראות על פעולות מועמדים (פוש)</legend>
+        <p className="text-xs text-text-muted">
+          המסומנים יקבלו פוש בכל פעם שמועמד מעלה מסמך, ממלא את השאלון, מגיש מבחן או מסמן פריט בצ׳ק ליסט.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {staff.map((member) => {
+            const checked = (activityIds ?? []).includes(member.user_id);
+            return (
+              <label
+                key={member.user_id}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ${
+                  checked ? "bg-accent-primary/15 text-text-primary" : "bg-surface-2 text-text-secondary"
+                }`}
+              >
+                <input type="checkbox" checked={checked} onChange={() => toggleActivity(member.user_id)} />
+                {member.name}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
       <button
         type="button"
         className={primaryButtonClass}
         onClick={async () => {
+          if (activityIds) {
+            await agamFetch("/api/agam/activity-recipients", { method: "PUT", body: JSON.stringify({ ids: activityIds }) });
+          }
           const result = await agamFetch<{ reassigned?: number }>("/api/agam/settings", {
             method: "PUT",
             body: JSON.stringify({

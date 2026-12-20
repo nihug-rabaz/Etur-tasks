@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { AgamActivityNotifyService } from "@/modules/agam/services/activity-notify.service";
 import { AgamAccessService } from "@/modules/agam/services/access.service";
 import { AgamCandidateMeService } from "@/modules/agam/services/candidate-me.service";
 import { AgamCandidateService } from "@/modules/agam/services/candidate.service";
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
       file_size: file.size,
       content_type: file.type || null,
     });
+    after(() => new AgamActivityNotifyService().notify(candidate, `העלה מסמך: ${title || documentType}`));
     await new AgamCandidateService().addTimeline({
       candidate_id: candidate.id,
       event_type: "document",

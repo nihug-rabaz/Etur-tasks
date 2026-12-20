@@ -1,6 +1,7 @@
 import type { Session } from "next-auth";
 import { getServerSession } from "next-auth/next";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { AgamActivityNotifyService } from "@/modules/agam/services/activity-notify.service";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth-options";
 import { AgamCandidateLinkService } from "@/modules/agam/services/candidate-link.service";
@@ -79,6 +80,7 @@ export async function POST(request: Request) {
       questionnaire_data: questionnaire,
       cycle_id: cycleId,
     });
+    after(() => new AgamActivityNotifyService().notify(candidate, "מילא את השאלון המקדים"));
     try {
       await service.addTimeline({
         candidate_id: candidate.id,

@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { AgamActivityNotifyService } from "@/modules/agam/services/activity-notify.service";
 import { AgamAccessService } from "@/modules/agam/services/access.service";
 import { AgamCandidateMeService } from "@/modules/agam/services/candidate-me.service";
 import { AgamCandidateExamService } from "@/modules/agam/services/candidate-exam.service";
@@ -85,6 +86,10 @@ export async function POST(request: Request, context: RouteContext) {
       status,
       restart: Boolean(body?.restart),
     });
+    if (status === "submitted") {
+      const candidate = resolved.candidate;
+      after(() => new AgamActivityNotifyService().notify(candidate, `הגיש מבחן: ${exam.title}`));
+    }
     const board = await examService.buildBoard(resolved.candidate);
     return NextResponse.json({ ok: true, attempt, exams: board, review: examService.reviewKey(exam, attempt) });
   } catch (error) {

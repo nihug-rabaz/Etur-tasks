@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { AgamActivityNotifyService } from "@/modules/agam/services/activity-notify.service";
 import { z } from "zod";
 import { AgamAccessService } from "@/modules/agam/services/access.service";
 import { AgamCandidateMeService } from "@/modules/agam/services/candidate-me.service";
@@ -19,5 +20,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "פריט לא קיים" }, { status: 400 });
   }
   const checklist = await new AgamCandidateChecklistService().setItem(candidate.id, parsed.data.itemId, parsed.data.done);
+  if (parsed.data.done) {
+    const label = config.find((item) => item.id === parsed.data.itemId)?.label ?? parsed.data.itemId;
+    after(() => new AgamActivityNotifyService().notify(candidate, `סימן בצ׳ק ליסט: ${label}`));
+  }
   return NextResponse.json({ checklist });
 }

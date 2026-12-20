@@ -306,6 +306,22 @@ export class NotificationService extends BaseService {
     );
   }
 
+  /** Officers: a candidate did something (upload, questionnaire, exam, checklist) — push to the chosen staff. */
+  public async notifyAgamCandidateActivity(input: {
+    recipientIds: string[];
+    candidateId: string;
+    fullName: string;
+    action: string;
+  }): Promise<number> {
+    if (!this.push.isReady() || input.recipientIds.length === 0) return 0;
+    const path = `/agam/candidates/${input.candidateId}`;
+    const origin = AppUrls.getOrigin();
+    const url = origin ? `${origin}${path}` : undefined;
+    const text = `פעולה חדשה של מועמד\nמועמד: ${input.fullName}\n${input.action}`;
+    const stamp = Date.now();
+    return this.sendToUsers(input.recipientIds, text, url, (userId) => `agam-activity:${input.candidateId}:${userId}:${stamp}`);
+  }
+
   public async notifyMalshabimApprovalRequested(input: {
     candidateId: string;
     fullName: string;
