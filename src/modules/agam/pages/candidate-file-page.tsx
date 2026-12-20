@@ -234,13 +234,14 @@ export function AgamCandidateFilePage() {
   );
 }
 
-/** כ״מ — limited-fitness categories. Placeholder list until the officers team sends theirs (2026-12-17). */
+/** כ״מ (כושר מוגבל) — the officers team's categories (2026-12-18). */
 const KM_OPTIONS = [
-  "מגבלה בריצה",
-  "מגבלה בשכיבות סמיכה",
-  "מגבלה בריצה ובשכיבות סמיכה",
-  "פטור מלא מכושר",
-  "מגבלה זמנית",
+  "כ״מ 0 — מבצעים רק ריצה",
+  "כ״מ 1 — מבצעים הליכה ושכיבות סמיכה",
+  "כ״מ 2 — מבצעים רק שכיבות סמיכה",
+  "כ״מ 3 — לא מבצעים בוחן ולא אימונים",
+  "כ״מ 0+1 — מבצעים רק הליכה",
+  "כ״מ 0+2 — לא נבחנים, מגיעים לאימונים כרגיל",
 ];
 
 const GAP_HINTS: Record<string, string> = {

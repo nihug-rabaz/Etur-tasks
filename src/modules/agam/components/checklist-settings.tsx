@@ -53,7 +53,7 @@ export function ChecklistSettings() {
         {items.map((item, index) => (
           <li
             key={`${item.id}-${index}`}
-            className="grid grid-cols-1 items-center gap-2 rounded-xl bg-surface-2/60 p-2.5 sm:grid-cols-[minmax(0,1fr)_15rem_auto]"
+            className="grid grid-cols-1 items-center gap-2 rounded-xl bg-surface-2/60 p-2.5 sm:grid-cols-[minmax(0,1fr)_15rem_9rem_auto]"
           >
             <input
               className={fieldClass}
@@ -73,6 +73,18 @@ export function ChecklistSettings() {
                   נפתח ב{field.label}
                 </option>
               ))}
+            </select>
+            <select
+              className={fieldClass}
+              value={String(item.offsetDays ?? 0)}
+              disabled={!item.opensAfter}
+              onChange={(event) => update(index, { offsetDays: Number(event.target.value) })}
+              aria-label="כמה ימים לפני"
+            >
+              <option value="0">באותו יום</option>
+              <option value="-1">יום לפני</option>
+              <option value="-2">יומיים לפני</option>
+              <option value="-7">שבוע לפני</option>
             </select>
             <button
               type="button"

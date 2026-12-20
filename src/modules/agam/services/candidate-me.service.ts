@@ -5,6 +5,7 @@ import {
   isSportsResultsDocument,
   requiredDocuments,
   SPORTS_RESULTS_DOC_TYPE,
+  isRequiredDocumentOpen,
 } from "@/modules/agam/lib/document-types";
 import { documentDownloadHref } from "@/modules/agam/lib/document-download";
 import { groupQuestionsBySection } from "@/modules/agam/lib/questions";
@@ -260,7 +261,7 @@ export class AgamCandidateMeService extends BaseService {
         href: documentDownloadHref(document.id),
         created_at: document.created_at,
       })),
-      documents: this.documentsPayload(candidate, documents),
+      documents: this.documentsPayload(candidate, documents, (timeline.cycle?.schedule ?? null) as Record<string, string | null> | null),
       knowledgeExams,
     };
   }
@@ -429,9 +430,17 @@ export class AgamCandidateMeService extends BaseService {
     });
   }
 
-  private documentsPayload(candidate: AgamCandidate, documents: AgamDocument[]) {
+  private documentsPayload(
+    candidate: AgamCandidate,
+    documents: AgamDocument[],
+    schedule: Record<string, string | null | undefined> | null = null,
+  ) {
     const paperwork = documents.filter((document) => !isSportsResultsDocument(document));
-    const required = requiredDocuments(candidate).map((doc) => {
+    const today = scheduleDayKey(new Date());
+    // Candidates are asked only for documents whose milestone has arrived (an uploaded one always shows).
+    const required = requiredDocuments(candidate)
+      .filter((doc) => isRequiredDocumentOpen(doc, schedule, today) || paperwork.some((document) => documentMatchesType(document, doc.type)))
+      .map((doc) => {
       const file = paperwork.find((document) => documentMatchesType(document, doc.type)) ?? null;
       return {
         key: doc.key,

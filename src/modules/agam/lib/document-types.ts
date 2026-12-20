@@ -5,10 +5,10 @@ export const DOC_TYPES = [
   "חוו״ד 870",
   "סכמ״ר אל״מ",
   "סכמ״ר סא״ל",
-  "סימול מזון",
   "תדפיס ת״ש מקוצר",
   "טופס 1004",
   "טופס 102",
+  "מתכונת קורס קצינים",
   "מסמכים רפואיים מיוחדים",
   SPORTS_RESULTS_DOC_TYPE,
   "קורות חיים",
@@ -23,15 +23,33 @@ export type RequiredDocument = {
   key: string;
   type: string;
   reason: string;
+  /** Cycle milestone from which the candidate is asked for it (officers team, 2026-12-18). */
+  opensAfter?: "hasbara" | "prep_day";
 };
 
+export const DOCUMENT_OPENS_LABEL: Record<NonNullable<RequiredDocument["opensAfter"]>, string> = {
+  hasbara: "נפתח אחרי כנס ההסברה",
+  prep_day: "נפתח אחרי היום המכין",
+};
+
+/** Whether a required document is open for the candidate today, by the cycle's schedule. */
+export function isRequiredDocumentOpen(
+  doc: RequiredDocument,
+  schedule: Record<string, string | null | undefined> | null | undefined,
+  todayKey: string,
+): boolean {
+  if (!doc.opensAfter) return true;
+  const day = schedule?.[doc.opensAfter];
+  return typeof day === "string" && day.slice(0, 10) <= todayKey;
+}
+
 const ALWAYS_REQUIRED: RequiredDocument[] = [
-  { key: "870", type: "חוו״ד 870", reason: "נדרש לכל מועמד" },
-  { key: "food-sim", type: "סימול מזון", reason: "נדרש לכל מועמד" },
-  { key: "tash-short", type: "תדפיס ת״ש מקוצר", reason: "נדרש לכל מועמד" },
-  { key: "form-1004", type: "טופס 1004", reason: "נדרש לכל מועמד" },
-  { key: "form-102", type: "טופס 102", reason: "נדרש לכל מועמד" },
-  { key: "medical-special", type: "מסמכים רפואיים מיוחדים", reason: "נדרש לכל מועמד" },
+  { key: "870", type: "חוו״ד 870", reason: "נדרש לכל מועמד", opensAfter: "hasbara" },
+  { key: "tash-short", type: "תדפיס ת״ש מקוצר", reason: "נדרש לכל מועמד", opensAfter: "prep_day" },
+  { key: "form-1004", type: "טופס 1004", reason: "נדרש לכל מועמד", opensAfter: "prep_day" },
+  { key: "form-102", type: "טופס 102", reason: "נדרש לכל מועמד", opensAfter: "prep_day" },
+  { key: "medical-special", type: "מסמכים רפואיים מיוחדים", reason: "נדרש לכל מועמד", opensAfter: "prep_day" },
+  { key: "officers-course-format", type: "מתכונת קורס קצינים", reason: "נדרש לכל מועמד", opensAfter: "prep_day" },
 ];
 
 /** Required uploads: baseline set for every candidate; סכמ״ר by planning index 2 + דפ״ר. */
@@ -43,8 +61,8 @@ export function requiredDocuments(candidate: {
   if (candidate.planning_index === 2 && candidate.dapar != null) {
     docs.push(
       candidate.dapar <= 30
-        ? { key: "sakmar-alam", type: "סכמ״ר אל״מ", reason: "מדד תכנוני 2 · דפ״ר 30 ומטה" }
-        : { key: "sakmar-saal", type: "סכמ״ר סא״ל", reason: "מדד תכנוני 2 · דפ״ר מעל 30" },
+        ? { key: "sakmar-alam", type: "סכמ״ר אל״מ", reason: "מדד תכנוני 2 · דפ״ר 30 ומטה", opensAfter: "prep_day" }
+        : { key: "sakmar-saal", type: "סכמ״ר סא״ל", reason: "מדד תכנוני 2 · דפ״ר מעל 30", opensAfter: "prep_day" },
     );
   }
   return docs;

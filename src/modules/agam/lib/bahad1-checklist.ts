@@ -26,13 +26,26 @@ export type Bahad1ChecklistConfigItem = {
   label: string;
   /** Cycle schedule key (e.g. "prep_day"); null = open from the start. */
   opensAfter: string | null;
+  /** Days relative to that milestone: 0 = on the day, -1 = the day before. */
+  offsetDays?: number;
 };
 
-export const DEFAULT_BAHAD1_CHECKLIST_CONFIG: Bahad1ChecklistConfigItem[] = BAHAD1_CHECKLIST.map((label) => ({
-  id: label,
-  label,
-  opensAfter: null,
-}));
+export const DEFAULT_BAHAD1_CHECKLIST_CONFIG: Bahad1ChecklistConfigItem[] = [
+  ...BAHAD1_CHECKLIST.map((label) => ({ id: label, label, opensAfter: null })),
+  // The day before Bahad 1 (officers team, 2026-12-18).
+  ...["בחני נשק דיגיטליים", "שאלון רפואה", "שאלון ת״ש", "שאלון קליטה (באתר צה״ל)"].map((label) => ({
+    id: label,
+    label,
+    opensAfter: "bahad1_intake",
+    offsetDays: -1,
+  })),
+];
+
+function shiftDay(dayKey: string, days: number): string {
+  const date = new Date(`${dayKey.slice(0, 10)}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
 export function parseBahad1ChecklistConfig(raw: unknown): Bahad1ChecklistConfigItem[] {
   if (!Array.isArray(raw)) return DEFAULT_BAHAD1_CHECKLIST_CONFIG;
@@ -43,6 +56,7 @@ export function parseBahad1ChecklistConfig(raw: unknown): Bahad1ChecklistConfigI
       id: (typeof row.id === "string" && row.id.trim()) || row.label!.trim(),
       label: row.label!.trim(),
       opensAfter: typeof row.opensAfter === "string" && row.opensAfter ? row.opensAfter : null,
+      offsetDays: Number.isFinite(Number(row.offsetDays)) ? Math.max(-30, Math.min(0, Math.trunc(Number(row.offsetDays)))) : 0,
     }));
   return items;
 }
@@ -56,6 +70,6 @@ export function openBahad1ChecklistItems(
   return config.filter((item) => {
     if (!item.opensAfter) return true;
     const day = schedule?.[item.opensAfter];
-    return typeof day === "string" && day.slice(0, 10) <= todayKey;
+    return typeof day === "string" && shiftDay(day, item.offsetDays ?? 0) <= todayKey;
   });
 }

@@ -247,6 +247,14 @@ export function AgamApplyWizard({ inviteSlug }: { inviteSlug?: string }) {
           </div>
         </div>
 
+        {step === 0 ? (
+          <div className="mt-6 rounded-xl bg-surface-2/60 px-4 py-4 text-sm leading-relaxed text-text-primary">
+            <p className="mb-1 text-base font-extrabold">ברוכים הבאים! 👋</p>
+            <p>שמחים שאתם כאן ולקחתם את הצעד הראשון בדרך לקצונה.</p>
+            <p>אנחנו כאן כדי ללוות אתכם לאורך התהליך, מאחלים לכם המון הצלחה ומצפים להכיר אתכם!</p>
+          </div>
+        ) : null}
+
         <div className="mt-7 grid gap-5 sm:grid-cols-2">
           {current?.[1].items
             .filter((question) => isQuestionVisible(question, form))

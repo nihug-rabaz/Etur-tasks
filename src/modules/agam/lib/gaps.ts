@@ -2,7 +2,7 @@ import { toDateInputValue } from "@/modules/agam/lib/date-format";
 import type { AgamCandidate } from "@/modules/agam/types";
 
 export type AgamGapCandidate = Pick<AgamCandidate, "planning_index" | "release_date" | "cycle_bahad1_date" | "gaps"> &
-  Partial<Pick<AgamCandidate, "questionnaire_data">>;
+  Partial<Pick<AgamCandidate, "questionnaire_data" | "kahas">>;
 
 export const GAP_MEDICAL_TASH = "ת״ש רפואי";
 export const GAP_ASSIGNMENT_LIMIT = "מגבלת שיבוץ";
@@ -34,6 +34,8 @@ export function derivedGaps(candidate: AgamGapCandidate): string[] {
   // From the questionnaire (Baruchi, 2026-12-17): any medical ת״ש, and "yes" to an assignment limit.
   if (answer(candidate, "has_tash") === "כן" && answer(candidate, "tash_medical") === "כן") gaps.push(GAP_MEDICAL_TASH);
   if (answer(candidate, "assignment_limit") === "כן") gaps.push(GAP_ASSIGNMENT_LIMIT);
+  // Any קה״ס is a gap (officers team, 2026-12-18).
+  if (candidate.kahas != null) gaps.push(`קה״ס ${candidate.kahas}`);
   return gaps;
 }
 

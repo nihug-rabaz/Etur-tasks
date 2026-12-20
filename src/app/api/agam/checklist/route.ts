@@ -17,6 +17,7 @@ const bodySchema = z.object({
         id: z.string().trim().max(120).optional(),
         label: z.string().trim().min(1).max(200),
         opensAfter: z.string().trim().max(60).nullable().optional(),
+        offsetDays: z.number().int().min(-30).max(0).optional(),
       }),
     )
     .max(60),
@@ -28,7 +29,12 @@ export async function PUT(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
   const items = await new AgamChecklistService().saveConfig(
-    parsed.data.items.map((item) => ({ id: item.id || item.label, label: item.label, opensAfter: item.opensAfter ?? null })),
+    parsed.data.items.map((item) => ({
+      id: item.id || item.label,
+      label: item.label,
+      opensAfter: item.opensAfter ?? null,
+      offsetDays: item.opensAfter ? (item.offsetDays ?? 0) : 0,
+    })),
   );
   return NextResponse.json({ items });
 }
