@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Flag } from "lucide-react";
 import { toast } from "sonner";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
-import { BAHAD1_CHECKLIST } from "@/modules/agam/lib/bahad1-checklist";
+import { useBahad1ChecklistItems } from "@/modules/agam/components/use-bahad1-checklist";
 import { canEvaluate } from "@/modules/agam/lib/permissions";
 import { panelClass, pageShellClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
 import type { AgamCandidate, AgamCycle } from "@/modules/agam/types";
@@ -25,6 +25,7 @@ export function AgamBahad1PrepPage() {
   const [payload, setPayload] = useState<CyclePayload | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const checklistItems = useBahad1ChecklistItems();
 
   const load = useCallback(async () => {
     try {
@@ -112,7 +113,7 @@ export function AgamBahad1PrepPage() {
         <div className="space-y-4">
           {passed.map((candidate) => {
             const checklist = candidate.pre_bahad1_checklist ?? {};
-            const done = BAHAD1_CHECKLIST.filter((item) => checklist[item]).length;
+            const done = checklistItems.filter((item) => checklist[item.id]).length;
             return (
               <article key={candidate.id} className={`${panelClass} p-5`}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -128,11 +129,11 @@ export function AgamBahad1PrepPage() {
                     </p>
                   </div>
                   <span className="rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-text-primary">
-                    {done}/{BAHAD1_CHECKLIST.length}
+                    {done}/{checklistItems.length}
                   </span>
                 </div>
                 <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-                  {BAHAD1_CHECKLIST.map((item) => {
+                  {checklistItems.map(({ id: item, label }) => {
                     const checked = Boolean(checklist[item]);
                     return (
                       <li key={item}>
@@ -155,7 +156,7 @@ export function AgamBahad1PrepPage() {
                           >
                             {checked ? "✓" : ""}
                           </span>
-                          {item}
+                          {label}
                         </button>
                       </li>
                     );

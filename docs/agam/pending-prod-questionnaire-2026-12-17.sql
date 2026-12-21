@@ -38,3 +38,9 @@ insert into agam_questionnaire_questions (question_type, section_number, section
 select 'pre_screening', 4, 'שירות', 'תאריך חזרה לשל״ת', 'shalat_return_date', 'date', true,
        'service_track', 'eq', 'בני״ש 24 שילובים|ישיבות הסדר|ישיבת הקיבוץ הדתי|מח״ל הסדר|שש הסדר', 5, true, false
 where not exists (select 1 from agam_questionnaire_questions where question_type = 'pre_screening' and field_key = 'shalat_return_date');
+
+-- Yair 2026-12-21: הסדר / שילובים give active-service + של״ת dates, so they are not asked enlistment / release again.
+update agam_questionnaire_questions
+   set condition_field = 'service_track', condition_operator = 'neq',
+       condition_value = 'בני״ש 24 שילובים|ישיבות הסדר|ישיבת הקיבוץ הדתי|מח״ל הסדר|שש הסדר'
+ where question_type = 'pre_screening' and field_key in ('enlistment_date', 'release_date');

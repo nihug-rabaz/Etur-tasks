@@ -69,7 +69,7 @@ import {
   pageShellClass,
 } from "@/modules/agam/lib/ui";
 import { Avatar, Card, EmptyState, ErrorState, LoadingState, PageShell, buttonClass } from "@/components/ds";
-import { BAHAD1_CHECKLIST } from "@/modules/agam/lib/bahad1-checklist";
+import { useBahad1ChecklistItems } from "@/modules/agam/components/use-bahad1-checklist";
 import { derivedGaps, manualGaps, serializeManualGaps } from "@/modules/agam/lib/gaps";
 import { examResultValue } from "@/modules/agam/lib/exam-results";
 import { groupQuestionsBySection, isQuestionVisible, parseQuestionOptions } from "@/modules/agam/lib/questions";
@@ -1213,7 +1213,8 @@ function CandidateProfileCard({
     }
   };
 
-  const checklistDone = BAHAD1_CHECKLIST.filter((item) => checklist[item]).length;
+  const checklistItems = useBahad1ChecklistItems();
+  const checklistDone = checklistItems.filter((item) => checklist[item.id]).length;
   const isEditing = editing && canEvaluate;
   const editInputClass =
     "ui-field h-8 w-full max-w-[11rem] rounded-lg bg-surface-1 px-2.5 text-sm font-bold text-text-primary outline-none";
@@ -1554,7 +1555,7 @@ function CandidateProfileCard({
                   <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
                     <span
                       className="block h-full rounded-full bg-accent-primary"
-                      style={{ width: `${(checklistDone / BAHAD1_CHECKLIST.length) * 100}%` }}
+                      style={{ width: `${(checklistDone / Math.max(1, checklistItems.length)) * 100}%` }}
                     />
                   </span>
                   {candidate.cycle_id ? (
@@ -1563,11 +1564,11 @@ function CandidateProfileCard({
                       className="text-sm font-extrabold tabular-nums text-text-primary hover:text-accent-primary"
                       title="פתיחת הכנות לבה״ד 1 במסך המחזור"
                     >
-                      {checklistDone}/{BAHAD1_CHECKLIST.length}
+                      {checklistDone}/{checklistItems.length}
                     </Link>
                   ) : (
                     <span className="text-sm font-extrabold tabular-nums text-text-primary">
-                      {checklistDone}/{BAHAD1_CHECKLIST.length}
+                      {checklistDone}/{checklistItems.length}
                     </span>
                   )}
                 </dd>

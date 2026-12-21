@@ -1,11 +1,20 @@
+/** The officers team's full checklist (Yair, 2026-12-21). */
 export const BAHAD1_CHECKLIST = [
-  "אישור רפואי בתוקף",
-  "אישור למבדק",
-  "סכמר למי שנדרש",
-  "חווד 870",
-  "מסמכי זימון והתחייבויות",
-  "ציוד אישי לפי הנחיות בה״ד 1",
+  "סגרתי בירורים רפואיים",
+  "ביטלתי הלנת מרחק (לזכאים)",
+  "העברתי סימול מזון",
+  "העברתי צו הצבה",
+  "טופס רפואי 102",
+  "תדפיס ת״ש מקוצר",
+  "טופס אפסנאות 1004",
+  "נגררת קורס קצינים",
+  "דיגום מלא",
+  "פנקס מטווחים",
+  "פטור זקן",
 ] as const;
+
+/** Filled within 24 hours before Bahad 1, so they open the day before. */
+export const BAHAD1_DAY_BEFORE_CHECKLIST = ["שאלון נשק", "שאלון ת״ש", "שאלון רפואי"] as const;
 
 export type Bahad1ChecklistItem = (typeof BAHAD1_CHECKLIST)[number];
 
@@ -32,8 +41,7 @@ export type Bahad1ChecklistConfigItem = {
 
 export const DEFAULT_BAHAD1_CHECKLIST_CONFIG: Bahad1ChecklistConfigItem[] = [
   ...BAHAD1_CHECKLIST.map((label) => ({ id: label, label, opensAfter: null })),
-  // The day before Bahad 1 (officers team, 2026-12-18).
-  ...["בחני נשק דיגיטליים", "שאלון רפואה", "שאלון ת״ש", "שאלון קליטה (באתר צה״ל)"].map((label) => ({
+  ...BAHAD1_DAY_BEFORE_CHECKLIST.map((label) => ({
     id: label,
     label,
     opensAfter: "bahad1_intake",

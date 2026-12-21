@@ -56,7 +56,9 @@ export async function POST(request: Request) {
     if (emailTaken) {
       return NextResponse.json({ error: "המייל כבר רשום במערכת" }, { status: 409 });
     }
-    const releaseDateRaw = typeof questionnaire.release_date === "string" ? questionnaire.release_date.trim() : "";
+    // הסדר / שילובים are not asked a release date; their return to של״ת ends active service.
+    const releaseSource = questionnaire.release_date || questionnaire.shalat_return_date;
+    const releaseDateRaw = typeof releaseSource === "string" ? releaseSource.trim() : "";
     const releaseDate = /^\d{4}-\d{2}-\d{2}$/.test(releaseDateRaw) ? releaseDateRaw : null;
     const candidate = await service.create({
       full_name: parsed.data.fullName,
