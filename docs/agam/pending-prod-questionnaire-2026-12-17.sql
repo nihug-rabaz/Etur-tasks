@@ -28,7 +28,7 @@ update agam_questionnaire_questions set sort_order = 20 where question_type = 'p
 update agam_questionnaire_questions set sort_order = 21 where question_type = 'pre_screening' and field_key = 'direct_commander_role';
 insert into agam_questionnaire_questions (question_type, section_number, section_name, question_text, field_key, field_type, options, is_required, sort_order, is_active, is_staff_only)
 select 'pre_screening', 4, 'שירות', 'לאיזה מסלול שירות התגייסת?', 'service_track', 'select',
-       '["בני״ש 24 שילובים","גבוהות ציוניות","ישיבות הסדר","ישיבת הקיבוץ הדתי","מח״ל הסדר","שש הסדר"]', true, 3, true, false
+       '["מסלול רגיל","בני״ש 24 שילובים","גבוהות ציוניות","ישיבות הסדר","ישיבת הקיבוץ הדתי","מח״ל הסדר","שש הסדר"]', true, 3, true, false
 where not exists (select 1 from agam_questionnaire_questions where question_type = 'pre_screening' and field_key = 'service_track');
 insert into agam_questionnaire_questions (question_type, section_number, section_name, question_text, field_key, field_type, is_required, condition_field, condition_operator, condition_value, sort_order, is_active, is_staff_only)
 select 'pre_screening', 4, 'שירות', 'תאריך כניסה לשירות פעיל', 'active_service_start', 'date', true,
