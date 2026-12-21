@@ -8,9 +8,18 @@ import {
 import { CANDIDATE_EXAM_ANSWER_KEY } from "@/modules/agam/lib/candidate-exams-answer-key";
 import { isExamOpen, israelTodayIso, resolveExamOpening } from "@/modules/agam/lib/exam-openings";
 import { AgamCycleService } from "@/modules/agam/services/cycle.service";
+import { AgamExamResultService } from "@/modules/agam/services/exam-result.service";
 import type { AgamCandidate, AgamCycle } from "@/modules/agam/types";
 
 type ExamCandidate = Pick<AgamCandidate, "id" | "cycle_id">;
+
+/** Official exams → their family on the tests board. */
+const SCHEDULED_EXAM_FAMILY: Record<string, string> = {
+  mikraot_retake: "mikraot_israel",
+  weapon_retake: "weapon_test",
+};
+/** Cycle milestones that start attempts 1–4 (יום מכין, מבחן 2, סמ״ח מבחן 1, סמ״ח מבחן 2). */
+const ATTEMPT_MILESTONES = ["prep_day", "fitness_theory_test", "smach_theory_1", "smach_theory_2"];
 
 export type CandidateExamAnswers = Record<string, string[]>;
 
@@ -122,6 +131,30 @@ export class AgamCandidateExamService extends BaseService {
   /** Practice exams: the key from the start, so each answer is checked right away (Baruchi, 2026-12-17). */
   public practiceKey(exam: CandidateExamDefinition): Record<string, string[]> | null {
     return exam.kind === "practice" ? (CANDIDATE_EXAM_ANSWER_KEY[exam.id] ?? null) : null;
+  }
+
+  /**
+   * A submitted official exam goes to the tests board (seen by staff and in the candidate's scores) as the
+   * attempt of the cycle stage it was taken in: יום מכין / מבחן 2 / סמ״ח מבחן 1 / סמ״ח מבחן 2 (Yair, 2026-12-21).
+   */
+  public async recordOnTestsBoard(
+    candidate: ExamCandidate,
+    attempt: CandidateExamAttempt,
+    actor: { id: string; name: string | null },
+  ): Promise<void> {
+    const family = SCHEDULED_EXAM_FAMILY[attempt.exam_id];
+    const result = family ? gradeCandidateExam(attempt.exam_id, attempt.answers) : null;
+    if (!family || !result) return;
+    const schedule = ((await this.cycleFor(candidate))?.schedule ?? {}) as Record<string, string | null | undefined>;
+    const day = (attempt.submitted_at ? new Date(attempt.submitted_at) : new Date())
+      .toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+    const slot =
+      ATTEMPT_MILESTONES.reduce((found, key, index) => (schedule[key] && schedule[key]! <= day ? index + 1 : found), 1);
+    await new AgamExamResultService().saveMany(
+      candidate.id,
+      [{ test_key: `${family}_${slot}`, value: String(result.score) }],
+      actor,
+    );
   }
 
   private async cycleFor(candidate: ExamCandidate): Promise<AgamCycle | null> {

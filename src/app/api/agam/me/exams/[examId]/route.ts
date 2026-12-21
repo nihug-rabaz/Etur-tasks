@@ -18,7 +18,7 @@ async function resolveCandidate() {
   if (!candidate) {
     return { error: "לא נמצא תיק מועמד", status: 404 } as const;
   }
-  return { candidate } as const;
+  return { candidate, profile: access.profile } as const;
 }
 
 export async function GET(_request: Request, context: RouteContext) {
@@ -89,6 +89,8 @@ export async function POST(request: Request, context: RouteContext) {
     if (status === "submitted") {
       const candidate = resolved.candidate;
       after(() => new AgamActivityNotifyService().notify(candidate, `הגיש מבחן: ${exam.title}`));
+      // Official exams count on the tests board, which staff and the candidate's scores read.
+      await examService.recordOnTestsBoard(candidate, attempt, { id: resolved.profile.id, name: candidate.full_name });
     }
     const board = await examService.buildBoard(resolved.candidate);
     return NextResponse.json({ ok: true, attempt, exams: board, review: examService.reviewKey(exam, attempt) });
