@@ -194,14 +194,16 @@ function StageTile({
   meta,
   entry,
   canEvaluate,
+  gated = false,
 }: {
   candidateId: string;
   meta: EvaluatorEntryMeta;
   entry: EvaluatorEntryState;
   canEvaluate: boolean;
+  gated?: boolean;
 }) {
   const tone = entryTone(entry);
-  const lockedByOther = meta.shared && tone === "others";
+  const lockedByOther = gated && meta.shared && tone === "others";
   const href = `/agam/evaluate/${candidateId}?form=${meta.kind}`;
   const Icon = meta.icon;
 
@@ -301,9 +303,11 @@ function StageTile({
 function CandidateOverviewCard({
   candidate,
   canEvaluate,
+  gated = false,
 }: {
   candidate: EvaluatorRosterItem;
   canEvaluate: boolean;
+  gated?: boolean;
 }) {
   const done = mineCount(candidate);
   return (
@@ -340,6 +344,7 @@ function CandidateOverviewCard({
             meta={meta}
             entry={candidate.entries[meta.kind]}
             canEvaluate={canEvaluate}
+            gated={gated}
           />
         ))}
       </div>
@@ -363,7 +368,8 @@ function CandidateStageCard({
   const tone = entryTone(entry);
   const href = `/agam/evaluate/${candidate.id}?form=${meta.kind}`;
   const missing = tone === "mine" || !gated ? [] : entryBlockers(meta.kind, { hasQuestionnaire: candidate.hasQuestionnaire, entries: candidate.entries });
-  const lockedByOther = (meta.shared && tone === "others") || missing.length > 0;
+  // Managers may open an interview someone else filled (Yair, 2026-12-21); evaluators see it locked.
+  const lockedByOther = (gated && meta.shared && tone === "others") || missing.length > 0;
   const Icon = meta.icon;
 
   const statusLabel =
@@ -603,7 +609,7 @@ export function AgamEvaluatorHomePage() {
             <ul className="space-y-2.5">
               {visible.map((candidate) => (
                 <li key={candidate.id}>
-                  <CandidateOverviewCard candidate={candidate} canEvaluate={Boolean(payload?.canEvaluate)} />
+                  <CandidateOverviewCard candidate={candidate} canEvaluate={Boolean(payload?.canEvaluate)} gated={payload?.me.role === "user"} />
                 </li>
               ))}
             </ul>

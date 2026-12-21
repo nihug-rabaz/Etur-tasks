@@ -76,9 +76,12 @@ function EntryRow({
   canEvaluate,
   onOpen,
   missing = [],
+  gated = false,
 }: {
   /** What must exist before this can be filled (empty = may fill). */
   missing?: string[];
+  /** Evaluators only: managers may open an interview someone else filled (Yair, 2026-12-21). */
+  gated?: boolean;
   meta: EvaluatorEntryMeta;
   entry: EvaluatorEntryState;
   date: string | null;
@@ -88,7 +91,7 @@ function EntryRow({
 }) {
   const tone = entryTone(entry);
   const Icon = meta.icon;
-  const lockedByOther = meta.shared && tone === "others";
+  const lockedByOther = gated && meta.shared && tone === "others";
   const summary = entrySummary(meta, entry, recommendation);
 
   return (
@@ -365,6 +368,7 @@ export function AgamEvaluatorCandidatePage({ candidateId }: { candidateId: strin
               date={meta.date(cycle)}
               recommendation={payload.interviewRecommendation}
               canEvaluate={payload.canEvaluate}
+              gated={payload.me.role === "user"}
               missing={
                 payload.me.role === "user"
                   ? entryBlockers(meta.kind, { hasQuestionnaire: payload.candidate.hasQuestionnaire, entries })
