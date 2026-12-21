@@ -12,19 +12,17 @@ import { PassFailBadge, PassFailPicker } from "@/modules/agam/components/pass-fa
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { ScoringEngine } from "@/modules/agam/lib/scoring";
 import {
+  isLegacySmachScores,
   PROFESSIONAL_CRITERIA,
   SMACH_DECISIONS,
+  SMACH_METRICS,
+  smachWeightedScore,
+  type SmachMetric,
 } from "@/modules/agam/lib/stages";
 import { fieldClass, primaryButtonClass, secondaryButtonClass } from "@/modules/agam/lib/ui";
 import type { AgamExamResult, AgamSmachDecision, AgamSmachEvaluation } from "@/modules/agam/types";
 import { THRESHOLD_TESTS, attemptLabel } from "@/modules/agam/lib/stages";
 import { examResultValue } from "@/modules/agam/lib/exam-results";
-
-function averageScores(values: Array<number | null | undefined>): number | null {
-  const nums = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
-  if (nums.length === 0) return null;
-  return Math.round((nums.reduce((sum, value) => sum + value, 0) / nums.length) * 10) / 10;
-}
 
 type SmachDraft = {
   professionalScores: Record<string, number>;
@@ -36,9 +34,11 @@ type SmachDraft = {
 };
 
 function draftFrom(evaluation: AgamSmachEvaluation | undefined): SmachDraft {
+  // An evaluation from the old 1–5 form starts the new table empty (saving replaces the old scores).
+  const legacy = isLegacySmachScores(evaluation?.professional_scores);
   return {
-    professionalScores: evaluation?.professional_scores ?? {},
-    professionalFeedback: evaluation?.professional_feedback ?? {},
+    professionalScores: legacy ? {} : (evaluation?.professional_scores ?? {}),
+    professionalFeedback: legacy ? {} : (evaluation?.professional_feedback ?? {}),
     keyPoints: evaluation?.key_points ?? "",
     decision: evaluation?.decision ?? "",
     decisionReasoning: evaluation?.decision_reasoning ?? "",
@@ -46,11 +46,8 @@ function draftFrom(evaluation: AgamSmachEvaluation | undefined): SmachDraft {
   };
 }
 
-function professionalAverageOf(scores: Record<string, number>): number | null {
-  return averageScores(PROFESSIONAL_CRITERIA.map((criterion) => scores[criterion.key]));
-}
-
 function professionalScoreOf(scores: Record<string, number>): number | null {
+  if (!isLegacySmachScores(scores)) return smachWeightedScore(scores);
   return ScoringEngine.calcAverageScore(
     scores,
     PROFESSIONAL_CRITERIA.map((criterion) => criterion.key),
@@ -114,6 +111,14 @@ export function SmachStage({
       toast.error("נא לבחור עבר או לא עבר");
       return;
     }
+    const badScore = SMACH_METRICS.find((metric) => {
+      const value = draft.professionalScores[metric.key];
+      return value != null && (!Number.isFinite(value) || value < 0 || value > 100);
+    });
+    if (badScore) {
+      toast.error(`ציון ב״${badScore.label}״ — מספר בין 0 ל־100`);
+      return;
+    }
     for (const key of SMACH_FITNESS_KEYS) {
       const value = (fitness[key] ?? "").trim();
       if (!value) continue;
@@ -160,7 +165,7 @@ export function SmachStage({
   };
 
   const source = useMemo(() => (editing ? draft : draftFrom(mine)), [editing, draft, mine]);
-  const professionalAverage = professionalAverageOf(source.professionalScores);
+  const legacyMine = isLegacySmachScores(mine?.professional_scores);
 
   return (
     <div className="space-y-4">
@@ -244,11 +249,7 @@ export function SmachStage({
         </section>
       ) : null}
       {editing ? (
-        <SmachEditor
-          draft={draft}
-          update={update}
-          professionalAverage={professionalAverage}
-        />
+        <SmachEditor draft={draft} update={update} examResults={examResults} replacingLegacy={legacyMine} />
       ) : mine ? (
         <SmachEvaluationView evaluation={mine} />
       ) : (
@@ -388,28 +389,62 @@ function SmachTestsSummary({ results }: { results: AgamExamResult[] }) {
   );
 }
 
+function weightLabel(metric: SmachMetric): string {
+  return metric.passFail ? "עבר / לא עבר" : `${metric.weight}%`;
+}
+
+function ScoreOutOf100({ value }: { value: number | null | undefined }) {
+  return (
+    <span className="text-sm font-extrabold tabular-nums text-text-primary" dir="ltr">
+      {value ?? "—"}
+      <span className="text-text-muted">/100</span>
+    </span>
+  );
+}
+
 function SmachEvaluationView({ evaluation, compact = false }: { evaluation: AgamSmachEvaluation; compact?: boolean }) {
   const scores = evaluation.professional_scores ?? {};
   const feedback = evaluation.professional_feedback ?? {};
+  const legacy = isLegacySmachScores(scores);
 
   return (
     <div className="grid gap-4">
       <section className={caseCardClass}>
-        <CaseSectionHead icon={Award} title="הערכה מקצועית" tone="emerald" />
+        <CaseSectionHead icon={Award} title={legacy ? "הערכה מקצועית (טופס קודם)" : "טבלת הערכה"} tone="emerald" />
         <ul className={`px-4 py-1.5 ${compact ? "" : "grid gap-x-8 md:grid-cols-2"}`}>
-          {PROFESSIONAL_CRITERIA.map((criterion) => (
-            <li key={criterion.key} className={`py-2.5 ${subtleDividerClass}`}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-text-muted">{criterion.label}</span>
-                <ScoreDots value={scores[criterion.key]} />
-              </div>
-              {feedback[criterion.key] ? (
-                <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-text-secondary">
-                  {feedback[criterion.key]}
-                </p>
-              ) : null}
-            </li>
-          ))}
+          {legacy
+            ? PROFESSIONAL_CRITERIA.map((criterion) => (
+                <li key={criterion.key} className={`py-2.5 ${subtleDividerClass}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-text-muted">{criterion.label}</span>
+                    <ScoreDots value={scores[criterion.key]} />
+                  </div>
+                  {feedback[criterion.key] ? (
+                    <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-text-secondary">
+                      {feedback[criterion.key]}
+                    </p>
+                  ) : null}
+                </li>
+              ))
+            : SMACH_METRICS.map((metric) => {
+                const value = scores[metric.key];
+                return (
+                  <li key={metric.key} className={`py-2.5 ${subtleDividerClass}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-text-muted">
+                        {metric.label}
+                        <span className="ms-1.5 text-2xs font-bold text-text-muted/70">{weightLabel(metric)}</span>
+                      </span>
+                      {metric.passFail ? <PassPill value={value == null ? null : value === 1} /> : <ScoreOutOf100 value={value} />}
+                    </div>
+                    {feedback[metric.key] ? (
+                      <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-text-secondary">
+                        {feedback[metric.key]}
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
         </ul>
       </section>
 
@@ -422,16 +457,16 @@ function SmachEvaluationView({ evaluation, compact = false }: { evaluation: Agam
                 <PassPill value={evaluation.passed} />
               </dd>
             </CaseRow>
-            <CaseRow label="המלצה" value={evaluation.decision ?? ""} />
+            <CaseRow label="החלטה" value={evaluation.decision ?? ""} />
             <CaseRow
-              label="ציון ממוצע"
+              label={legacy ? "ציון ממוצע" : "ציון משוקלל"}
               value={evaluation.weighted_score ?? professionalScoreOf(scores) ?? ""}
               emphasis
             />
           </dl>
           <div>
-            <TextBlock label="נימוק להחלטה" text={evaluation.decision_reasoning} />
-            <TextBlock label="נקודות משמעותיות מתוך התהליך" text={evaluation.key_points} />
+            <TextBlock label="הסיבות להחלטה" text={evaluation.decision_reasoning} />
+            <TextBlock label="הערות" text={evaluation.key_points} />
           </div>
         </div>
       </section>
@@ -439,66 +474,116 @@ function SmachEvaluationView({ evaluation, compact = false }: { evaluation: Agam
   );
 }
 
-function splitCriterionLabel(label: string): { title: string; hint: string | null } {
-  const match = label.match(/^(.*?)\s*\((.*)\)\s*$/);
-  return match ? { title: match[1], hint: match[2] } : { title: label, hint: null };
-}
+/** Where the tests board already has the סמ״ח attempts (3, 4) of a metric — shown as a hint next to it. */
+const SMACH_BOARD_KEYS: Record<string, string[]> = {
+  mikraot: ["mikraot_israel_3", "mikraot_israel_4"],
+  fitness_pushups: ["fitness_strength_3", "fitness_strength_4"],
+  fitness_run: ["fitness_run_3", "fitness_run_4"],
+};
 
 function SmachEditor({
   draft,
   update,
-  professionalAverage,
+  examResults,
+  replacingLegacy,
 }: {
   draft: SmachDraft;
   update: <K extends keyof SmachDraft>(key: K, value: SmachDraft[K]) => void;
-  professionalAverage: number | null;
+  examResults?: AgamExamResult[];
+  replacingLegacy: boolean;
 }) {
-  const score = professionalScoreOf(draft.professionalScores);
-  const scored = PROFESSIONAL_CRITERIA.filter((criterion) => draft.professionalScores[criterion.key] != null).length;
+  const score = smachWeightedScore(draft.professionalScores);
+  const scored = SMACH_METRICS.filter((metric) => draft.professionalScores[metric.key] != null).length;
+  const byKey = useMemo(() => new Map((examResults ?? []).map((row) => [row.test_key, row])), [examResults]);
+  // Raw text per score so "12." or an empty field can be typed; the draft keeps the number.
+  const [raw, setRaw] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      Object.entries(draft.professionalScores).map(([key, value]) => [key, String(value)]),
+    ),
+  );
+
+  const setScore = (key: string, text: string) => {
+    setRaw((current) => ({ ...current, [key]: text }));
+    const next = { ...draft.professionalScores };
+    if (text.trim() === "") delete next[key];
+    else next[key] = Number(text.trim());
+    update("professionalScores", next);
+  };
+
+  const setPassFail = (key: string, value: string) => {
+    update("professionalScores", { ...draft.professionalScores, [key]: value === "pass" ? 1 : 0 });
+  };
+
+  const boardHint = (key: string): string | null => {
+    const parts = (SMACH_BOARD_KEYS[key] ?? [])
+      .map((testKey, index) => {
+        const value = examResultValue(byKey.get(testKey));
+        return value ? `${attemptLabel(index + 3)}: ${value}` : null;
+      })
+      .filter(Boolean);
+    return parts.length > 0 ? `בלוח המבחנים — ${parts.join(" · ")}` : null;
+  };
 
   return (
     <div className="space-y-4">
+      {replacingLegacy ? (
+        <p className="rounded-2xl bg-tone-warning/10 px-4 py-3 text-xs font-semibold text-tone-warning-ink">
+          ההערכה שלך מולאה בטופס הקודם (1–5). שמירה תחליף אותה בטבלת ההערכה החדשה.
+        </p>
+      ) : null}
       <section className={caseCardClass}>
         <CaseSectionHead
           icon={Award}
-          title="הערכה מקצועית"
+          title="טבלת הערכה"
           tone="emerald"
           action={
             <span className="rounded-full bg-surface-1/80 px-2 py-0.5 text-2xs font-bold tabular-nums text-text-muted">
-              {scored}/{PROFESSIONAL_CRITERIA.length}
+              {scored}/{SMACH_METRICS.length}
             </span>
           }
         />
         <ul className="grid gap-2.5 p-3 sm:p-4 md:grid-cols-2">
-          {PROFESSIONAL_CRITERIA.map((criterion, index) => {
-            const { title, hint } = splitCriterionLabel(criterion.label);
-            const spansRow = index === PROFESSIONAL_CRITERIA.length - 1 && PROFESSIONAL_CRITERIA.length % 2 === 1;
+          {SMACH_METRICS.map((metric) => {
+            const value = draft.professionalScores[metric.key];
+            const hint = boardHint(metric.key);
             return (
-              <li
-                key={criterion.key}
-                className={`space-y-2 rounded-2xl bg-surface-2/50 p-3 ${spansRow ? "md:col-span-2" : ""}`}
-              >
+              <li key={metric.key} className="space-y-2 rounded-2xl bg-surface-2/50 p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold leading-snug text-text-primary">{title}</p>
-                    {hint ? <p className="text-2xs leading-snug text-text-muted">{hint}</p> : null}
+                    <p className="text-sm font-bold leading-snug text-text-primary">{metric.label}</p>
+                    <p className="text-2xs leading-snug text-text-muted">
+                      {metric.passFail ? "עבר / לא עבר — לא נכנס לציון" : `${metric.weight}% מהציון הסופי`}
+                    </p>
                   </div>
-                  <Segmented
-                    value={draft.professionalScores[criterion.key]?.toString() ?? null}
-                    options={[1, 2, 3, 4, 5].map((value) => ({ value: String(value), label: String(value) }))}
-                    onChange={(value) =>
-                      update("professionalScores", { ...draft.professionalScores, [criterion.key]: Number(value) })
-                    }
-                    square
-                  />
+                  {metric.passFail ? (
+                    <Segmented
+                      value={value == null ? null : value === 1 ? "pass" : "fail"}
+                      options={[
+                        { value: "pass", label: "עבר", activeClass: "bg-tone-success text-white" },
+                        { value: "fail", label: "לא עבר", activeClass: "bg-tone-danger text-white" },
+                      ]}
+                      onChange={(next) => setPassFail(metric.key, next)}
+                    />
+                  ) : (
+                    <input
+                      className={`${fieldClass} !w-24 shrink-0 text-center tabular-nums`}
+                      dir="ltr"
+                      inputMode="decimal"
+                      placeholder="0–100"
+                      aria-label={`ציון ${metric.label}`}
+                      value={raw[metric.key] ?? (value != null ? String(value) : "")}
+                      onChange={(event) => setScore(metric.key, event.target.value)}
+                    />
+                  )}
                 </div>
+                {hint ? <p className="text-2xs font-semibold text-text-muted">{hint}</p> : null}
                 <textarea
                   className={`${fieldClass} min-h-[2.5rem] resize-y py-2 text-sm`}
                   rows={1}
-                  placeholder="התרשמות מילולית (לא חובה)"
-                  value={draft.professionalFeedback[criterion.key] ?? ""}
+                  placeholder="התייחסות מילולית (לא חובה)"
+                  value={draft.professionalFeedback[metric.key] ?? ""}
                   onChange={(event) =>
-                    update("professionalFeedback", { ...draft.professionalFeedback, [criterion.key]: event.target.value })
+                    update("professionalFeedback", { ...draft.professionalFeedback, [metric.key]: event.target.value })
                   }
                 />
               </li>
@@ -512,7 +597,7 @@ function SmachEditor({
         <div className="space-y-4 p-3 sm:p-4">
           <div className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] md:items-end">
             <PassFailPicker value={draft.passed} onChange={(value) => update("passed", value)} label="עבר / לא עבר" />
-            <EditorField label="המלצה">
+            <EditorField label="החלטה">
               <div className="flex flex-wrap gap-1.5">
                 {SMACH_DECISIONS.map((item) => (
                   <button
@@ -532,10 +617,8 @@ function SmachEditor({
             </EditorField>
             <div className="flex h-12 items-center gap-3 rounded-2xl bg-accent-primary/10 px-4 md:min-w-[9.5rem]">
               <div className="min-w-0 flex-1">
-                <p className="text-2xs font-bold text-text-muted">ציון ממוצע</p>
-                <p className="truncate text-2xs text-text-muted">
-                  {professionalAverage != null ? `ממוצע ${professionalAverage}/5` : "מחושב אוטומטית"}
-                </p>
+                <p className="text-2xs font-bold text-text-muted">ציון משוקלל</p>
+                <p className="truncate text-2xs text-text-muted">מחושב אוטומטית</p>
               </div>
               <p className="text-2xl font-extrabold tabular-nums text-accent-primary" dir="ltr">
                 {score ?? "—"}
@@ -543,20 +626,20 @@ function SmachEditor({
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <EditorField label="נימוק להחלטה">
+            <EditorField label="הסיבות להחלטה">
               <textarea
                 className={fieldClass}
                 rows={3}
-                placeholder="נימוק מפורט להחלטה…"
+                placeholder="הסיבות להחלטה…"
                 value={draft.decisionReasoning}
                 onChange={(event) => update("decisionReasoning", event.target.value)}
               />
             </EditorField>
-            <EditorField label="נקודות משמעותיות מתוך התהליך">
+            <EditorField label="הערות">
               <textarea
                 className={fieldClass}
                 rows={3}
-                placeholder="ריכוז הנקודות המרכזיות שעלו במהלך הסמ״ח…"
+                placeholder="הערות…"
                 value={draft.keyPoints}
                 onChange={(event) => update("keyPoints", event.target.value)}
               />

@@ -4,12 +4,12 @@ import { AgamAccessService } from "@/modules/agam/services/access.service";
 import { AgamEvaluatorGateService } from "@/modules/agam/services/evaluator-gate.service";
 import { AgamCandidateService } from "@/modules/agam/services/candidate.service";
 import { AgamSmachService } from "@/modules/agam/services/smach.service";
+import { isLegacySmachScores, PROFESSIONAL_CRITERIA, smachWeightedScore } from "@/modules/agam/lib/stages";
 import { ScoringEngine } from "@/modules/agam/lib/scoring";
-import { PROFESSIONAL_CRITERIA } from "@/modules/agam/lib/stages";
 
 const bodySchema = z.object({
   candidateId: z.string().uuid(),
-  professionalScores: z.record(z.string(), z.number()),
+  professionalScores: z.record(z.string(), z.number().min(0).max(100)),
   professionalFeedback: z.record(z.string(), z.string()),
   keyPoints: z.string(),
   decision: z.enum(["מומלץ", "מומלץ בהסתייגות", "לא מומלץ"]).nullable(),
@@ -46,10 +46,13 @@ export async function POST(request: Request) {
     evaluator_name: access.profile.name,
     professional_scores: parsed.data.professionalScores,
     professional_feedback: parsed.data.professionalFeedback,
-    weighted_score: ScoringEngine.calcAverageScore(
-      parsed.data.professionalScores,
-      PROFESSIONAL_CRITERIA.map((criterion) => criterion.key),
-    ),
+    // Old evaluations (1–5 criteria) keep their average; the summary table is weighted out of 100.
+    weighted_score: isLegacySmachScores(parsed.data.professionalScores)
+      ? ScoringEngine.calcAverageScore(
+          parsed.data.professionalScores,
+          PROFESSIONAL_CRITERIA.map((criterion) => criterion.key),
+        )
+      : smachWeightedScore(parsed.data.professionalScores),
     key_points: parsed.data.keyPoints,
     decision: parsed.data.decision,
     decision_reasoning: parsed.data.decisionReasoning,

@@ -203,6 +203,49 @@ export const PROFESSIONAL_CRITERIA: Array<{ key: string; label: string }> = [
   },
 ];
 
+/**
+ * The סמ״ח summary table ("עץ הערכה לסיום הסמ״ח", officers team 2026-12-22): every metric gets a 0–100 score and
+ * a verbal note; the weights add up to 100%. כש״ג is 25% for push-ups and run together. מטווח is pass/fail only
+ * (stored as 1/0) and doesn't count in the weighted score. Evaluations saved before this keep PROFESSIONAL_CRITERIA (1–5).
+ */
+export type SmachMetric = { key: string; label: string; weight: number | null; passFail?: boolean };
+
+export const SMACH_METRICS: SmachMetric[] = [
+  { key: "mikraot", label: "מקראות ישראל", weight: 30 },
+  { key: "fitness_pushups", label: "כש״ג — שכיבות סמיכה", weight: 12.5 },
+  { key: "fitness_run", label: "כש״ג — ריצה", weight: 12.5 },
+  { key: "range", label: "מטווח", weight: null, passFail: true },
+  { key: "audience", label: "עמידה מול קהל", weight: 10 },
+  { key: "odt", label: "ODT", weight: 10 },
+  { key: "military_writing", label: "כתיבה צבאית", weight: 5 },
+  { key: "nakal_practical", label: "מבחן נק״ל מעשי", weight: 2.5 },
+  { key: "nakal_theory", label: "מבחן נק״ל עיוני", weight: 2.5 },
+  { key: "blind_map", label: "מפה עיוורת", weight: 2.5 },
+  { key: "hatikva", label: "מבחן התקווה", weight: 2.5 },
+  { key: "commander", label: "הערכת מפקד", weight: 10 },
+];
+
+/** True when a saved evaluation uses the old 1–5 criteria (before the summary table). */
+export function isLegacySmachScores(scores: Record<string, number> | null | undefined): boolean {
+  const keys = Object.keys(scores ?? {});
+  if (keys.length === 0) return false;
+  const newKeys = new Set(SMACH_METRICS.map((metric) => metric.key));
+  return !keys.some((key) => newKeys.has(key));
+}
+
+/** Weighted score out of 100 over the metrics filled so far (null when none). */
+export function smachWeightedScore(scores: Record<string, number> | null | undefined): number | null {
+  let total = 0;
+  let weights = 0;
+  for (const metric of SMACH_METRICS) {
+    const value = scores?.[metric.key];
+    if (metric.weight == null || typeof value !== "number" || !Number.isFinite(value)) continue;
+    total += value * metric.weight;
+    weights += metric.weight;
+  }
+  return weights > 0 ? Math.round((total / weights) * 10) / 10 : null;
+}
+
 /** Interview / smach recommendation → tone. Both vocabularies (ממליץ…, מומלץ…) map the same way. */
 export const RECOMMENDATION_TONE: Record<string, Tone> = {
   ממליץ: "success",

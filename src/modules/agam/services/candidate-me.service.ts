@@ -10,7 +10,9 @@ import {
 import { documentDownloadHref } from "@/modules/agam/lib/document-download";
 import { groupQuestionsBySection } from "@/modules/agam/lib/questions";
 import {
+  isLegacySmachScores,
   PROFESSIONAL_CRITERIA,
+  SMACH_METRICS,
   STATUS_LABELS,
   THRESHOLD_TESTS,
   computeThresholdPass,
@@ -247,7 +249,11 @@ export class AgamCandidateMeService extends BaseService {
           weighted_score: row.weighted_score,
           passed: row.passed,
           decision: row.decision,
-            professional: PROFESSIONAL_CRITERIA.map((criterion) => ({
+            // Old evaluations: the 1–5 criteria; new ones: the summary table (מטווח is pass/fail, left out here).
+            professional: (isLegacySmachScores(row.professional_scores)
+              ? PROFESSIONAL_CRITERIA
+              : SMACH_METRICS.filter((metric) => !metric.passFail)
+            ).map((criterion) => ({
               key: criterion.key,
               label: criterion.label,
               value: row.professional_scores?.[criterion.key] ?? null,
