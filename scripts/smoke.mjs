@@ -110,6 +110,16 @@ const checks = [
     },
   })),
   {
+    // The local sign-in without Google (src/lib/auth/dev-login.ts) must never answer on a deployed site.
+    // Skipped on localhost, where it is allowed to work.
+    name: "dev sign-in is closed (/api/dev/login → 404)",
+    skip: healthOnly || ["localhost", "127.0.0.1"].includes(new URL(base).hostname),
+    run: async () => {
+      const r = await get("/api/dev/login");
+      return r.status === 404 ? null : `status ${r.status} — the dev sign-in may be open, roll back`;
+    },
+  },
+  {
     name: "static file served (בה״ד 1 checklist PDF)",
     skip: healthOnly,
     run: async () => {

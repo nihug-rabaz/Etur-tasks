@@ -11,7 +11,7 @@ with as little manual checking as possible and no risk to real data.
 | 2. Push to `dev` | GitHub → Vercel preview → `dev.etur.rabaz.co.il` | `vercel build` (type-check + build), then `scripts/smoke.mjs` on the preview | `deploy-preview-dev.yml` | the run fails if smoke fails |
 | 3. Check on dev | `dev.etur.rabaz.co.il` | the user stories of the changed area, by hand for now (later automated, see below) | Yoel / the requester | decides on merge |
 | 4. Merge `dev` → `main` | GitHub → Vercel production | production build | `deploy-production.yml` | — |
-| 5. Check production | `etur.rabaz.co.il` | `scripts/smoke.mjs --expect-commit` (waits for the new deploy, then 12 read-only checks) | `deploy-production.yml` job "Smoke checks on production" | red run = roll back (redeploy the previous commit) |
+| 5. Check production | `etur.rabaz.co.il` | `scripts/smoke.mjs --expect-commit` (waits for the new deploy, then 13 read-only checks, including that the dev sign-in is closed) | `deploy-production.yml` job "Smoke checks on production" | red run = roll back (redeploy the previous commit) |
 | 6. Keep watching | production | `/api/health` every 15 minutes, one retry | `uptime.yml` | a failed run emails the alert |
 
 ## Two kinds of checks, on purpose
