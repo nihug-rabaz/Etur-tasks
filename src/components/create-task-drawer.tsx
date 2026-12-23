@@ -24,7 +24,10 @@ interface OptionItem {
 }
 
 type DovrutProjectOption = OptionItem & { campaign_id: string | null };
-type DovrutConceptOption = OptionItem & { project_id: string };
+type DovrutConceptOption = OptionItem & { project_id: string | null };
+
+/** Dovrut tasks land here in the tasks app unless another subtopic is chosen (domain: דוברות). */
+const DOVRUT_DEFAULT_SUBTOPIC = "PR";
 
 interface CreateTaskDrawerProps {
   triggerLabel?: string;
@@ -38,6 +41,8 @@ interface CreateTaskDrawerProps {
   iconOnly?: boolean;
   accentHex?: string;
   variant?: "tasks" | "dovrut";
+  /** Dovrut only: the campaign / project / item whose screen is open. */
+  dovrutContext?: { campaignId?: string; projectId?: string; conceptId?: string };
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
@@ -86,6 +91,7 @@ export function CreateTaskDrawer({
   iconOnly = false,
   accentHex,
   variant = "tasks",
+  dovrutContext,
   open: openProp,
   onOpenChange,
 }: CreateTaskDrawerProps) {
@@ -119,6 +125,17 @@ export function CreateTaskDrawer({
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("medium");
   const [status, setStatus] = useState("in_progress");
+
+  const contextCampaignId = dovrutContext?.campaignId ?? "";
+  const contextProjectId = dovrutContext?.projectId ?? "";
+  const contextConceptId = dovrutContext?.conceptId ?? "";
+
+  useEffect(() => {
+    if (!open || !isDovrut) return;
+    setDovrutCampaignId(contextCampaignId);
+    setDovrutProjectId(contextProjectId);
+    setDovrutConceptId(contextConceptId);
+  }, [open, isDovrut, contextCampaignId, contextProjectId, contextConceptId]);
 
   useEffect(() => {
     if (!open) return;
@@ -167,6 +184,10 @@ export function CreateTaskDrawer({
           if (defaultSubtopicId && nextSubtopics.some((item: OptionItem) => item.id === defaultSubtopicId)) {
             return [defaultSubtopicId];
           }
+          const dovrutDefault = isDovrut
+            ? nextSubtopics.find((item: OptionItem) => item.name.trim() === DOVRUT_DEFAULT_SUBTOPIC)
+            : undefined;
+          if (dovrutDefault) return [dovrutDefault.id];
           return nextSubtopics[0] ? [nextSubtopics[0].id] : [];
         });
 
@@ -196,10 +217,10 @@ export function CreateTaskDrawer({
           );
           setDovrutConcepts(
             (conceptsData.concepts ?? conceptsData.items ?? []).map(
-              (item: { id: string; name: string; project_id: string }) => ({
+              (item: { id: string; name: string; project_id?: string | null }) => ({
                 id: item.id,
                 name: item.name,
-                project_id: item.project_id,
+                project_id: item.project_id ?? null,
               }),
             ),
           );
@@ -226,7 +247,7 @@ export function CreateTaskDrawer({
   }, [dovrutProjects, dovrutCampaignId]);
 
   const filteredDovrutConcepts = useMemo(() => {
-    if (!dovrutProjectId) return [];
+    if (!dovrutProjectId) return dovrutConcepts;
     return dovrutConcepts.filter((item) => item.project_id === dovrutProjectId);
   }, [dovrutConcepts, dovrutProjectId]);
 
@@ -269,10 +290,17 @@ export function CreateTaskDrawer({
     if (!nextId) return;
     const concept = dovrutConcepts.find((item) => item.id === nextId);
     if (!concept) return;
-    setDovrutProjectId(concept.project_id);
+    setDovrutProjectId(concept.project_id ?? "");
     const project = dovrutProjects.find((item) => item.id === concept.project_id);
     if (project?.campaign_id) setDovrutCampaignId(project.campaign_id);
   };
+
+  const dovrutLinkName = isDovrut
+    ? (dovrutConcepts.find((item) => item.id === dovrutConceptId) ??
+        dovrutProjects.find((item) => item.id === dovrutProjectId) ??
+        dovrutCampaigns.find((item) => item.id === dovrutCampaignId))?.name
+    : undefined;
+  const fullTitle = dovrutLinkName ? `${dovrutLinkName}: ${title.trim()}` : title;
 
   const handleSubmit = async () => {
     setError("");
@@ -289,7 +317,7 @@ export function CreateTaskDrawer({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title,
+        title: fullTitle,
         subtopicIds,
         projectId: isDovrut ? null : projectId || null,
         assignedToIds,
@@ -343,7 +371,7 @@ export function CreateTaskDrawer({
           </h2>
           <p className="text-sm leading-relaxed text-text-secondary">
             {isDovrut
-              ? "שיוך אופציונלי לקמפיין / פרויקט / אייטם — או משימה כללית עצמאית. תתי-נושא מחברים גם למערכת המשימות."
+              ? "המשימה תופיע גם באפליקציית המשימות, תחת דוברות. אפשר לשייך לקמפיין, לפרויקט או לאייטם."
               : "הגדירו כותרת, שיוך ופרויקט — והמשימה תופיע בלוח מיד."}
           </p>
         </div>
@@ -411,6 +439,11 @@ export function CreateTaskDrawer({
               placeholder="למשל: סיכום פגישה, אישור חומרים, מעקב אחר ספק…"
               className={`${fieldClass} text-base font-medium`}
             />
+            {dovrutLinkName ? (
+              <p className="mt-1.5 break-words text-xs text-text-secondary">
+                תישמר בשם: {dovrutLinkName}: {title.trim() || "…"}
+              </p>
+            ) : null}
           </FieldBlock>
 
           <div className={cardClass}>
@@ -463,12 +496,10 @@ export function CreateTaskDrawer({
                     <select
                       value={dovrutConceptId}
                       onChange={(event) => handleDovrutConceptChange(event.target.value)}
-                      disabled={optionsLoading || !dovrutProjectId}
+                      disabled={optionsLoading}
                       className={fieldClass}
                     >
-                      <option value="">
-                        {dovrutProjectId ? "ללא אייטם" : "בחרו פרויקט"}
-                      </option>
+                      <option value="">ללא אייטם</option>
                       {filteredDovrutConcepts.map((item) => (
                         <option key={item.id} value={item.id}>
                           {item.name}

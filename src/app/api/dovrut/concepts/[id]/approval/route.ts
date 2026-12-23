@@ -3,8 +3,7 @@ import { z } from "zod";
 import { DovrutAccessService } from "@/modules/dovrut/services/access.service";
 import { DovrutConceptService } from "@/modules/dovrut/services/concept.service";
 
-const schema = z
-  .object({
+const schema = z.object({
     action: z.enum(["approve", "reject"]),
     approvalStep: z.enum([
       "waiting_spokesperson_officer",
@@ -14,17 +13,7 @@ const schema = z
       "waiting_command_rabbi",
       "approved",
     ]),
-    notes: z.string().min(1),
-    rejectionReason: z.string().optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.action === "reject" && !(data.rejectionReason?.trim())) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "rejectionReason is required when rejecting",
-        path: ["rejectionReason"],
-      });
-    }
+    notes: z.string().max(2000).optional(),
   });
 
 export async function POST(
@@ -51,7 +40,6 @@ export async function POST(
       action: parsed.data.action,
       approvalStep: parsed.data.approvalStep,
       notes: parsed.data.notes,
-      rejectionReason: parsed.data.rejectionReason,
       actorName: access.profile.name,
       actorEmail: access.profile.email,
     });

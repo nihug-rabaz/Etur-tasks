@@ -145,7 +145,7 @@ export function DovrutProjectDetailsPage({ projectId }: { projectId: string }) {
                       {(concept.domains ?? []).length
                         ? ` · ${(concept.domains ?? []).map((value) => DOMAIN_LABELS[value] ?? value).join(", ")}`
                         : concept.domain
-                          ? ` · ${DOMAIN_LABELS[concept.domain]}`
+                          ? ` · ${DOMAIN_LABELS[concept.domain] ?? concept.domain}`
                           : ""}
                       {(concept.target_audiences ?? []).length
                         ? ` · קהל: ${(concept.target_audiences ?? []).join(", ")}`

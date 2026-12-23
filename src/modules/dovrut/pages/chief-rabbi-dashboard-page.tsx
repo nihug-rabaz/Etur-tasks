@@ -46,7 +46,7 @@ export function DovrutChiefRabbiDashboardPage() {
                 <p className="text-sm font-bold">{item.name}</p>
                 <p className="text-[11px] text-text-muted">
                   {item.project_name}
-                  {item.domain ? ` · ${DOMAIN_LABELS[item.domain]}` : ""}
+                  {item.domain ? ` · ${DOMAIN_LABELS[item.domain] ?? item.domain}` : ""}
                   {" · "}
                   {APPROVAL_STATUS_LABELS.waiting_chief_rabbi}
                 </p>

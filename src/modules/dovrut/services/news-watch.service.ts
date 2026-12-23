@@ -10,7 +10,33 @@ function urlHash(url: string): string {
   return createHash("sha256").update(url.trim()).digest("hex");
 }
 
+export interface DovrutNewsHit {
+  url: string;
+  title: string;
+  keyword: string | null;
+  source: string | null;
+  description: string | null;
+  published_at: string;
+  first_seen_at: string;
+}
+
+const RECENT_DAYS = 3;
+
 export class DovrutNewsWatchService extends BaseService {
+  /** What the watch found in the last days, newest first. */
+  public async listRecent(): Promise<DovrutNewsHit[]> {
+    const db = this.getDb();
+    return db<DovrutNewsHit[]>`
+      select url, coalesce(title, url) as title, keyword, source, description,
+        published_at, first_seen_at
+      from dovrut_news_seen
+      where published_at is not null
+        and first_seen_at > now() - (${RECENT_DAYS}::int * interval '1 day')
+      order by first_seen_at desc, published_at desc
+      limit 100
+    `;
+  }
+
   public async runScheduledSearch(): Promise<{
     keywords: number;
     newHits: number;
@@ -28,13 +54,22 @@ export class DovrutNewsWatchService extends BaseService {
 
     for (const keyword of keywords) {
       try {
-        const result = await news.search({ q: keyword, dateFilter: "day" });
-        for (const article of result.articles) {
+        const articles = await news.searchFresh(keyword);
+        for (const article of articles) {
           if (!article.url?.trim()) continue;
           const hash = urlHash(article.url);
           const inserted = await db<{ url: string }[]>`
-            insert into dovrut_news_seen (url_hash, url, title, keyword)
-            values (${hash}, ${article.url}, ${article.title || null}, ${keyword})
+            insert into dovrut_news_seen (
+              url_hash, url, title, keyword, source, description, published_at
+            )
+            select ${hash}, ${article.url}, ${article.title || null}, ${keyword},
+              ${article.source || null}, ${article.description || null},
+              ${article.publishedAt}::timestamptz
+            where not exists (
+              select 1 from dovrut_news_seen
+              where title = ${article.title || null}::text
+                and first_seen_at > now() - interval '3 days'
+            )
             on conflict (url_hash) do nothing
             returning url
           `;
@@ -58,7 +93,7 @@ export class DovrutNewsWatchService extends BaseService {
         const adminIds = users.filter((u) => u.role === "admin").map((u) => u.user_id);
         if (adminIds.length > 0) {
           const origin = AppUrls.getOrigin();
-          const url = origin ? `${origin}/dovrut/news` : undefined;
+          const url = origin ? `${origin}/dovrut/news?from=push` : undefined;
           const preview = newArticles
             .slice(0, 5)
             .map((a) => `• [${a.keyword}] ${a.title}`)

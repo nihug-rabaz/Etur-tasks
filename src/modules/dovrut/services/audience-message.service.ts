@@ -1,62 +1,100 @@
 import { BaseService } from "@/services/base.service";
-import type { DovrutAudienceMessage, DovrutDomain } from "@/modules/dovrut/types";
+import type {
+  DovrutAudienceMessage,
+  DovrutMessageGroup,
+  DovrutMessageGroupKind,
+} from "@/modules/dovrut/types";
 
 export class DovrutAudienceMessageService extends BaseService {
-  public async list(audience?: string): Promise<DovrutAudienceMessage[]> {
+  public async list(): Promise<DovrutAudienceMessage[]> {
     const db = this.getDb();
     return db<DovrutAudienceMessage[]>`
-      select * from dovrut_audience_messages
-      where (${audience ?? null}::text is null or audience = ${audience ?? null})
-      order by updated_at desc
+      select * from dovrut_audience_messages order by created_at, id
     `;
   }
 
-  /** Messages whose audience is in `audiences` and domain is null or in `domains`. */
-  public async listByAudiencesDomains(
-    audiences: string[],
-    domains: Array<DovrutDomain | string>,
-  ): Promise<DovrutAudienceMessage[]> {
-    if (audiences.length === 0) return [];
+  public async listGroups(): Promise<DovrutMessageGroup[]> {
     const db = this.getDb();
-    const domainList = domains.filter(Boolean);
-    return db<DovrutAudienceMessage[]>`
-      select * from dovrut_audience_messages
-      where audience = any(${audiences}::text[])
-        and (
-          domain is null
-          or ${domainList.length} = 0
-          or domain = any(${domainList}::text[])
-        )
-      order by updated_at desc
+    return db<DovrutMessageGroup[]>`
+      select id, kind, key, label from dovrut_message_groups
+      where deleted_at is null
+      order by position, label
     `;
   }
 
-  public async create(input: {
-    audience: string;
-    domain?: DovrutDomain | null;
-    title: string;
-    body?: string;
-    created_by: string;
-  }): Promise<DovrutAudienceMessage> {
+  /** Returns null when a group with this name already exists. */
+  public async createGroup(
+    kind: DovrutMessageGroupKind,
+    label: string,
+    createdBy: string,
+  ): Promise<DovrutMessageGroup | null> {
+    const existing = (await this.listGroups()).some(
+      (group) => group.kind === kind && (group.label === label || group.key === label),
+    );
+    if (existing) return null;
     const db = this.getDb();
-    const rows = await db<DovrutAudienceMessage[]>`
-      insert into dovrut_audience_messages (audience, domain, title, body, created_by)
-      values (
-        ${input.audience},
-        ${input.domain ?? null},
-        ${input.title},
-        ${input.body ?? ""},
-        ${input.created_by}
-      )
-      returning *
+    // A group that was deleted and added again comes back with its old messages.
+    const rows = await db<DovrutMessageGroup[]>`
+      insert into dovrut_message_groups (kind, key, label, created_by)
+      values (${kind}, ${label}, ${label}, ${createdBy})
+      on conflict (kind, key) do update set deleted_at = null
+      returning id, kind, key, label
     `;
-    return rows[0];
+    return rows[0] ?? null;
   }
 
-  public async delete(id: string): Promise<boolean> {
+  public async getGroup(id: string): Promise<DovrutMessageGroup | null> {
+    return (await this.listGroups()).find((group) => group.id === id) ?? null;
+  }
+
+  /** Saves the group's messages as given: updates, adds, and removes the ones left out. */
+  public async saveMessages(
+    group: DovrutMessageGroup,
+    messages: Array<{ id?: string; body: string }>,
+    createdBy: string,
+  ): Promise<void> {
+    const db = this.getDb();
+    const own = (await this.list()).filter((row) =>
+      group.kind === "audience"
+        ? row.audience === group.key
+        : row.audience === null && row.domain === group.key,
+    );
+    const ownIds = new Set(own.map((row) => row.id));
+    const kept = new Set<string>();
+    for (const message of messages) {
+      const body = message.body.trim();
+      if (!body) continue;
+      if (message.id && ownIds.has(message.id)) {
+        kept.add(message.id);
+        await db`
+          update dovrut_audience_messages set body = ${body}, updated_at = now()
+          where id = ${message.id}
+        `;
+      } else {
+        await db`
+          insert into dovrut_audience_messages (audience, domain, title, body, created_by)
+          values (
+            ${group.kind === "audience" ? group.key : null},
+            ${group.kind === "domain" ? group.key : null},
+            '',
+            ${body},
+            ${createdBy}
+          )
+        `;
+      }
+    }
+    for (const row of own) {
+      if (!kept.has(row.id)) await db`delete from dovrut_audience_messages where id = ${row.id}`;
+    }
+  }
+
+  /** Hides the group from the lists; items that already use it keep it. */
+  public async deleteGroup(id: string): Promise<boolean> {
     const db = this.getDb();
     const rows = await db<{ id: string }[]>`
-      delete from dovrut_audience_messages where id = ${id} returning id
+      update dovrut_message_groups set deleted_at = now()
+      where id = ${id} and deleted_at is null
+      returning id
     `;
     return rows.length > 0;
   }

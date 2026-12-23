@@ -20,18 +20,6 @@ export const dovrutModule: AppModuleDefinition = {
       roles: ["admin", "user", "viewer"],
     },
     {
-      label: "ארכיון פרויקטים",
-      href: "/dovrut/projects/archive",
-      description: "פרויקטים שהסתיימו",
-      roles: ["admin", "user", "viewer"],
-    },
-    {
-      label: "סל מחזור",
-      href: "/dovrut/recycle-bin",
-      description: "שחזור ומחיקה לצמיתות",
-      roles: ["admin", "user"],
-    },
-    {
       label: "אייטמים",
       href: "/dovrut/items",
       description: "כתבות ורשתות",
@@ -58,7 +46,7 @@ export const dovrutModule: AppModuleDefinition = {
     {
       label: "חיפוש חדשות",
       href: "/dovrut/news",
-      description: "חיפוש בגוגל חדשות",
+      description: "כתבות חדשות לפי מילות מפתח",
       roles: ["admin", "user", "viewer"],
     },
     {
@@ -68,18 +56,32 @@ export const dovrutModule: AppModuleDefinition = {
       roles: ["admin", "user", "approver"],
     },
   ],
+  bottomNavItems: [
+    {
+      label: "ארכיון פרויקטים",
+      href: "/dovrut/projects/archive",
+      description: "פרויקטים שהסתיימו",
+      roles: ["admin", "user", "viewer"],
+    },
+    {
+      label: "סל מחזור",
+      href: "/dovrut/recycle-bin",
+      description: "שחזור ומחיקה לצמיתות",
+      roles: ["admin", "user"],
+    },
+  ],
   adminNavItems: [
+    {
+      label: "ניהול מאשרים",
+      href: "/dovrut/admin/approvers",
+      description: "טלפונים לשליחה בוואטסאפ",
+    },
     {
       label: "משתמשים",
       href: "/dovrut/admin/users",
       description: "ניהול משתמשים, אפליקציות והרשאות",
       // The platform-wide users screen requires a platform admin; module admins were bounced out.
       platformAdminOnly: true,
-    },
-    {
-      label: "ניהול מאשרים",
-      href: "/dovrut/admin/approvers",
-      description: "תזכורות אישור ב-OneSignal",
     },
   ],
   breadcrumbLabels: {

@@ -2546,7 +2546,7 @@ textarea.hud-title {
   color: #f3f4f6;
 }
 
-/* Dovrut briefing print sheet */
+/* Dovrut briefing sheet (screen, print and PDF) */
 .briefing-print {
   display: none;
   color: #0f172a;
@@ -2556,9 +2556,8 @@ textarea.hud-title {
 .briefing-print--screen {
   display: block;
   border-radius: 1.25rem;
-  background: linear-gradient(165deg, #0f172a 0%, #1e293b 55%, #0f172a 100%);
-  padding: 1rem 1.1rem 1.25rem;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.35);
+  background: #fff;
+  padding: 1rem 1.1rem 1.5rem;
 }
 
 @media print {
@@ -2788,6 +2787,29 @@ textarea.hud-title {
   font-size: 0.9rem;
   line-height: 1.65;
   color: #1e293b;
+}
+
+.briefing-print__list {
+  margin: 0.45rem 0 0;
+  padding-inline-start: 1.4rem;
+  list-style: decimal;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: #1e293b;
+}
+
+.briefing-print__list li {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.briefing-print__list li + li {
+  margin-top: 0.4rem;
+}
+
+.briefing-print__list li::marker {
+  font-weight: 900;
+  color: #0e7490;
 }
 
 .briefing-print__muted {

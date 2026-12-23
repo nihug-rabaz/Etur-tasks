@@ -62,15 +62,17 @@ export const WORK_STATUS_LABELS: Record<DovrutWorkStatus, string> = {
   planning: "תכנון",
   waiting_approvals: "ממתין לאישורים",
   production: "ביצוע",
+  waiting_publish: "ממתין לפרסום",
   approved: "פורסם",
 };
 
 export const WORK_STATUS_ARTICLE_LABELS = WORK_STATUS_LABELS;
 export const WORK_STATUS_SOCIAL_LABELS = WORK_STATUS_LABELS;
 
+/** Stations on the axis. "approved" (פורסם) is not a station: a published item goes to the archive. */
 export const WORK_STATUS_ORDER: DovrutWorkStatus[] = [
   "planning",
   "waiting_approvals",
   "production",
-  "approved",
+  "waiting_publish",
 ];

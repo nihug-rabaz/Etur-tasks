@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildWaMeUrl } from "@/modules/dovrut/lib/wa-me";
-import { buildInquiryParagraph } from "@/modules/dovrut/lib/inquiry-subjects";
+import { buildDucMessage } from "@/modules/dovrut/lib/duc-message";
 import { DovrutAccessService } from "@/modules/dovrut/services/access.service";
 import { DovrutConceptService } from "@/modules/dovrut/services/concept.service";
 import { DovrutInquirySubjectService } from "@/modules/dovrut/services/inquiry-subject.service";
@@ -28,38 +28,23 @@ export async function POST(
 
   const names = (concept.interviewees ?? []).map((name) => name.trim()).filter(Boolean);
   const subjects = await new DovrutInquirySubjectService().list();
-  const paragraphs = names.map((name) => {
-    const subject =
-      subjects.find((row) => row.name.trim() === name) ??
-      subjects.find((row) => row.name.trim().toLowerCase() === name.toLowerCase()) ??
-      null;
-    return {
+  const message = buildDucMessage(
+    [
+      `*תחקורים לדו״צ* — ${concept.name}`,
+      ...(concept.project_name ? [`פרויקט: ${concept.project_name}`] : []),
+      ...(concept.media_outlet ? [`מערכת: ${concept.media_outlet}`] : []),
+    ],
+    names.map((name) => ({
       name,
-      paragraph: subject ? buildInquiryParagraph(subject) : null,
-    };
-  });
-
-  const lines = [
-    `*תחקורים לדוצ* — ${concept.name}`,
-    concept.project_name ? `פרויקט: ${concept.project_name}` : null,
-    concept.media_outlet ? `מערכת: ${concept.media_outlet}` : null,
-    "",
-  ].filter((line): line is string => line !== null);
-
-  if (paragraphs.length === 0) {
-    lines.push("אין מרואיינים באייטם זה.");
-  } else {
-    for (const row of paragraphs) {
-      lines.push(`*${row.name}*`);
-      lines.push(row.paragraph?.trim() || "(אין כרטיס גורם תחקור תואם)");
-      lines.push("");
-    }
-  }
-
-  const message = lines.join("\n").trim();
+      subject:
+        subjects.find((row) => row.name.trim() === name) ??
+        subjects.find((row) => row.name.trim().toLowerCase() === name.toLowerCase()) ??
+        null,
+    })),
+  );
   const settings = await new DovrutWorkflowSettingsService().get();
   const phone = settings.phones.idf_spokesperson?.trim() ?? "";
-  const waMeUrl = phone ? buildWaMeUrl(phone, message) : null;
+  const waMeUrl = buildWaMeUrl(phone, message);
 
   return NextResponse.json({
     waMeUrl,

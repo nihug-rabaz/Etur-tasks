@@ -1,6 +1,8 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { NewsHits } from "@/modules/dovrut/components/news-hits";
 
 interface NewsArticle {
   id: string;
@@ -13,7 +15,9 @@ interface NewsArticle {
 }
 
 export function DovrutNewsPage() {
+  const fromPush = useSearchParams().get("from") === "push";
   const [q, setQ] = useState("");
+  const [period, setPeriod] = useState("week");
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -92,7 +96,7 @@ export function DovrutNewsPage() {
     setError("");
     try {
       const response = await fetch(
-        `/api/dovrut/news/search?q=${encodeURIComponent(q.trim())}&start=${startIndex}`,
+        `/api/dovrut/news/search?q=${encodeURIComponent(q.trim())}&start=${startIndex}&dateFilter=${period}`,
       );
       const data = await response.json();
       if (!response.ok) {
@@ -110,13 +114,16 @@ export function DovrutNewsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-3 py-4 sm:px-0 sm:py-0">
-      <h1 className="text-xl font-bold text-text-primary">חיפוש חדשות</h1>
+      <h1 className="text-2xl font-black text-text-primary">חיפוש חדשות</h1>
+
+      {/* From a phone notification the results come first; otherwise under the keywords. */}
+      {fromPush ? <NewsHits /> : null}
 
       {canEditKeywords ? (
         <section className="dashboard-glass rounded-3xl p-4">
           <h2 className="mb-1 text-sm font-extrabold">מילות מפתח למעקב אוטומטי</h2>
           <p className="mb-3 text-xs text-text-muted">
-            ה־cron מחפש כל 30 דקות (07:00–22:00 שעון ישראל) ומתריע על כתבות חדשות.
+            חיפוש אוטומטי כל חצי שעה, בין 07:00 ל־22:00. ההתראה נשלחת רק על כתבות מהיממה האחרונה.
           </p>
           <div className="flex flex-wrap gap-2">
             {keywords.map((keyword) => (
@@ -163,13 +170,31 @@ export function DovrutNewsPage() {
         </section>
       ) : null}
 
-      <div className="flex gap-2">
+      {fromPush ? null : <NewsHits />}
+
+      <h2 className="mt-2 text-lg font-extrabold text-text-primary">חיפוש ידני</h2>
+      <div className="flex flex-wrap gap-2">
         <input
           value={q}
           onChange={(event) => setQ(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") void search(1);
+          }}
+          aria-label="מילת חיפוש"
           placeholder="מילת חיפוש מדויקת"
-          className="min-w-0 flex-1 rounded-xl bg-surface-2 px-3 py-2.5 text-sm outline-none"
+          className="min-w-0 flex-1 basis-48 rounded-xl bg-surface-2 px-3 py-2.5 text-sm outline-none"
         />
+        <select
+          value={period}
+          onChange={(event) => setPeriod(event.target.value)}
+          aria-label="תקופה"
+          className="rounded-xl bg-surface-2 px-3 py-2.5 text-sm font-semibold"
+        >
+          <option value="day">היממה האחרונה</option>
+          <option value="week">השבוע האחרון</option>
+          <option value="month">החודש האחרון</option>
+          <option value="">כל הזמנים</option>
+        </select>
         <button
           type="button"
           disabled={loading}
@@ -193,7 +218,7 @@ export function DovrutNewsPage() {
             </a>
             <p className="mt-1 text-xs text-text-muted">
               {article.source}
-              {article.publishedAt ? ` · ${article.publishedAt}` : ""}
+              {article.publishedAt ? ` · ${new Date(article.publishedAt).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })}` : ""}
             </p>
             <p className="mt-2 text-sm text-text-secondary">{article.description}</p>
           </li>

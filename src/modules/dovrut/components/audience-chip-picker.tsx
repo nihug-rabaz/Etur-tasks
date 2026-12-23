@@ -1,18 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DOVRUT_AUDIENCES } from "@/modules/dovrut/lib/audiences";
 
 export function AudienceChipPicker({
   values,
   onChange,
   label = "קהלי יעד",
-  options = DOVRUT_AUDIENCES as readonly string[],
+  options,
 }: {
   values: string[];
   onChange: (next: string[]) => void;
   label?: string;
-  options?: readonly string[];
+  options: readonly string[];
 }) {
   const [adding, setAdding] = useState(false);
 

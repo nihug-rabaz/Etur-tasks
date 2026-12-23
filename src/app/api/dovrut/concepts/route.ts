@@ -6,18 +6,7 @@ import { DovrutConceptService } from "@/modules/dovrut/services/concept.service"
 
 const noStore = { headers: { "Cache-Control": "no-store, max-age=0" } };
 
-const domainEnum = z.enum([
-  "kashrut",
-  "halacha",
-  "reut",
-  "tipuch",
-  "lehaka",
-  "zuq",
-  "masan",
-  "agam_hachsharot",
-  "logistic",
-  "field",
-]);
+const domainEnum = z.string().trim().min(1);
 
 const createSchema = z.object({
   name: z.string().min(1),

@@ -5,11 +5,12 @@ import { AudienceChipPicker } from "@/modules/dovrut/components/audience-chip-pi
 import { DovrutCheckboxGroup } from "@/modules/dovrut/components/checkbox-group";
 import { IntervieweePicker } from "@/modules/dovrut/components/interviewee-picker";
 import {
+  APPROVAL_STATUS_LABELS,
   DEFAULT_APPROVAL_FLAGS,
-  DOMAIN_LABELS,
   getInitialApprovalStatus,
 } from "@/modules/dovrut/lib/approval-flows";
 import { emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
+import { useMessageGroups } from "@/modules/dovrut/lib/use-message-groups";
 import type {
   DovrutConceptType,
   DovrutInquirySubject,
@@ -27,10 +28,12 @@ export function ItemCreateForm({
 }) {
   const [projects, setProjects] = useState<DovrutProject[]>([]);
   const [name, setName] = useState("");
+  const [details, setDetails] = useState("");
+  const { audiences: audienceOptions, domains: domainOptions } = useMessageGroups();
   const [projectId, setProjectId] = useState(defaultProjectId);
   const [type, setType] = useState<DovrutConceptType>("article_interview");
   const [audiences, setAudiences] = useState<string[]>([]);
-  const [domains, setDomains] = useState<string[]>(["kashrut"]);
+  const [domains, setDomains] = useState<string[]>([]);
   const [mediaOutlet, setMediaOutlet] = useState("");
   const [interviewer, setInterviewer] = useState("");
   const [interviewees, setInterviewees] = useState<string[]>([]);
@@ -84,6 +87,7 @@ export function ItemCreateForm({
               media_outlet: mediaOutlet.trim() || null,
               interviewer: interviewer.trim() || null,
               interviewees,
+              details: details.trim() || null,
               needs_briefing: true,
               requires_chief_rabbi: requiresChief,
               requires_deputy_commander: requiresDeputy,
@@ -95,6 +99,7 @@ export function ItemCreateForm({
               project_id: projectId || null,
               type,
               content_type: "text",
+              details: details.trim() || null,
               target_audiences: audiences,
               target_audience: audiences[0] ?? null,
               domains,
@@ -111,7 +116,8 @@ export function ItemCreateForm({
       }
       setName("");
       setAudiences([]);
-      setDomains(["kashrut"]);
+      setDomains([]);
+      setDetails("");
       setMediaOutlet("");
       setInterviewer("");
       setInterviewees([]);
@@ -166,10 +172,19 @@ export function ItemCreateForm({
         <option value="article_interview">כתבה / ראיון</option>
         <option value="social_media">רשתות חברתיות</option>
       </select>
-      <AudienceChipPicker values={audiences} onChange={setAudiences} />
+      <textarea
+        value={details}
+        onChange={(event) => setDetails(event.target.value)}
+        aria-label="תיאור האייטם"
+        placeholder="תיאור קצר (מופיע למאשרים ובתדרוך)"
+        className={`min-h-20 w-full rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-text-primary outline-none focus:ring-2 focus:ring-accent-primary/30 ${
+          layout === "grid" ? "sm:col-span-2" : ""
+        }`}
+      />
+      <AudienceChipPicker values={audiences} onChange={setAudiences} options={audienceOptions} />
       <DovrutCheckboxGroup
         label="תחומים"
-        options={Object.entries(DOMAIN_LABELS).map(([value, label]) => ({ value, label }))}
+        options={domainOptions}
         values={domains}
         onChange={setDomains}
       />
@@ -223,7 +238,7 @@ export function ItemCreateForm({
               רמ״ח
             </label>
             <p className="text-[11px] text-text-muted">
-              התחלת אישור: {getInitialApprovalStatus(previewFlags)}
+              התחלת אישור: {APPROVAL_STATUS_LABELS[getInitialApprovalStatus(previewFlags)]}
             </p>
           </div>
         </>

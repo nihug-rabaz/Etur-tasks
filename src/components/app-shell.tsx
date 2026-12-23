@@ -331,7 +331,7 @@ export function AppShell({
     pathname === "/malshabim/admin/approvals" ||
     pathname === "/nagadim/admin/users";
   const canEditDovrut =
-    moduleRoles.dovrut === "admin" || moduleRoles.dovrut === "user";
+    access.isPlatformAdmin || moduleRoles.dovrut === "admin" || moduleRoles.dovrut === "user";
   const canCreateAgam = moduleRoles.agam === "admin" || moduleRoles.agam === "ramad";
   const canCreateTasksModule =
     canAccessModule("tasks", access) ||

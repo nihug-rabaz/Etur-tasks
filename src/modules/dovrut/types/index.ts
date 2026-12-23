@@ -4,22 +4,14 @@ export type DovrutCampaignStatus = "active" | "completed" | "on_hold" | "draft";
 
 export type DovrutConceptType = "article_interview" | "social_media";
 
-export type DovrutDomain =
-  | "kashrut"
-  | "halacha"
-  | "reut"
-  | "tipuch"
-  | "lehaka"
-  | "zuq"
-  | "masan"
-  | "agam_hachsharot"
-  | "logistic"
-  | "field";
+/** Key of a domain in dovrut_message_groups (managed on the messages screen). */
+export type DovrutDomain = string;
 
 export type DovrutWorkStatus =
   | "planning"
   | "production"
   | "waiting_approvals"
+  | "waiting_publish"
   | "approved";
 
 export type DovrutWorkStatusArticle = DovrutWorkStatus;
@@ -126,9 +118,20 @@ export interface DovrutActivityLog {
   created_at: string;
 }
 
+export type DovrutMessageGroupKind = "audience" | "domain";
+
+/** A target audience or a domain. `key` is the value stored on items. */
+export interface DovrutMessageGroup {
+  id: string;
+  kind: DovrutMessageGroupKind;
+  key: string;
+  label: string;
+}
+
 export interface DovrutAudienceMessage {
   id: string;
-  audience: string;
+  /** null = the message belongs to the domain only. */
+  audience: string | null;
   domain: DovrutDomain | null;
   title: string;
   body: string;

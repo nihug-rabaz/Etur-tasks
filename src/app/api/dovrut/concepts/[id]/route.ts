@@ -2,25 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { DovrutAccessService } from "@/modules/dovrut/services/access.service";
 import { DovrutConceptService } from "@/modules/dovrut/services/concept.service";
+import type { DovrutWorkStatus } from "@/modules/dovrut/types";
 
-const workStatus = z.enum(["planning", "production", "waiting_approvals", "approved"]);
+const workStatus = z.enum(["planning", "production", "waiting_approvals", "waiting_publish", "approved"]);
 
 const updateSchema = z.object({
   name: z.string().min(1).optional(),
-  domain: z
-    .enum([
-      "kashrut",
-      "halacha",
-      "reut",
-      "tipuch",
-      "lehaka",
-      "zuq",
-      "masan",
-      "agam_hachsharot",
-      "logistic",
-      "field",
-    ])
-    .nullable()
+  domain: z.string().trim().min(1).nullable()
     .optional(),
   interviewees: z.array(z.string()).optional(),
   media_outlet: z.string().nullable().optional(),
@@ -31,18 +19,7 @@ const updateSchema = z.object({
   requires_branch_head: z.boolean().optional(),
   target_audience: z.string().nullable().optional(),
   target_audiences: z.array(z.string()).optional(),
-  domains: z.array(z.enum([
-    "kashrut",
-    "halacha",
-    "reut",
-    "tipuch",
-    "lehaka",
-    "zuq",
-    "masan",
-    "agam_hachsharot",
-    "logistic",
-    "field",
-  ])).optional(),
+  domains: z.array(z.string().trim().min(1)).optional(),
   is_draft: z.boolean().optional(),
   restore: z.boolean().optional(),
   link: z.string().nullable().optional(),
@@ -72,7 +49,8 @@ const updateSchema = z.object({
   last_approval_note: z.string().nullable().optional(),
   archive: z.boolean().optional(),
   mark_briefing_done: z.boolean().optional(),
-  publish_link: z.string().optional(),
+  /** Publish and archive. The link is required for articles only. */
+  publish: z.object({ link: z.string().nullable().optional() }).optional(),
 });
 
 export async function GET(
@@ -121,20 +99,21 @@ export async function PUT(
     if (!concept) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json({ concept, item: concept });
   }
-  if (parsed.data.mark_briefing_done) {
-    const concept = await service.markBriefingDone(
+  if (parsed.data.mark_briefing_done !== undefined) {
+    const concept = await service.setBriefingDone(
       id,
+      parsed.data.mark_briefing_done,
       access.profile.name,
       access.profile.email,
     );
     if (!concept) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json({ concept, item: concept });
   }
-  if (parsed.data.publish_link !== undefined) {
+  if (parsed.data.publish) {
     try {
-      const concept = await service.publishWithLink(
+      const concept = await service.publishAndArchive(
         id,
-        parsed.data.publish_link,
+        parsed.data.publish.link ?? null,
         access.profile.name,
         access.profile.email,
       );
@@ -156,7 +135,7 @@ export async function PUT(
   delete patch.restore;
   delete patch.archive;
   delete patch.mark_briefing_done;
-  delete patch.publish_link;
+  delete patch.publish;
   const patchKeys = (Object.keys(patch) as Array<keyof typeof patch>).filter(
     (key) => patch[key] !== undefined,
   );
@@ -167,7 +146,7 @@ export async function PUT(
   if (workOnly && workKey) {
     const concept = await service.updateWorkStatus(
       id,
-      patch[workKey] as "planning" | "production" | "waiting_approvals" | "approved",
+      patch[workKey] as DovrutWorkStatus,
       access.profile.name,
       access.profile.email,
     );

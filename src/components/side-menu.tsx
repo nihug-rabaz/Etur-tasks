@@ -264,7 +264,10 @@ export function SideMenu({ items, userLabel, userAvatarUrl, showLogout = true, s
                       itemRefs.current[item.href] = node;
                     }}
                     onMouseEnter={() => {
-                      if (item.previewKey) openPreviewMenu(item.previewKey);
+                      // Touch devices fire this on tap too; there the tap just opens the screen.
+                      if (item.previewKey && window.matchMedia("(hover: hover)").matches) {
+                        openPreviewMenu(item.previewKey);
+                      }
                     }}
                     onMouseLeave={() => {
                       if (item.previewKey) schedulePreviewClose();
@@ -273,17 +276,7 @@ export function SideMenu({ items, userLabel, userAvatarUrl, showLogout = true, s
                     <Link
                       href={item.href}
                       prefetch={false}
-                      onClick={(event) => {
-                        if (item.previewKey) {
-                          const isTouch = window.matchMedia("(hover: none)").matches;
-                          if (isTouch && openPreview !== item.previewKey) {
-                            event.preventDefault();
-                            openPreviewMenu(item.previewKey);
-                            return;
-                          }
-                        }
-                        close();
-                      }}
+                      onClick={close}
                       aria-label={item.ariaLabel ?? item.label}
                       className={`group flex items-center justify-between gap-4 rounded-2xl px-4 py-3 transition ${
                         active

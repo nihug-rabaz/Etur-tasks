@@ -52,9 +52,10 @@ export function yearsFromRoleStart(isoDate: string | null | undefined): number |
   return Math.round(years * 10) / 10;
 }
 
-export function toDateInputValue(value: string | null | undefined): string {
+/** The API gives a string; rows read straight from the database carry a Date. */
+export function toDateInputValue(value: string | Date | null | undefined): string {
   if (!value) return "";
-  return value.slice(0, 10);
+  return (value instanceof Date ? value.toISOString() : value).slice(0, 10);
 }
 
 export function buildInquiryParagraph(subject: DovrutInquirySubject): string {

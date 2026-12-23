@@ -187,7 +187,12 @@ export class DovrutConceptService extends BaseService {
     const db = this.getDb();
     await db`
       update dovrut_concepts
-      set approval_dispatch_sent_at = coalesce(approval_dispatch_sent_at, now()),
+      set approval_dispatch_sent_at = now(),
+          work_status_article = case
+            when type = 'article_interview'
+              and coalesce(work_status_article, 'planning') = 'planning' then 'waiting_approvals'
+            else work_status_article
+          end,
           updated_at = now()
       where id = ${id} and deleted_at is null
     `;
@@ -289,6 +294,14 @@ export class DovrutConceptService extends BaseService {
           patch.last_approval_note !== undefined
             ? patch.last_approval_note
             : existing.last_approval_note ?? null
+        },
+        approval_dispatch_sent_at = ${
+          patch.approval_dispatch_sent_at !== undefined
+            ? patch.approval_dispatch_sent_at
+            : patch.approval_status !== undefined &&
+                patch.approval_status !== existing.approval_status
+              ? null
+              : existing.approval_dispatch_sent_at ?? null
         },
         updated_at = now()
       where id = ${id}
@@ -395,13 +408,12 @@ export class DovrutConceptService extends BaseService {
     conceptId: string;
     action: "approve" | "reject";
     approvalStep: DovrutApprovalStatus;
-    notes: string;
+    notes?: string;
     rejectionReason?: string;
     actorName: string;
     actorEmail?: string | null;
   }): Promise<DovrutConcept> {
     const notes = input.notes?.trim() ?? "";
-    if (!notes) throw new Error("Notes are required");
 
     const concept = await this.getById(input.conceptId);
     if (!concept) throw new Error("Concept not found");
@@ -420,7 +432,7 @@ export class DovrutConceptService extends BaseService {
         approval_status: next,
         rejection_reason: "",
         rejected_at_step: "",
-        last_approval_note: notes,
+        last_approval_note: notes || null,
       };
       // Full chain approved → ביצוע (production), not פורסם
       if (next === "approved") {
@@ -450,8 +462,7 @@ export class DovrutConceptService extends BaseService {
       return updated!;
     }
 
-    const rejectionReason = input.rejectionReason?.trim() ?? "";
-    if (!rejectionReason) throw new Error("Rejection reason is required");
+    const rejectionReason = input.rejectionReason?.trim() || notes || "נדחה ללא הערה";
 
     const reset = getInitialApprovalStatus(flags);
     const updated = await this.update(
@@ -462,7 +473,9 @@ export class DovrutConceptService extends BaseService {
         rejection_reason: rejectionReason,
         rejected_at_step: input.approvalStep,
         last_rejection_date: new Date().toISOString(),
-        last_approval_note: notes,
+        last_approval_note: null,
+        // Back to the first approver: it has to be sent again.
+        approval_dispatch_sent_at: null,
       },
       input.actorName,
       input.actorEmail,
@@ -474,7 +487,7 @@ export class DovrutConceptService extends BaseService {
       field_changed: "approval_status",
       old_value: input.approvalStep,
       new_value: reset,
-      details: `${rejectionReason} · ${notes}`,
+      details: `דחייה: ${rejectionReason}`,
       user_name: input.actorName,
       user_email: input.actorEmail ?? null,
     });
@@ -487,34 +500,48 @@ export class DovrutConceptService extends BaseService {
     return updated!;
   }
 
-  public async markBriefingDone(
+  /** "המרואיינים תודרכו": yes moves ביצוע → ממתין לפרסום, no moves it back. */
+  public async setBriefingDone(
     id: string,
-    actorName: string,
-    actorEmail?: string | null,
-  ): Promise<DovrutConcept | null> {
-    return this.update(
-      id,
-      { briefing_done_at: new Date().toISOString() },
-      actorName,
-      actorEmail,
-    );
-  }
-
-  public async publishWithLink(
-    id: string,
-    link: string,
+    done: boolean,
     actorName: string,
     actorEmail?: string | null,
   ): Promise<DovrutConcept | null> {
     const existing = await this.getById(id);
     if (!existing || existing.deleted_at) return null;
-    const trimmed = link.trim();
-    if (!trimmed) throw new Error("Link is required");
-    const patch: Partial<DovrutConcept> =
+    const patch: Partial<DovrutConcept> = {
+      briefing_done_at: done ? new Date().toISOString() : null,
+    };
+    if (existing.type === "article_interview") {
+      if (done && existing.work_status_article === "production") {
+        patch.work_status_article = "waiting_publish";
+      } else if (!done && existing.work_status_article === "waiting_publish") {
+        patch.work_status_article = "production";
+      }
+    }
+    return this.update(id, patch, actorName, actorEmail);
+  }
+
+  /** "פורסם": saves the link, marks the item as published and sends it to the archive. */
+  public async publishAndArchive(
+    id: string,
+    link: string | null,
+    actorName: string,
+    actorEmail?: string | null,
+  ): Promise<DovrutConcept | null> {
+    const existing = await this.getById(id);
+    if (!existing || existing.deleted_at) return null;
+    const trimmed = link?.trim() ?? "";
+    if (existing.type === "article_interview" && !trimmed) throw new Error("יש להזין קישור לפרסום");
+    const archived_at = new Date().toISOString();
+    const updated = await this.update(
+      id,
       existing.type === "article_interview"
-        ? { link: trimmed, work_status_article: "approved" }
-        : { work_status_social: "approved" };
-    const updated = await this.update(id, patch, actorName, actorEmail);
+        ? { link: trimmed, work_status_article: "approved", archived_at }
+        : { work_status_social: "approved", archived_at },
+      actorName,
+      actorEmail,
+    );
     if (updated) {
       const { syncLinkedTaskFromConcept } = await import(
         "@/modules/dovrut/lib/task-status-sync"
@@ -561,7 +588,7 @@ export class DovrutConceptService extends BaseService {
       const text = [
         "דוברות · אושר לביצוע",
         concept.name,
-        "כל שלבי האישור הושלמו — ניתן להמשיך לביצוע/פרסום.",
+        "כל שלבי האישור הושלמו — ניתן להמשיך לתדרוך.",
       ].join("\n");
       await new OneSignalService().sendDirectMessages(adminIds, text, url);
     } catch (error) {

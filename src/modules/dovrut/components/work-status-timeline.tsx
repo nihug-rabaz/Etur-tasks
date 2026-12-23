@@ -20,9 +20,12 @@ export function WorkStatusTimeline({
   readOnly?: boolean;
 }) {
   const statuses = WORK_STATUS_ORDER;
-  const active = currentStatus && statuses.includes(currentStatus) ? currentStatus : "planning";
-  const currentIndex = Math.max(0, statuses.indexOf(active));
-  const progress = statuses.length <= 1 ? 100 : (currentIndex / (statuses.length - 1)) * 100;
+  // A published item ("approved") is past the last station, so every station is done.
+  const currentIndex =
+    currentStatus === "approved"
+      ? statuses.length
+      : Math.max(0, statuses.indexOf(currentStatus ?? "planning"));
+  const progress = Math.min(100, (currentIndex / (statuses.length - 1)) * 100);
 
   const circleSize =
     size === "compact" ? "h-7 w-7 sm:h-8 sm:w-8" : "h-10 w-10 sm:h-11 sm:w-11";

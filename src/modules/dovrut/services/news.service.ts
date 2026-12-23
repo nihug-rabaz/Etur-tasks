@@ -1,4 +1,75 @@
+/** Social networks and forums: posts and comments, not news. */
+const NON_NEWS_HOSTS = [
+  "facebook.com", "fb.com", "instagram.com", "threads.net", "twitter.com", "x.com",
+  "tiktok.com", "youtube.com", "youtu.be", "reddit.com", "linkedin.com", "t.me",
+  "telegram.me", "telegram.org", "pinterest.com", "whatsapp.com", "quora.com",
+  "rotter.net", "fxp.co.il", "tapuz.co.il",
+];
+
+function isNewsHost(host: string): boolean {
+  const value = host.toLowerCase().replace(/^www\./, "");
+  return !NON_NEWS_HOSTS.some((blocked) => value === blocked || value.endsWith(`.${blocked}`));
+}
+
+function isCommentUrl(url: string): boolean {
+  return /[#?&/](comment|comments|reply|talkback)s?([-_=/]|$)/i.test(url);
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function toIso(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+}
+
+export interface DovrutNewsArticle {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  publishedAt: string | null;
+  source: string;
+  imageUrl: string | null;
+}
+
 export class DovrutNewsService {
+  /**
+   * Articles published in the last day, for the automatic watch. An article without a known
+   * publish date is dropped: search engines report an old page as new when someone comments on it.
+   */
+  public async searchFresh(q: string): Promise<DovrutNewsArticle[]> {
+    const results = await Promise.allSettled([
+      this.searchWithGoogleNewsRss({ q, dateFilter: "day" }),
+      this.search({ q, dateFilter: "day" }),
+    ]);
+    if (results.every((result) => result.status === "rejected")) {
+      throw (results[0] as PromiseRejectedResult).reason;
+    }
+    const now = Date.now();
+    const seen = new Set<string>();
+    return results
+      .flatMap((result) => (result.status === "fulfilled" ? result.value.articles : []))
+      .filter((article) => {
+        if (!article.url || !article.publishedAt) return false;
+        const age = now - new Date(article.publishedAt).getTime();
+        if (age > DAY_MS || age < -DAY_MS) return false;
+        if (seen.has(article.url)) return false;
+        seen.add(article.url);
+        return true;
+      });
+  }
+
   public async search(input: {
     q: string;
     dateFilter?: string;
@@ -79,7 +150,11 @@ export class DovrutNewsService {
         snippet?: string;
         link?: string;
         displayLink?: string;
-        pagemap?: { cse_image?: { src?: string }[]; metatags?: { "article:published_time"?: string }[] };
+        pagemap?: {
+          cse_image?: { src?: string }[];
+          metatags?: Record<string, string>[];
+          newsarticle?: { datepublished?: string }[];
+        };
       }[];
       searchInformation?: { totalResults?: string };
       queries?: { nextPage?: { startIndex?: number }[] };
@@ -89,14 +164,21 @@ export class DovrutNewsService {
     const articles = (data.items ?? [])
       .filter((item) => {
         const hay = `${item.title ?? ""} ${item.snippet ?? ""}`.toLowerCase();
-        return hay.includes(needle);
+        return (
+          hay.includes(needle) &&
+          isNewsHost(item.displayLink ?? "") &&
+          !isCommentUrl(item.link ?? "")
+        );
       })
       .map((item, index) => ({
         id: `${start}-${index}`,
         title: item.title ?? "",
         description: item.snippet ?? "",
         url: item.link ?? "",
-        publishedAt: item.pagemap?.metatags?.[0]?.["article:published_time"] ?? null,
+        publishedAt: toIso(
+          item.pagemap?.metatags?.[0]?.["article:published_time"] ??
+            item.pagemap?.newsarticle?.[0]?.datepublished,
+        ),
         source: item.displayLink ?? "",
         imageUrl: item.pagemap?.cse_image?.[0]?.src ?? null,
       }));
@@ -114,12 +196,15 @@ export class DovrutNewsService {
 
   private async searchWithGoogleNewsRss(input: {
     q: string;
+    dateFilter?: string;
     start?: number;
   }) {
     const start = Math.max(1, input.start ?? 1);
     const pageSize = 10;
     const page = Math.floor((start - 1) / pageSize);
-    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(input.q)}&hl=he&gl=IL&ceid=IL:he`;
+    const when = { day: "1d", week: "7d", month: "30d", year: "1y" }[input.dateFilter ?? ""];
+    const query = `"${input.q.replaceAll('"', "")}"${when ? ` when:${when}` : ""}`;
+    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=he&gl=IL&ceid=IL:he`;
     const response = await fetch(url, {
       headers: { "User-Agent": "etur-tasks-news/1.0" },
     });
@@ -127,7 +212,9 @@ export class DovrutNewsService {
       throw new Error("חיפוש החדשות נכשל");
     }
     const xml = await response.text();
-    const items = this.parseRssItems(xml);
+    const items = this.parseRssItems(xml).filter(
+      (item) => isNewsHost(item.host) && !isCommentUrl(item.link),
+    );
     const slice = items.slice(page * pageSize, page * pageSize + pageSize);
     const articles = slice.map((item, index) => ({
       id: `${start}-${index}`,
@@ -155,6 +242,7 @@ export class DovrutNewsService {
     link: string;
     publishedAt: string | null;
     source: string;
+    host: string;
   }> {
     const items: Array<{
       title: string;
@@ -162,6 +250,7 @@ export class DovrutNewsService {
       link: string;
       publishedAt: string | null;
       source: string;
+      host: string;
     }> = [];
     const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
     let match: RegExpExecArray | null;
@@ -170,10 +259,11 @@ export class DovrutNewsService {
       const title = this.readRssTag(block, "title");
       const link = this.readRssTag(block, "link");
       const description = this.stripHtml(this.readRssTag(block, "description"));
-      const publishedAt = this.readRssTag(block, "pubDate") || null;
-      const source = this.readRssTag(block, "source") || this.hostFromUrl(link);
+      const publishedAt = toIso(this.readRssTag(block, "pubDate"));
+      const host = this.hostFromUrl(block.match(/<source[^>]*url="([^"]+)"/i)?.[1] ?? link);
+      const source = this.readRssTag(block, "source") || host;
       if (!title || !link) continue;
-      items.push({ title, description, link, publishedAt, source });
+      items.push({ title, description, link, publishedAt, source, host });
     }
     return items;
   }
@@ -184,11 +274,11 @@ export class DovrutNewsService {
     const cdataMatch = block.match(cdata);
     if (cdataMatch?.[1]) return cdataMatch[1].trim();
     const plainMatch = block.match(plain);
-    return plainMatch?.[1]?.replace(/<[^>]+>/g, "").trim() ?? "";
+    return decodeEntities(plainMatch?.[1]?.replace(/<[^>]+>/g, "") ?? "").trim();
   }
 
   private stripHtml(value: string): string {
-    return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    return decodeEntities(value.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
   }
 
   private hostFromUrl(url: string): string {

@@ -9,6 +9,8 @@ export interface DovrutApprovalToken {
   approval_step: string;
   expires_at: string;
   used_at: string | null;
+  batch_token: string | null;
+  outcome: "approved" | "rejected" | null;
   created_by: string | null;
   created_at: string;
 }
@@ -16,55 +18,50 @@ export interface DovrutApprovalToken {
 const TOKEN_TTL_HOURS = 72;
 
 export class DovrutApprovalTokenService extends BaseService {
-  public async createToken(
-    conceptId: string,
+  /** One link for all the items; each item has its own row, so it can be answered only once. */
+  public async createBatch(
+    conceptIds: string[],
     step: DovrutApprovalStatus | string,
     createdBy?: string | null,
-  ): Promise<DovrutApprovalToken> {
+  ): Promise<string> {
     const db = this.getDb();
-    const token = randomBytes(24).toString("base64url");
-    const rows = await db<DovrutApprovalToken[]>`
-      insert into dovrut_approval_tokens (
-        token, concept_id, approval_step, expires_at, created_by
-      ) values (
-        ${token},
-        ${conceptId},
-        ${step},
-        now() + (${TOKEN_TTL_HOURS}::int * interval '1 hour'),
-        ${createdBy ?? null}
-      )
-      returning *
-    `;
-    return rows[0];
+    const batchToken = randomBytes(24).toString("base64url");
+    for (const conceptId of conceptIds) {
+      await db`
+        insert into dovrut_approval_tokens (
+          token, batch_token, concept_id, approval_step, expires_at, created_by
+        ) values (
+          ${randomBytes(24).toString("base64url")},
+          ${batchToken},
+          ${conceptId},
+          ${step},
+          now() + (${TOKEN_TTL_HOURS}::int * interval '1 hour'),
+          ${createdBy ?? null}
+        )
+      `;
+    }
+    return batchToken;
   }
 
-  public async getByToken(token: string): Promise<DovrutApprovalToken | null> {
+  /** All rows behind a link. Links sent before batches existed carry the row's own token. */
+  public async listByLink(link: string): Promise<DovrutApprovalToken[]> {
     const db = this.getDb();
-    const rows = await db<DovrutApprovalToken[]>`
+    return db<DovrutApprovalToken[]>`
       select * from dovrut_approval_tokens
-      where token = ${token}
-      limit 1
+      where batch_token = ${link} or token = ${link}
+      order by created_at, id
     `;
-    return rows[0] ?? null;
-  }
-
-  public async markUsed(token: string): Promise<DovrutApprovalToken | null> {
-    const db = this.getDb();
-    const rows = await db<DovrutApprovalToken[]>`
-      update dovrut_approval_tokens
-      set used_at = now()
-      where token = ${token} and used_at is null
-      returning *
-    `;
-    return rows[0] ?? null;
   }
 
   /** Atomic claim: usable + unexpired only. Returns null if already used/expired/missing. */
-  public async claimToken(token: string): Promise<DovrutApprovalToken | null> {
+  public async claimToken(
+    token: string,
+    outcome: "approved" | "rejected",
+  ): Promise<DovrutApprovalToken | null> {
     const db = this.getDb();
     const rows = await db<DovrutApprovalToken[]>`
       update dovrut_approval_tokens
-      set used_at = now()
+      set used_at = now(), outcome = ${outcome}
       where token = ${token}
         and used_at is null
         and expires_at > now()

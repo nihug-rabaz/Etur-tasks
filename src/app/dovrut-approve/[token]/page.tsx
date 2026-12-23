@@ -1,28 +1,29 @@
 "use client";
 
-import { use, useCallback, useEffect, useState, type FormEvent } from "react";
-import {
-  fieldClass,
-  panelClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from "@/modules/dovrut/lib/ui";
+import { Check, X } from "lucide-react";
+import { use, useCallback, useEffect, useState } from "react";
+import { shortBlurb } from "@/modules/dovrut/lib/text";
+import { fieldClass, panelClass } from "@/modules/dovrut/lib/ui";
 
-type BriefConcept = {
+type ItemState = "pending" | "approved" | "rejected" | "handled";
+type Action = "approve" | "reject";
+
+type ApprovalItem = {
   id: string;
   name: string;
   details: string | null;
   interviewees: string[];
   media_outlet: string | null;
-  approval_status: string | null;
-  step: string;
+  state: ItemState;
 };
 
-type LoadState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; concept: BriefConcept; expiresAt: string }
-  | { status: "done"; action: "approve" | "reject"; name: string };
+const STATE_LABEL: Record<Exclude<ItemState, "pending">, string> = {
+  approved: "אושר",
+  rejected: "נדחה",
+  handled: "כבר טופל",
+};
+
+const SUMMARY_LENGTH = 180;
 
 export default function DovrutPublicApprovePage({
   params,
@@ -30,180 +31,209 @@ export default function DovrutPublicApprovePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = use(params);
-  const [state, setState] = useState<LoadState>({ status: "loading" });
-  const [action, setAction] = useState<"approve" | "reject">("approve");
-  const [notes, setNotes] = useState("");
-  const [rejectionReason, setRejectionReason] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const endpoint = `/api/dovrut/public/approval/${encodeURIComponent(token)}`;
+  const [items, setItems] = useState<ApprovalItem[] | null>(null);
+  const [approver, setApprover] = useState("");
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    setState({ status: "loading" });
     try {
-      const res = await fetch(`/api/dovrut/public/approval/${encodeURIComponent(token)}`);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setState({
-          status: "error",
-          message: typeof data.error === "string" ? data.error : "שגיאה בטעינה",
-        });
+      const response = await fetch(endpoint, { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(typeof data.error === "string" ? data.error : "שגיאה בטעינה");
         return;
       }
-      setState({
-        status: "ready",
-        concept: data.concept as BriefConcept,
-        expiresAt: data.token?.expires_at ?? "",
-      });
+      setItems(data.items as ApprovalItem[]);
+      setApprover(data.approver ?? "");
+      setError("");
     } catch {
-      setState({ status: "error", message: "שגיאת רשת" });
+      setError("אין חיבור לרשת. רעננו את הדף ונסו שוב.");
     }
-  }, [token]);
+  }, [endpoint]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (state.status !== "ready") return;
-    setFormError(null);
-    if (!notes.trim()) {
-      setFormError("יש להזין הערה");
-      return;
-    }
-    if (action === "reject" && !rejectionReason.trim()) {
-      setFormError("יש להזין סיבת דחייה");
-      return;
-    }
-    setSubmitting(true);
+  const submit = async (targets: ApprovalItem[], action: Action) => {
+    setBusy(true);
+    setError("");
     try {
-      const res = await fetch(`/api/dovrut/public/approval/${encodeURIComponent(token)}`, {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action,
-          notes: notes.trim(),
-          rejectionReason: action === "reject" ? rejectionReason.trim() : undefined,
+          decisions: targets.map((item) => ({
+            conceptId: item.id,
+            action,
+            notes: notes[item.id]?.trim() || undefined,
+          })),
         }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setFormError(typeof data.error === "string" ? data.error : "הפעולה נכשלה");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(typeof data.error === "string" ? data.error : "הפעולה נכשלה");
         return;
       }
-      setState({
-        status: "done",
-        action,
-        name: state.concept.name,
-      });
+      const results = data.results as Array<{
+        conceptId: string;
+        ok: boolean;
+        state?: ItemState;
+        error?: string;
+      }>;
+      setItems((current) =>
+        (current ?? []).map((item) => {
+          const result = results.find((row) => row.conceptId === item.id);
+          return result?.state ? { ...item, state: result.state } : item;
+        }),
+      );
+      const failed = results.find((row) => !row.ok);
+      if (failed) setError(failed.error ?? "חלק מהאייטמים לא נשמרו");
     } catch {
-      setFormError("שגיאת רשת");
+      setError("אין חיבור לרשת. נסו שוב.");
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
-  }
+  };
+
+  const pending = (items ?? []).filter((item) => item.state === "pending");
 
   return (
     <main
-      className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-sky-50 via-white to-slate-100 px-4 py-10 text-right dark:from-slate-900 dark:via-slate-950 dark:to-black"
+      className="min-h-screen bg-gradient-to-b from-sky-50 to-slate-100 px-4 py-6 text-right dark:from-slate-900 dark:to-black sm:py-10"
       dir="rtl"
     >
-      <div className={`mx-auto w-full max-w-lg ${panelClass} p-6 sm:p-8`}>
-        <p className="text-xs font-bold tracking-wide text-accent-primary">דוברות · אישור חיצוני</p>
-        <h1 className="mt-2 text-2xl font-black text-text-primary">אישור כתבה / ראיון</h1>
+      <div className="mx-auto w-full max-w-lg space-y-4">
+        <header className="px-1">
+          <p className="text-sm font-bold text-accent-primary">דוברות הרבנות הצבאית</p>
+          <h1 className="mt-1 text-2xl font-black text-text-primary">
+            {items && items.length > 1 ? "אייטמים לאישור" : "אייטם לאישור"}
+            {approver ? ` · ${approver}` : ""}
+          </h1>
+        </header>
 
-        {state.status === "loading" ? (
-          <p className="mt-6 text-sm font-medium text-text-secondary">טוען פרטים…</p>
-        ) : null}
-
-        {state.status === "error" ? (
-          <p className="mt-6 rounded-2xl bg-red-500/10 px-4 py-3 text-sm font-bold text-red-700 dark:text-red-300">
-            {state.message}
+        {!items && !error ? <p className="px-1 text-base text-text-secondary">טוען…</p> : null}
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-2xl bg-red-500/10 px-4 py-3 text-base font-bold text-red-700 dark:text-red-300"
+          >
+            {error}
           </p>
         ) : null}
 
-        {state.status === "done" ? (
-          <div className="mt-6 space-y-2">
-            <p className="text-lg font-bold text-text-primary">
-              {state.action === "approve" ? "האישור נרשם בהצלחה" : "הדחייה נרשמה"}
-            </p>
-            <p className="text-sm text-text-secondary">{state.name}</p>
-          </div>
+        {pending.length > 1 ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void submit(pending, "approve")}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-4 text-lg font-black text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
+          >
+            <Check size={22} aria-hidden />
+            אשר הכל ({pending.length})
+          </button>
         ) : null}
 
-        {state.status === "ready" ? (
-          <form className="mt-6 space-y-5" onSubmit={onSubmit}>
-            <div className="space-y-2 rounded-2xl bg-surface-2/70 p-4">
-              <h2 className="text-lg font-black text-text-primary">{state.concept.name}</h2>
-              {state.concept.media_outlet ? (
-                <p className="text-sm text-text-secondary">
-                  מדיה: <span className="font-bold text-text-primary">{state.concept.media_outlet}</span>
-                </p>
-              ) : null}
-              {state.concept.interviewees?.length ? (
-                <p className="text-sm text-text-secondary">
-                  מרואיינים:{" "}
-                  <span className="font-bold text-text-primary">
-                    {state.concept.interviewees.join(", ")}
-                  </span>
-                </p>
-              ) : null}
-              {state.concept.details ? (
-                <p className="whitespace-pre-wrap text-sm text-text-primary/90">{state.concept.details}</p>
+        {(items ?? []).map((item) => (
+          <article key={item.id} className={`${panelClass} space-y-3 p-5`}>
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="min-w-0 break-words text-xl font-black leading-snug text-text-primary">
+                {item.name}
+              </h2>
+              {item.state !== "pending" ? (
+                <span
+                  className={`shrink-0 rounded-full px-3 py-1 text-sm font-extrabold ${
+                    item.state === "approved"
+                      ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                      : item.state === "rejected"
+                        ? "bg-rose-500/15 text-rose-800 dark:text-rose-200"
+                        : "bg-surface-2 text-text-secondary"
+                  }`}
+                >
+                  {STATE_LABEL[item.state]}
+                </span>
               ) : null}
             </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className={action === "approve" ? primaryButtonClass : secondaryButtonClass}
-                onClick={() => setAction("approve")}
-              >
-                אישור
-              </button>
-              <button
-                type="button"
-                className={action === "reject" ? primaryButtonClass : secondaryButtonClass}
-                onClick={() => setAction("reject")}
-              >
-                דחייה
-              </button>
-            </div>
-
-            {action === "reject" ? (
-              <label className="block space-y-1.5">
-                <span className="text-xs font-bold text-text-secondary">סיבת דחייה</span>
-                <input
-                  className={fieldClass}
-                  value={rejectionReason}
-                  onChange={(e) => setRejectionReason(e.target.value)}
-                  placeholder="למה נדחה?"
-                  required
+            {item.details ? <ItemDetails text={item.details} /> : null}
+            {item.interviewees.length > 0 ? (
+              <p className="text-base text-text-primary">
+                <span className="font-bold">מרואיינים: </span>
+                {item.interviewees.join(", ")}
+              </p>
+            ) : null}
+            {item.media_outlet ? (
+              <p className="text-base text-text-primary">
+                <span className="font-bold">מערכת: </span>
+                {item.media_outlet}
+              </p>
+            ) : null}
+            {item.state === "pending" ? (
+              <>
+                <textarea
+                  value={notes[item.id] ?? ""}
+                  onChange={(event) =>
+                    setNotes((current) => ({ ...current, [item.id]: event.target.value }))
+                  }
+                  aria-label={`הערה על ${item.name}`}
+                  placeholder="הערה (לא חובה)"
+                  className={`${fieldClass} min-h-16 resize-y !text-base`}
                 />
-              </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void submit([item], "approve")}
+                    className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3.5 text-lg font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+                  >
+                    <Check size={20} aria-hidden />
+                    אישור
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void submit([item], "reject")}
+                    className="flex items-center justify-center gap-2 rounded-2xl bg-rose-500/12 px-4 py-3.5 text-lg font-extrabold text-rose-800 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-200"
+                  >
+                    <X size={20} aria-hidden />
+                    דחייה
+                  </button>
+                </div>
+              </>
             ) : null}
+          </article>
+        ))}
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold text-text-secondary">הערה (חובה)</span>
-              <textarea
-                className={`${fieldClass} min-h-[6rem] resize-y`}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="הערות לאישור / לדחייה"
-                required
-              />
-            </label>
-
-            {formError ? (
-              <p className="text-sm font-bold text-red-600 dark:text-red-400">{formError}</p>
-            ) : null}
-
-            <button type="submit" className={`${primaryButtonClass} w-full`} disabled={submitting}>
-              {submitting ? "שולח…" : action === "approve" ? "אשר" : "דחה"}
-            </button>
-          </form>
+        {items && pending.length === 0 ? (
+          <p className="px-1 text-center text-base font-bold text-text-secondary">
+            הכול טופל, תודה. אפשר לסגור את הדף.
+          </p>
         ) : null}
       </div>
     </main>
+  );
+}
+
+function ItemDetails({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const short = shortBlurb(text, SUMMARY_LENGTH);
+  const isLong = text.trim().length > SUMMARY_LENGTH;
+  return (
+    <div className="text-base leading-relaxed text-text-secondary">
+      <p className={open ? "whitespace-pre-wrap break-words" : "break-words"}>
+        {open ? text : short}
+      </p>
+      {isLong ? (
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          className="mt-1 text-sm font-bold text-accent-primary"
+        >
+          {open ? "פחות" : "לתיאור המלא"}
+        </button>
+      ) : null}
+    </div>
   );
 }

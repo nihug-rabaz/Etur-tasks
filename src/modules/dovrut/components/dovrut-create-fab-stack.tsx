@@ -1,7 +1,8 @@
 "use client";
 
-import { Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ClipboardList, FolderKanban, Megaphone, Newspaper, Plus } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
 import { CreateTaskDrawer } from "@/components/create-task-drawer";
 import { CreateCampaignDrawer } from "@/modules/dovrut/components/create-campaign-drawer";
 import { CreateItemDrawer } from "@/modules/dovrut/components/create-item-drawer";
@@ -9,198 +10,118 @@ import { CreateProjectDrawer } from "@/modules/dovrut/components/create-project-
 
 type StackAction = "campaign" | "project" | "item" | "task";
 
-const ACTIONS: Array<{
-  id: StackAction;
-  label: string;
-  className: string;
-}> = [
-  {
-    id: "campaign",
-    label: "קמפיין",
-    className:
-      "bg-accent-primary shadow-[0_10px_28px_-6px_rgba(139,92,246,0.55)] hover:shadow-[0_14px_32px_-6px_rgba(139,92,246,0.65)]",
-  },
-  {
-    id: "project",
-    label: "פרויקט",
-    className:
-      "bg-accent-cyan shadow-[0_10px_28px_-6px_rgba(34,184,207,0.55)] hover:shadow-[0_14px_32px_-6px_rgba(34,184,207,0.65)]",
-  },
-  {
-    id: "item",
-    label: "אייטם",
-    className:
-      "bg-gradient-to-l from-accent-primary to-accent-cyan shadow-[0_10px_28px_-6px_rgba(139,92,246,0.45)] hover:shadow-[0_14px_32px_-6px_rgba(139,92,246,0.55)]",
-  },
-  {
-    id: "task",
-    label: "משימה",
-    className:
-      "bg-accent-orange shadow-[0_10px_28px_-6px_rgba(251,146,60,0.55)] hover:shadow-[0_14px_32px_-6px_rgba(251,146,60,0.7)]",
-  },
-];
+const ACTIONS = [
+  { id: "task", label: "משימה", hint: "נכנסת גם לאפליקציית המשימות", icon: ClipboardList, tone: "bg-orange-700" },
+  { id: "item", label: "אייטם", hint: "כתבה, ראיון או פוסט", icon: Newspaper, tone: "bg-emerald-700" },
+  { id: "project", label: "פרויקט", hint: "אוסף של אייטמים", icon: FolderKanban, tone: "bg-cyan-700" },
+  { id: "campaign", label: "קמפיין", hint: "אוסף של פרויקטים", icon: Megaphone, tone: "bg-violet-600" },
+] as const satisfies ReadonlyArray<{ id: StackAction; [key: string]: unknown }>;
 
-/** Vertical stack: actions expand upward, labels open left of the right-side hub. */
-const STEP_Y = 58;
-const OFFSET_X = 8;
+const ID = "[0-9a-f]{8}-[0-9a-f-]{27}";
+
+/** A task created from the screen of an item / project / campaign is linked to it. */
+function contextFromPath(pathname: string) {
+  const idIn = (section: string) =>
+    pathname.match(new RegExp(`^/dovrut/${section}/(${ID})(?:/|$)`, "i"))?.[1];
+  return {
+    conceptId: idIn("items"),
+    projectId: idIn("projects"),
+    campaignId: idIn("campaigns"),
+  };
+}
 
 export function DovrutCreateFabStack({
   showEntityCreates = true,
 }: {
   showEntityCreates?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const [hovered, setHovered] = useState<StackAction | null>(null);
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
   const [drawer, setDrawer] = useState<StackAction | null>(null);
-  const [compact, setCompact] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clusterRef = useRef<HTMLDivElement | null>(null);
-  const stepY = compact ? 50 : STEP_Y;
-
-  const openFan = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setExpanded(true);
-  };
-
-  const collapseFan = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setPinned(false);
-    setExpanded(false);
-    setHovered(null);
-  };
-
-  const scheduleCloseFan = () => {
-    if (pinned || drawer) return;
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => {
-      if (!pinned && !drawer) {
-        setExpanded(false);
-        setHovered(null);
-      }
-    }, 180);
-  };
+  const menuId = useId();
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 640px)");
-    const sync = () => setCompact(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!pinned) return;
+    if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && clusterRef.current?.contains(target)) return;
-      collapseFan();
+      if (!clusterRef.current?.contains(event.target as Node | null)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [pinned]);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
-  if (!showEntityCreates) {
-    return <CreateTaskDrawer floating floatingSide="end" variant="dovrut" triggerLabel="משימה חדשה" />;
-  }
-
-  const stackHeight = stepY * ACTIONS.length + 72;
+  const drawerProps = (action: StackAction) => ({
+    hideTrigger: true,
+    open: drawer === action,
+    onOpenChange: (next: boolean) => setDrawer(next ? action : null),
+  });
 
   return (
     <>
       <div
         ref={clusterRef}
-        className="pointer-events-none fixed bottom-[max(5.25rem,calc(env(safe-area-inset-bottom)+3.75rem))] right-3 z-[60] sm:bottom-24 sm:right-5"
-        style={{ height: stackHeight, width: compact ? 168 : 200 }}
+        dir="rtl"
+        className={`fixed bottom-[max(5.25rem,calc(env(safe-area-inset-bottom)+3.75rem))] right-3 print:hidden sm:bottom-24 sm:right-5 ${open ? "z-[97]" : "z-[60]"}`}
       >
-        <div className="absolute bottom-0 right-0 flex flex-col items-end">
-          {ACTIONS.map((action, index) => {
-            const fromBottom = (ACTIONS.length - index) * stepY;
-            const active = hovered === action.id;
-            return (
-              <button
-                key={action.id}
-                type="button"
-                dir="rtl"
-                aria-label={action.label}
-                onMouseEnter={() => {
-                  openFan();
-                  setHovered(action.id);
-                }}
-                onMouseLeave={() => {
-                  setHovered(null);
-                  scheduleCloseFan();
-                }}
-                onClick={() => {
-                  setDrawer(action.id);
-                  collapseFan();
-                }}
-                style={{
-                  bottom: fromBottom,
-                  right: OFFSET_X,
-                  transform: expanded
-                    ? `translateY(0) scale(${active ? 1.06 : 1})`
-                    : "translateY(12px) scale(0.4)",
-                  opacity: expanded ? 1 : 0,
-                  pointerEvents: expanded ? "auto" : "none",
-                  transitionDelay: expanded ? `${index * 35}ms` : "0ms",
-                  zIndex: active ? 30 : 10 + index,
-                }}
-                className={`pointer-events-auto absolute inline-flex w-fit origin-bottom-right items-center gap-2 whitespace-nowrap rounded-2xl px-4 py-2.5 text-sm font-extrabold text-white transition-[transform,opacity,filter,box-shadow] duration-300 ease-out hover:brightness-110 ${action.className}`}
-              >
-                <span className="drop-shadow-sm">{action.label}</span>
-                <Plus size={16} strokeWidth={2.6} className="shrink-0 opacity-95" />
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            aria-label="פתיחת יצירה"
-            aria-expanded={expanded}
-            onClick={() => {
-              if (closeTimer.current) clearTimeout(closeTimer.current);
-              setPinned(true);
-              setExpanded(true);
-            }}
-            onMouseEnter={openFan}
-            onMouseLeave={scheduleCloseFan}
-            className="pointer-events-auto relative z-40 flex h-12 w-12 items-center justify-center rounded-full bg-accent-orange text-white shadow-[0_12px_30px_-8px_rgba(251,146,60,0.7)] transition duration-300 hover:scale-110 hover:brightness-105 sm:h-14 sm:w-14"
+        {open ? (
+          <div
+            id={menuId}
+            className="absolute bottom-full right-0 mb-3 w-64 overflow-hidden rounded-3xl bg-surface-1 p-2 shadow-2xl ring-1 ring-black/5 dark:ring-white/10"
           >
-            <Plus
-              size={26}
-              strokeWidth={2.4}
-              className={`transition-transform duration-300 ${expanded ? "rotate-45" : ""}`}
-            />
-          </button>
-        </div>
+            <p className="px-3 pb-1 pt-2 text-xs font-bold text-text-secondary">יצירה חדשה</p>
+            {ACTIONS.map(({ id, label, hint, icon: Icon, tone }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setDrawer(id);
+                }}
+                className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start transition hover:bg-surface-2 focus-visible:bg-surface-2"
+              >
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}
+                >
+                  <Icon size={19} aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-extrabold text-text-primary">{label}</span>
+                  <span className="block text-xs text-text-secondary">{hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <button
+          type="button"
+          aria-label={showEntityCreates ? "יצירה חדשה" : "משימה חדשה"}
+          aria-expanded={showEntityCreates ? open : undefined}
+          aria-controls={open ? menuId : undefined}
+          onClick={() => (showEntityCreates ? setOpen((value) => !value) : setDrawer("task"))}
+          className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-700 text-white shadow-[0_12px_30px_-8px_rgba(109,40,217,0.65)] transition hover:brightness-110 active:scale-95"
+        >
+          <Plus
+            size={28}
+            strokeWidth={2.4}
+            aria-hidden
+            className={`transition-transform duration-200 ${open ? "rotate-45" : ""}`}
+          />
+        </button>
       </div>
-      <CreateCampaignDrawer
-        hideTrigger
-        open={drawer === "campaign"}
-        onOpenChange={(next) => setDrawer(next ? "campaign" : null)}
-      />
-      <CreateProjectDrawer
-        hideTrigger
-        open={drawer === "project"}
-        onOpenChange={(next) => setDrawer(next ? "project" : null)}
-      />
-      <CreateItemDrawer
-        hideTrigger
-        open={drawer === "item"}
-        onOpenChange={(next) => setDrawer(next ? "item" : null)}
-      />
+      <CreateCampaignDrawer {...drawerProps("campaign")} />
+      <CreateProjectDrawer {...drawerProps("project")} />
+      <CreateItemDrawer {...drawerProps("item")} />
       <CreateTaskDrawer
-        hideTrigger
+        {...drawerProps("task")}
         variant="dovrut"
-        triggerLabel="משימה חדשה"
-        open={drawer === "task"}
-        onOpenChange={(next) => setDrawer(next ? "task" : null)}
+        dovrutContext={contextFromPath(pathname)}
       />
     </>
   );

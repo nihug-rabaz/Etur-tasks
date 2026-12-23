@@ -3,16 +3,20 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ProjectAccordion } from "@/modules/dovrut/components/project-accordion";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import { useDovrutMutatedReload } from "@/modules/dovrut/lib/use-dovrut-reload";
-import type { DovrutProject } from "@/modules/dovrut/types";
+import { fieldClass, pillActiveClass, pillIdleClass } from "@/modules/dovrut/lib/ui";
+import type { DovrutConcept, DovrutProject } from "@/modules/dovrut/types";
 
 export function DovrutProjectsPage() {
   const searchParams = useSearchParams();
   const campaignFilter = searchParams.get("campaignId") ?? "";
   const [projects, setProjects] = useState<DovrutProject[]>([]);
+  const [items, setItems] = useState<DovrutConcept[]>([]);
   const [query, setQuery] = useState("");
   const [draftsOnly, setDraftsOnly] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -20,13 +24,17 @@ export function DovrutProjectsPage() {
       const params = new URLSearchParams();
       if (draftsOnly) params.set("scope", "drafts");
       if (campaignFilter) params.set("campaignId", campaignFilter);
-      const data = await dovrutFetch<{ projects: DovrutProject[] }>(
-        `/api/dovrut/projects?${params.toString()}`,
-      );
-      setProjects(data.projects);
+      const [projectsData, itemsData] = await Promise.all([
+        dovrutFetch<{ projects: DovrutProject[] }>(`/api/dovrut/projects?${params.toString()}`),
+        dovrutFetch<{ concepts: DovrutConcept[] }>("/api/dovrut/concepts?activeOnly=1"),
+      ]);
+      setProjects(projectsData.projects);
+      setItems(itemsData.concepts);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "טעינה נכשלה");
+    } finally {
+      setLoading(false);
     }
   }, [draftsOnly, campaignFilter]);
 
@@ -38,66 +46,59 @@ export function DovrutProjectsPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return projects;
-    return projects.filter(
-      (project) =>
-        project.name.toLowerCase().includes(q) ||
-        (project.description ?? "").toLowerCase().includes(q) ||
-        (project.campaign_name ?? "").toLowerCase().includes(q),
+    return projects.filter((project) =>
+      [project.name, project.description, project.campaign_name].some((value) =>
+        (value ?? "").toLowerCase().includes(q),
+      ),
     );
   }, [projects, query]);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-0 sm:py-0">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-text-primary">פרויקטים תקשורתיים</h1>
-          <p className="mt-1 text-sm text-text-muted">תחת קמפיין · יצירה מהכפתור +</p>
-          <Link href="/dovrut/projects/archive" className="mt-2 inline-block text-xs font-bold text-accent-primary">
-            לארכיון פרויקטים →
-          </Link>
+          <h1 className="text-2xl font-black text-text-primary">פרויקטים</h1>
+          <p className="mt-1 text-sm text-text-secondary">לחצו על פרויקט כדי לראות את האייטמים שלו</p>
         </div>
-        <label className="flex items-center gap-2 text-xs font-bold">
-          <input
-            type="checkbox"
-            checked={draftsOnly}
-            onChange={(event) => setDraftsOnly(event.target.checked)}
-          />
+        <button
+          type="button"
+          aria-pressed={draftsOnly}
+          onClick={() => setDraftsOnly((value) => !value)}
+          className={draftsOnly ? pillActiveClass : pillIdleClass}
+        >
           טיוטות
-        </label>
+        </button>
       </div>
-      {error ? <p className="text-xs font-semibold text-rose-600">{error}</p> : null}
+      {campaignFilter ? (
+        <Link href="/dovrut/projects" className="text-sm font-bold text-accent-primary">
+          מוצגים פרויקטים של קמפיין אחד. להצגת הכול ←
+        </Link>
+      ) : null}
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
+        aria-label="חיפוש פרויקט"
         placeholder="חיפוש פרויקט"
-        className="w-full rounded-xl bg-surface-2 px-3 py-2.5 text-sm outline-none"
+        className={fieldClass}
       />
-      <ul className="space-y-2">
-        {filtered.map((project) => (
-          <li key={project.id} className="min-w-0">
-            <Link
-              href={`/dovrut/projects/${project.id}`}
-              className="block min-w-0 overflow-hidden rounded-2xl bg-surface-1 shadow-[var(--shadow-soft)] px-4 py-3 transition hover:ring-2 hover:ring-accent-primary/25"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="min-w-0 break-words text-sm font-extrabold text-text-primary">{project.name}</h3>
-                <span className="shrink-0 text-[11px] font-bold text-text-muted">{project.status}</span>
-              </div>
-              {project.campaign_name ? (
-                <p className="mt-0.5 text-[11px] font-semibold text-accent-primary">
-                  קמפיין · {project.campaign_name}
-                </p>
-              ) : null}
-              {project.description ? (
-                <p className="mt-1 line-clamp-2 break-words text-xs text-text-secondary">{project.description}</p>
-              ) : null}
-            </Link>
-          </li>
+      {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
+      <div className="space-y-3">
+        {filtered.map((project, index) => (
+          <ProjectAccordion
+            key={project.id}
+            index={index}
+            title={project.name}
+            subtitle={project.campaign_name ? `קמפיין: ${project.campaign_name}` : project.description}
+            href={`/dovrut/projects/${project.id}`}
+            items={items.filter((item) => item.project_id === project.id)}
+          />
         ))}
-        {filtered.length === 0 ? (
-          <p className="py-8 text-center text-sm text-text-muted">אין פרויקטים</p>
+        {filtered.length === 0 && !error ? (
+          <p className="py-8 text-center text-sm text-text-muted">
+            {loading ? "טוען פרויקטים…" : "אין פרויקטים"}
+          </p>
         ) : null}
-      </ul>
+      </div>
     </div>
   );
 }

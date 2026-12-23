@@ -1,126 +1,117 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import type { DovrutApprovalStatus } from "@/modules/dovrut/types";
-import { DovrutApprovalTokenService } from "@/modules/dovrut/services/approval-token.service";
+import { APPROVAL_ROLE_SHORT_LABELS } from "@/modules/dovrut/lib/approval-traffic-light";
+import {
+  DovrutApprovalTokenService,
+  type DovrutApprovalToken,
+} from "@/modules/dovrut/services/approval-token.service";
 import { DovrutConceptService } from "@/modules/dovrut/services/concept.service";
+import type { DovrutApprovalStatus, DovrutConcept } from "@/modules/dovrut/types";
 
-const postSchema = z
-  .object({
-    action: z.enum(["approve", "reject"]),
-    notes: z.string().min(1),
-    rejectionReason: z.string().optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.action === "reject" && !(data.rejectionReason?.trim())) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "rejectionReason is required when rejecting",
-        path: ["rejectionReason"],
-      });
-    }
-  });
+const postSchema = z.object({
+  decisions: z
+    .array(
+      z.object({
+        conceptId: z.string().uuid(),
+        action: z.enum(["approve", "reject"]),
+        notes: z.string().max(2000).optional(),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
 
-export async function GET(
-  _request: Request,
-  context: { params: Promise<{ token: string }> },
-) {
-  const { token } = await context.params;
-  const tokenService = new DovrutApprovalTokenService();
-  const row = await tokenService.getByToken(decodeURIComponent(token));
-  if (!row) {
-    return NextResponse.json({ error: "קישור לא נמצא" }, { status: 404 });
-  }
-  if (row.used_at) {
-    return NextResponse.json({ error: "הקישור כבר נוצל" }, { status: 410 });
-  }
-  if (new Date(row.expires_at).getTime() <= Date.now()) {
-    return NextResponse.json({ error: "הקישור פג תוקף" }, { status: 410 });
-  }
+type ItemState = "pending" | "approved" | "rejected" | "handled";
 
-  const concept = await new DovrutConceptService().getById(row.concept_id);
-  if (!concept || concept.deleted_at || concept.archived_at) {
-    return NextResponse.json({ error: "האייטם לא נמצא או בארכיון" }, { status: 404 });
-  }
+function stepLabel(step: string): string {
+  return APPROVAL_ROLE_SHORT_LABELS[step as keyof typeof APPROVAL_ROLE_SHORT_LABELS] ?? "מאשר";
+}
 
-  return NextResponse.json({
-    token: {
-      approval_step: row.approval_step,
-      expires_at: row.expires_at,
-    },
-    concept: {
+function isOpen(concept: DovrutConcept | null): concept is DovrutConcept {
+  return Boolean(concept && !concept.deleted_at && !concept.archived_at);
+}
+
+function itemState(row: DovrutApprovalToken, concept: DovrutConcept): ItemState {
+  if (row.used_at) return row.outcome ?? "handled";
+  // Approved or rejected elsewhere (in the app, or through another link).
+  return concept.approval_status === row.approval_step ? "pending" : "handled";
+}
+
+async function loadLink(rawToken: string) {
+  const rows = await new DovrutApprovalTokenService().listByLink(decodeURIComponent(rawToken));
+  if (rows.length === 0) return { error: "קישור לא נמצא", status: 404 as const };
+  if (rows.every((row) => !row.used_at && new Date(row.expires_at).getTime() <= Date.now())) {
+    return { error: "הקישור פג תוקף — בקשו מהדוברות לשלוח שוב", status: 410 as const };
+  }
+  return { rows };
+}
+
+export async function GET(_request: Request, context: { params: Promise<{ token: string }> }) {
+  const link = await loadLink((await context.params).token);
+  if ("error" in link) return NextResponse.json({ error: link.error }, { status: link.status });
+
+  const service = new DovrutConceptService();
+  const items = [];
+  for (const row of link.rows) {
+    const concept = await service.getById(row.concept_id);
+    if (!isOpen(concept)) continue;
+    items.push({
       id: concept.id,
       name: concept.name,
       details: concept.details,
-      interviewees: concept.interviewees,
+      interviewees: concept.interviewees ?? [],
       media_outlet: concept.media_outlet,
-      approval_status: concept.approval_status,
-      step: row.approval_step,
-    },
-  });
-}
-
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ token: string }> },
-) {
-  const { token: rawToken } = await context.params;
-  const token = decodeURIComponent(rawToken);
-  const body = await request.json().catch(() => null);
-  const parsed = postSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+      state: itemState(row, concept),
+    });
   }
-
-  const tokenService = new DovrutApprovalTokenService();
-  const claimed = await tokenService.claimToken(token);
-  if (!claimed) {
-    const existing = await tokenService.getByToken(token);
-    if (!existing) {
-      return NextResponse.json({ error: "קישור לא נמצא" }, { status: 404 });
-    }
-    if (existing.used_at) {
-      return NextResponse.json({ error: "הקישור כבר נוצל" }, { status: 410 });
-    }
-    return NextResponse.json({ error: "הקישור פג תוקף" }, { status: 410 });
-  }
-
-  const conceptService = new DovrutConceptService();
-  const concept = await conceptService.getById(claimed.concept_id);
-  if (!concept || concept.deleted_at || concept.archived_at) {
+  if (items.length === 0) {
     return NextResponse.json({ error: "האייטם לא נמצא או בארכיון" }, { status: 404 });
   }
-  if (concept.approval_status !== claimed.approval_step) {
-    return NextResponse.json({ error: "שלב האישור אינו תואם" }, { status: 409 });
-  }
+  return NextResponse.json({ approver: stepLabel(link.rows[0].approval_step), items });
+}
 
-  try {
-    const updated = await conceptService.applyApproval({
-      conceptId: concept.id,
-      action: parsed.data.action,
-      approvalStep: claimed.approval_step as DovrutApprovalStatus,
-      notes: parsed.data.notes,
-      rejectionReason: parsed.data.rejectionReason,
-      actorName: "אישור ציבורי",
-      actorEmail: null,
-    });
-    return NextResponse.json({
-      ok: true,
-      concept: {
-        id: updated.id,
-        name: updated.name,
-        approval_status: updated.approval_status,
-        work_status_article: updated.work_status_article,
-      },
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Approval failed";
-    const status =
-      message.includes("mismatch") ||
-      message.includes("required") ||
-      message.includes("Notes") ||
-      message.includes("archived")
-        ? 400
-        : 409;
-    return NextResponse.json({ error: message }, { status });
+export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
+  const link = await loadLink((await context.params).token);
+  if ("error" in link) return NextResponse.json({ error: link.error }, { status: link.status });
+  const parsed = postSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+
+  const tokens = new DovrutApprovalTokenService();
+  const service = new DovrutConceptService();
+  const results: Array<{ conceptId: string; ok: boolean; state?: ItemState; error?: string }> = [];
+
+  for (const decision of parsed.data.decisions) {
+    const row = link.rows.find((item) => item.concept_id === decision.conceptId);
+    const concept = row ? await service.getById(row.concept_id) : null;
+    if (!row || !isOpen(concept)) {
+      results.push({ conceptId: decision.conceptId, ok: false, error: "האייטם לא נמצא" });
+      continue;
+    }
+    const state = itemState(row, concept);
+    if (state !== "pending") {
+      results.push({ conceptId: concept.id, ok: false, state, error: "האייטם כבר טופל" });
+      continue;
+    }
+    const outcome = decision.action === "approve" ? "approved" : "rejected";
+    const claimed = await tokens.claimToken(row.token, outcome);
+    if (!claimed) {
+      results.push({ conceptId: concept.id, ok: false, error: "הקישור נוצל או פג תוקף" });
+      continue;
+    }
+    try {
+      await service.applyApproval({
+        conceptId: concept.id,
+        action: decision.action,
+        approvalStep: row.approval_step as DovrutApprovalStatus,
+        notes: decision.notes,
+        actorName: `${stepLabel(row.approval_step)} (קישור אישור)`,
+        actorEmail: null,
+      });
+      results.push({ conceptId: concept.id, ok: true, state: outcome });
+    } catch (error) {
+      console.error("[dovrut-public-approval]", error);
+      results.push({ conceptId: concept.id, ok: false, error: "הפעולה נכשלה" });
+    }
   }
+  return NextResponse.json({ results });
 }

@@ -85,7 +85,7 @@ export async function syncConceptFromTaskStatus(
   // Lossy reverse map: task completed ≠ פורסם. Only publish/archive may set approved.
   if (newStatus === "completed") {
     if (currentWork === "approved" || concept.archived_at) return;
-    if (currentWork === "production") return;
+    if (currentWork === "production" || currentWork === "waiting_publish") return;
     await service.setWorkStatus(
       concept.id,
       "production",

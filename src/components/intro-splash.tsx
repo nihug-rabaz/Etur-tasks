@@ -11,6 +11,16 @@ import type { ModuleRole } from "@/shared/modules/types";
 const INTRO_VIDEO_SRC = "/intro.mp4";
 const INTRO_DISMISS_KEY = "etur-intro-dismissed";
 
+/** The news notification opens its results directly, also when a sign-in comes first. */
+function isNewsNotificationEntry(): boolean {
+  const { pathname, search } = window.location;
+  const params = new URLSearchParams(search);
+  if (pathname === "/dovrut/news") return params.get("from") === "push";
+  if (pathname !== "/login") return false;
+  const target = params.get("callbackUrl") ?? "";
+  return target.includes("/dovrut/news?") && target.includes("from=push");
+}
+
 type IntroPhase = "ready" | "playing" | "complete" | "failed";
 
 export function IntroSplash() {
@@ -39,6 +49,15 @@ export function IntroSplash() {
           (prefix) => path === prefix || path.startsWith(`${prefix}/`),
         )
       ) {
+        setVisible(false);
+        return;
+      }
+      if (isNewsNotificationEntry()) {
+        try {
+          sessionStorage.setItem(INTRO_DISMISS_KEY, "1");
+        } catch {
+          // ignore
+        }
         setVisible(false);
         return;
       }

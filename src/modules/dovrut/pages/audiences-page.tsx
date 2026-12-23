@@ -1,203 +1,274 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { DovrutAudienceMessage, DovrutDomain } from "@/modules/dovrut/types";
-import { DOMAIN_LABELS } from "@/modules/dovrut/lib/approval-flows";
-import { DOVRUT_AUDIENCES, type DovrutAudience } from "@/modules/dovrut/lib/audiences";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
+import { domainLabel, useMessageGroups } from "@/modules/dovrut/lib/use-message-groups";
+import {
+  fieldClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  softButtonClass,
+} from "@/modules/dovrut/lib/ui";
+import type {
+  DovrutAudienceMessage,
+  DovrutMessageGroup,
+  DovrutMessageGroupKind,
+} from "@/modules/dovrut/types";
+
+const SECTIONS: Array<{
+  kind: DovrutMessageGroupKind;
+  title: string;
+  addLabel: string;
+  nameLabel: string;
+}> = [
+  { kind: "audience", title: "קהלי יעד", addLabel: "הוסף קהל יעד", nameLabel: "שם קהל היעד" },
+  { kind: "domain", title: "תחומים", addLabel: "הוסף תחום", nameLabel: "שם התחום" },
+];
 
 export function DovrutAudiencesPage() {
-  const [messages, setMessages] = useState<DovrutAudienceMessage[]>([]);
-  const [expanded, setExpanded] = useState<DovrutAudience | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [audience, setAudience] = useState<DovrutAudience | "">(DOVRUT_AUDIENCES[0]);
-  const [domain, setDomain] = useState<DovrutDomain | "">("");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const { groups, messages, error, reload } = useMessageGroups();
+  const [adding, setAdding] = useState<DovrutMessageGroupKind | null>(null);
+
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-3 py-4 sm:px-6 sm:py-6">
+      <div>
+        <h1 className="text-2xl font-black text-text-primary">מסרים</h1>
+        <p className="mt-1 text-sm text-text-secondary">
+          המסרים נכנסים לבד לתדרוך של כל אייטם, לפי הקהלים והתחומים שסומנו בו
+        </p>
+        {error ? <p className="mt-2 text-sm font-semibold text-rose-600">{error}</p> : null}
+      </div>
+      {SECTIONS.map((section) => (
+        <section key={section.kind} aria-label={section.title} className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-black text-text-primary">{section.title}</h2>
+            <button
+              type="button"
+              onClick={() => setAdding(section.kind)}
+              className={primaryButtonClass}
+            >
+              <Plus size={18} aria-hidden />
+              {section.addLabel}
+            </button>
+          </div>
+          {adding === section.kind ? (
+            <div className="rounded-3xl bg-surface-1 p-4 shadow-[var(--shadow-soft)]">
+              <MessagesEditor
+                nameLabel={section.nameLabel}
+                initial={[]}
+                onCancel={() => setAdding(null)}
+                onSave={async (rows, label) => {
+                  await dovrutFetch("/api/dovrut/audiences", {
+                    method: "POST",
+                    body: JSON.stringify({ kind: section.kind, label, messages: rows }),
+                  });
+                  setAdding(null);
+                  await reload();
+                }}
+              />
+            </div>
+          ) : null}
+          <div className="grid items-start gap-3 sm:grid-cols-2">
+            {groups
+              .filter((group) => group.kind === section.kind)
+              .map((group) => (
+                <GroupCard
+                  key={group.id}
+                  group={group}
+                  messages={messages.filter((row) =>
+                    group.kind === "audience"
+                      ? row.audience === group.key
+                      : row.audience === null && row.domain === group.key,
+                  )}
+                  onChanged={reload}
+                />
+              ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function GroupCard({
+  group,
+  messages,
+  onChanged,
+}: {
+  group: DovrutMessageGroup;
+  messages: DovrutAudienceMessage[];
+  onChanged: () => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState("");
+
+  const remove = async () => {
+    if (!window.confirm(`להסיר את ״${group.label}״ מהרשימה?`)) return;
+    try {
+      await dovrutFetch(`/api/dovrut/audiences/${group.id}`, { method: "DELETE" });
+      await onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ההסרה נכשלה");
+    }
+  };
+
+  return (
+    <article className="min-w-0 rounded-3xl bg-surface-1 p-4 shadow-[var(--shadow-soft)]">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="min-w-0 break-words text-lg font-extrabold text-text-primary">
+          {group.label}
+        </h3>
+        <div className="flex shrink-0 gap-1">
+          <button
+            type="button"
+            aria-label={`עריכת המסרים של ${group.label}`}
+            onClick={() => setEditing((value) => !value)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-text-secondary hover:bg-surface-2 hover:text-accent-primary"
+          >
+            <Pencil size={17} />
+          </button>
+          <button
+            type="button"
+            aria-label={`הסרת ${group.label}`}
+            onClick={() => void remove()}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-text-secondary hover:bg-rose-500/10 hover:text-rose-700"
+          >
+            <Trash2 size={17} />
+          </button>
+        </div>
+      </div>
+      {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
+      {editing ? (
+        <div className="mt-3">
+          <MessagesEditor
+            initial={messages.map((row) => ({
+              id: row.id,
+              body: row.title && row.body ? `${row.title}\n${row.body}` : row.body || row.title,
+            }))}
+            onCancel={() => setEditing(false)}
+            onSave={async (rows) => {
+              await dovrutFetch(`/api/dovrut/audiences/${group.id}`, {
+                method: "PUT",
+                body: JSON.stringify({ messages: rows }),
+              });
+              setEditing(false);
+              await onChanged();
+            }}
+          />
+        </div>
+      ) : messages.length > 0 ? (
+        <ol className="mt-2 list-decimal space-y-2 ps-5 text-sm leading-relaxed text-text-primary marker:font-extrabold marker:text-accent-primary">
+          {messages.map((row) => (
+            <li key={row.id} className="whitespace-pre-wrap break-words ps-1">
+              {row.title ? <strong>{row.title}. </strong> : null}
+              {row.body}
+              {row.audience && row.domain ? (
+                <span className="text-xs text-text-muted"> (רק בתחום {domainLabel(row.domain)})</span>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <button type="button" onClick={() => setEditing(true)} className="mt-2 text-sm font-bold text-accent-primary">
+          אין עדיין מסרים. להוספה
+        </button>
+      )}
+    </article>
+  );
+}
+
+type DraftMessage = { id?: string; body: string };
+
+function MessagesEditor({
+  nameLabel,
+  initial,
+  onSave,
+  onCancel,
+}: {
+  /** Given only when a new group is created. */
+  nameLabel?: string;
+  initial: DraftMessage[];
+  onSave: (messages: DraftMessage[], name: string) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [rows, setRows] = useState<DraftMessage[]>(initial.length > 0 ? initial : [{ body: "" }]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    const response = await fetch("/api/dovrut/audiences");
-    const data = await response.json();
-    setMessages(Array.isArray(data.messages) ? data.messages : []);
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const grouped = useMemo(() => {
-    const buckets = new Map<string, DovrutAudienceMessage[]>();
-    for (const audienceName of DOVRUT_AUDIENCES) buckets.set(audienceName, []);
-    for (const message of messages) {
-      const list = buckets.get(message.audience) ?? [];
-      list.push(message);
-      buckets.set(message.audience, list);
-    }
-    return buckets;
-  }, [messages]);
-
-  const createMessage = async () => {
-    if (!audience || !title.trim()) return;
+  const save = async () => {
     setSaving(true);
     setError("");
     try {
-      const response = await fetch("/api/dovrut/audiences", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          audience,
-          domain: domain || null,
-          title: title.trim(),
-          body: body.trim(),
-        }),
-      });
-      if (!response.ok) {
-        setError("שמירת מסר נכשלה");
-        return;
-      }
-      setTitle("");
-      setBody("");
-      setAdding(false);
-      setExpanded(audience);
-      await load();
-    } finally {
+      await onSave(
+        rows.filter((row) => row.body.trim()),
+        name.trim(),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "השמירה נכשלה");
       setSaving(false);
     }
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-0 sm:py-0">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary">מסרים</h1>
-          <p className="mt-1 text-sm text-text-muted">
-            קהלי יעד ככרטיסים — לחצו לפתיחה, הוסיפו מסר עם +
-          </p>
+    <div className="space-y-3">
+      {nameLabel ? (
+        <input
+          autoFocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          aria-label={nameLabel}
+          placeholder={nameLabel}
+          maxLength={60}
+          className={fieldClass}
+        />
+      ) : null}
+      {rows.map((row, index) => (
+        <div key={row.id ?? `new-${index}`} className="flex items-start gap-2">
+          <span className="mt-2.5 w-5 shrink-0 text-center text-sm font-extrabold text-accent-primary">
+            {index + 1}
+          </span>
+          <textarea
+            value={row.body}
+            onChange={(event) =>
+              setRows((current) =>
+                current.map((item, at) =>
+                  at === index ? { ...item, body: event.target.value } : item,
+                ),
+              )
+            }
+            aria-label={`מסר ${index + 1}`}
+            placeholder="המסר"
+            className={`${fieldClass} min-h-20 resize-y`}
+          />
         </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => setRows((current) => [...current, { body: "" }])}
+        className={softButtonClass}
+      >
+        <Plus size={16} aria-hidden />
+        מסר נוסף
+      </button>
+      {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
+      <div className="flex gap-2">
         <button
           type="button"
-          aria-label="מסר חדש"
-          aria-expanded={adding}
-          onClick={() => setAdding((open) => !open)}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent-primary text-lg font-bold text-white shadow-[var(--shadow-soft)]"
+          disabled={saving || Boolean(nameLabel && !name.trim())}
+          onClick={() => void save()}
+          className={primaryButtonClass}
         >
-          {adding ? "−" : "+"}
+          {saving ? "שומר…" : "שמור"}
+        </button>
+        <button type="button" disabled={saving} onClick={onCancel} className={secondaryButtonClass}>
+          ביטול
         </button>
       </div>
-
-      {adding ? (
-        <div className="dashboard-glass rounded-3xl p-4">
-          <h2 className="mb-3 text-sm font-extrabold">מסר חדש</h2>
-          <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={audience}
-                onChange={(e) => setAudience(e.target.value as DovrutAudience)}
-                className="w-full rounded-xl bg-surface-2 px-3 py-2 text-sm"
-              >
-                {DOVRUT_AUDIENCES.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={domain}
-                onChange={(e) => setDomain(e.target.value as DovrutDomain | "")}
-                className="w-full rounded-xl bg-surface-2 px-3 py-2 text-sm"
-              >
-                <option value="">ללא תחום</option>
-                {Object.entries(DOMAIN_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="כותרת מסר"
-              className="w-full rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
-            />
-            <textarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="גוף המסר"
-              className="min-h-24 w-full rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
-            />
-          </div>
-          <button
-            type="button"
-            disabled={saving || !audience || !title.trim()}
-            onClick={() => void createMessage()}
-            className="mt-3 rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
-          >
-            שמור מסר
-          </button>
-          {error ? <p className="mt-2 text-xs font-semibold text-rose-600">{error}</p> : null}
-        </div>
-      ) : null}
-
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {DOVRUT_AUDIENCES.map((audienceName) => {
-          const list = grouped.get(audienceName) ?? [];
-          const isOpen = expanded === audienceName;
-          return (
-            <li key={audienceName} className="min-w-0">
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setExpanded(isOpen ? null : audienceName)}
-                className={`block w-full min-w-0 overflow-hidden rounded-2xl bg-surface-1 px-4 py-3 text-start shadow-[var(--shadow-soft)] transition hover:ring-2 hover:ring-accent-primary/25 ${
-                  isOpen ? "ring-2 ring-accent-primary/30" : ""
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="break-words text-sm font-extrabold text-text-primary">
-                    {audienceName}
-                  </p>
-                  <span className="shrink-0 rounded-full bg-violet-500/12 px-2 py-0.5 text-[11px] font-bold text-violet-800 dark:text-violet-200">
-                    {list.length} מסרים
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-text-muted">
-                  {isOpen ? "לחצו לסגירה" : "לחצו לפתיחת המסרים"}
-                </p>
-              </button>
-              {isOpen ? (
-                <div className="mt-2 space-y-2 rounded-2xl bg-surface-2/40 p-2">
-                  {list.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-black/10 px-4 py-5 text-center text-sm text-text-muted dark:border-white/15">
-                      אין מסרים לקהל זה
-                    </p>
-                  ) : (
-                    list.map((message) => (
-                      <article
-                        key={message.id}
-                        className="min-w-0 overflow-hidden rounded-xl bg-surface-1 px-4 py-3 shadow-[var(--shadow-soft)]"
-                      >
-                        <p className="break-words text-sm font-bold">{message.title}</p>
-                        <p className="text-[11px] text-text-muted">
-                          {message.domain
-                            ? `תחום: ${DOMAIN_LABELS[message.domain]}`
-                            : "ללא תחום"}
-                        </p>
-                        {message.body ? (
-                          <p className="mt-1 break-words text-sm text-text-secondary">
-                            {message.body}
-                          </p>
-                        ) : null}
-                      </article>
-                    ))
-                  )}
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+      {nameLabel ? null : (
+        <p className="text-xs text-text-muted">מסר שנשאר ריק יימחק בשמירה.</p>
+      )}
     </div>
   );
 }

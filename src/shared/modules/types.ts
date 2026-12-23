@@ -23,6 +23,8 @@ export interface AppModuleDefinition {
   href: string;
   navItems: ModuleNavItem[];
   adminNavItems?: ModuleNavItem[];
+  /** Shown last in the menu, after the admin items (archive, recycle bin). */
+  bottomNavItems?: ModuleNavItem[];
   breadcrumbLabels?: Record<string, string>;
 }
 
@@ -93,7 +95,7 @@ export function getModuleNavItems(
   }
 
   if (role === "viewer") {
-    return moduleDef.navItems.filter((item) => {
+    return [...moduleDef.navItems, ...(moduleDef.bottomNavItems ?? [])].filter((item) => {
       if (item.adminOnly) return false;
       if (!item.roles) return true;
       return item.roles.includes("viewer") || item.roles.includes("user");
@@ -111,5 +113,9 @@ export function getModuleNavItems(
       ? moduleDef.adminNavItems.filter((item) => !item.platformAdminOnly || access.isPlatformAdmin)
       : [];
 
-  return [...base, ...adminItems];
+  const bottomItems = (moduleDef.bottomNavItems ?? []).filter(
+    (item) => (!item.adminOnly || showAdmin) && (!item.roles || item.roles.includes(role)),
+  );
+
+  return [...base, ...adminItems, ...bottomItems];
 }
