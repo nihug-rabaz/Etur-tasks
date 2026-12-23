@@ -1,3 +1,4 @@
+import { itemWorkStatus } from "@/modules/dovrut/lib/item-display";
 import { AppUrls } from "@/lib/urls/app-urls";
 import { APPROVAL_STATUS_LABELS } from "@/modules/dovrut/lib/approval-flows";
 import { shortBlurb } from "@/modules/dovrut/lib/text";
@@ -23,6 +24,9 @@ function phoneForStep(step: DovrutApprovalStatus, phones: DovrutWorkflowPhones):
   }
 }
 
+/** Longer messages may not fit in a WhatsApp link; the page behind the link lists everything. */
+const MAX_NAMES = 15;
+
 export class DovrutDispatchError extends Error {}
 
 /** Builds one WhatsApp message with one link for one or more items waiting for the same approver. */
@@ -35,6 +39,9 @@ export class DovrutApprovalDispatchService {
     const items = rows.filter(
       (row): row is DovrutConcept => Boolean(row && !row.deleted_at && !row.archived_at),
     );
+    if (items.some((item) => itemWorkStatus(item) === "approved")) {
+      throw new DovrutDispatchError("אחד האייטמים כבר פורסם");
+    }
     if (items.length === 0 || items.length !== ids.length) {
       throw new DovrutDispatchError("חלק מהאייטמים לא נמצאו — רעננו את המסך");
     }
@@ -55,13 +62,15 @@ export class DovrutApprovalDispatchService {
         : [
             `*אישור דוברות* — ${items.length} אייטמים`,
             "",
-            ...items.map((item, index) => `${index + 1}. ${item.name}`),
+            ...items.slice(0, MAX_NAMES).map((item, index) => `${index + 1}. ${item.name}`),
+            ...(items.length > MAX_NAMES ? [`ועוד ${items.length - MAX_NAMES}`] : []),
           ];
     const message = [...lines, "", `לצפייה ולאישור: ${url}`].join("\n");
 
     // Clicking "send" marks dispatch even if the user never presses send in WhatsApp.
-    const updated = [];
-    for (const id of ids) updated.push(await this.concepts.markApprovalDispatched(id));
+    const updated = await Promise.all(
+      ids.map((id) => this.concepts.markApprovalDispatched(id)),
+    );
 
     return {
       url,

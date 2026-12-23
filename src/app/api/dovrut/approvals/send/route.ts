@@ -6,7 +6,7 @@ import {
   DovrutDispatchError,
 } from "@/modules/dovrut/services/approval-dispatch.service";
 
-const schema = z.object({ conceptIds: z.array(z.string().uuid()).min(1).max(50) });
+const schema = z.object({ conceptIds: z.array(z.string().uuid()).min(1).max(100) });
 
 /** One WhatsApp link for one or more items that wait for the same approver. */
 export async function POST(request: Request) {

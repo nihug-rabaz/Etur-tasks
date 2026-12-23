@@ -3,6 +3,7 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
+import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import { domainLabel, useMessageGroups } from "@/modules/dovrut/lib/use-message-groups";
 import {
   fieldClass,
@@ -28,6 +29,7 @@ const SECTIONS: Array<{
 
 export function DovrutAudiencesPage() {
   const { groups, messages, error, reload } = useMessageGroups();
+  const { canEdit } = useDovrutPermissions();
   const [adding, setAdding] = useState<DovrutMessageGroupKind | null>(null);
 
   return (
@@ -43,14 +45,16 @@ export function DovrutAudiencesPage() {
         <section key={section.kind} aria-label={section.title} className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-black text-text-primary">{section.title}</h2>
-            <button
-              type="button"
-              onClick={() => setAdding(section.kind)}
-              className={primaryButtonClass}
-            >
-              <Plus size={18} aria-hidden />
-              {section.addLabel}
-            </button>
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={() => setAdding(section.kind)}
+                className={primaryButtonClass}
+              >
+                <Plus size={18} aria-hidden />
+                {section.addLabel}
+              </button>
+            ) : null}
           </div>
           {adding === section.kind ? (
             <div className="rounded-3xl bg-surface-1 p-4 shadow-[var(--shadow-soft)]">
@@ -76,6 +80,7 @@ export function DovrutAudiencesPage() {
                 <GroupCard
                   key={group.id}
                   group={group}
+                  canEdit={canEdit}
                   messages={messages.filter((row) =>
                     group.kind === "audience"
                       ? row.audience === group.key
@@ -94,10 +99,12 @@ export function DovrutAudiencesPage() {
 function GroupCard({
   group,
   messages,
+  canEdit,
   onChanged,
 }: {
   group: DovrutMessageGroup;
   messages: DovrutAudienceMessage[];
+  canEdit: boolean;
   onChanged: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -119,7 +126,7 @@ function GroupCard({
         <h3 className="min-w-0 break-words text-lg font-extrabold text-text-primary">
           {group.label}
         </h3>
-        <div className="flex shrink-0 gap-1">
+        <div className={canEdit ? "flex shrink-0 gap-1" : "hidden"}>
           <button
             type="button"
             aria-label={`עריכת המסרים של ${group.label}`}
@@ -150,7 +157,10 @@ function GroupCard({
             onSave={async (rows) => {
               await dovrutFetch(`/api/dovrut/audiences/${group.id}`, {
                 method: "PUT",
-                body: JSON.stringify({ messages: rows }),
+                body: JSON.stringify({
+                  messages: rows,
+                  knownIds: messages.map((row) => row.id),
+                }),
               });
               setEditing(false);
               await onChanged();
@@ -169,6 +179,8 @@ function GroupCard({
             </li>
           ))}
         </ol>
+      ) : !canEdit ? (
+        <p className="mt-2 text-sm text-text-muted">אין עדיין מסרים</p>
       ) : (
         <button type="button" onClick={() => setEditing(true)} className="mt-2 text-sm font-bold text-accent-primary">
           אין עדיין מסרים. להוספה

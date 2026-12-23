@@ -1,3 +1,5 @@
+import { DOMAIN_LABELS } from "@/modules/dovrut/lib/approval-flows";
+import { shortBlurb } from "@/modules/dovrut/lib/text";
 import { BaseService } from "@/services/base.service";
 import type { TaskAccessContext } from "@/services/authorization.service";
 
@@ -175,8 +177,16 @@ export class DovrutSearchService extends BaseService {
 
   private async searchMessages(like: string, limit: number): Promise<DovrutSearchHit[]> {
     const db = this.getDb();
-    const rows = await db<Array<{ id: string; title: string; audience: string; body: string }>>`
-      select id, title, audience, body
+    const rows = await db<
+      Array<{
+        id: string;
+        title: string;
+        audience: string | null;
+        domain: string | null;
+        body: string | null;
+      }>
+    >`
+      select id, title, audience, domain, body
       from dovrut_audience_messages
       where title ilike ${like}
         or coalesce(body, '') ilike ${like}
@@ -187,8 +197,10 @@ export class DovrutSearchService extends BaseService {
     return rows.map((row) => ({
       id: row.id,
       kind: "message" as const,
-      title: row.title,
-      meta: `קהל: ${row.audience}`,
+      title: row.title || shortBlurb(row.body, 70),
+      meta: row.audience
+        ? `קהל: ${row.audience}`
+        : `תחום: ${DOMAIN_LABELS[row.domain ?? ""] ?? row.domain ?? ""}`,
       href: "/dovrut/audiences",
     }));
   }

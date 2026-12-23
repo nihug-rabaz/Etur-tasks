@@ -1,6 +1,7 @@
 "use client";
 
 import { pillActiveClass, pillIdleClass } from "@/modules/dovrut/lib/ui";
+import { domainLabel } from "@/modules/dovrut/lib/use-message-groups";
 
 export function DovrutCheckboxGroup({
   label,
@@ -13,6 +14,14 @@ export function DovrutCheckboxGroup({
   values: string[];
   onChange: (next: string[]) => void;
 }) {
+  // A value that left the list stays visible, so it can be removed.
+  const shown = [
+    ...options,
+    ...values
+      .filter((value) => !options.some((option) => option.value === value))
+      .map((value) => ({ value, label: domainLabel(value) })),
+  ];
+
   const toggle = (value: string) => {
     onChange(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
   };
@@ -21,7 +30,7 @@ export function DovrutCheckboxGroup({
     <fieldset className="rounded-xl bg-surface-2/50 p-3 sm:col-span-2">
       <legend className="mb-2 text-xs font-bold text-text-secondary">{label}</legend>
       <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
+        {shown.map((option) => (
           <label
             key={option.value}
             className={`inline-flex cursor-pointer items-center gap-2 ${

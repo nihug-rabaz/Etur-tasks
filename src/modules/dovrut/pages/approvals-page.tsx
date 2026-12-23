@@ -12,9 +12,10 @@ import {
 } from "@/modules/dovrut/lib/approval-traffic-light";
 import { dovrutFetch, emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
 import { isWaitingForApprover } from "@/modules/dovrut/lib/item-display";
-import { copyText, openWhatsApp } from "@/modules/dovrut/lib/open-whatsapp";
+import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
 import { shortBlurb } from "@/modules/dovrut/lib/text";
 import { fieldClass } from "@/modules/dovrut/lib/ui";
+import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import type { DovrutConcept } from "@/modules/dovrut/types";
 
 const COLUMN_TONE: Record<ApprovalTrafficStep, string> = {
@@ -25,6 +26,7 @@ const COLUMN_TONE: Record<ApprovalTrafficStep, string> = {
 
 export function DovrutApprovalsPage() {
   const focusId = useSearchParams().get("item");
+  const { canEdit, canApprove } = useDovrutPermissions();
   const [concepts, setConcepts] = useState<DovrutConcept[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -84,7 +86,8 @@ export function DovrutApprovalsPage() {
       setSelected(new Set());
       await load();
       emitDovrutMutated();
-      openWhatsApp(data.waMeUrl);
+      if (needsPaste(data.waMeUrl, copied)) setMessage(PASTE_HINT);
+      openWhatsApp(data.waMeUrl, copied);
     } catch (err) {
       setError(err instanceof Error ? err.message : "השליחה נכשלה");
     } finally {
@@ -116,7 +119,9 @@ export function DovrutApprovalsPage() {
       <div>
         <h1 className="text-2xl font-black text-text-primary">אישורי אייטמים</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          סמנו אייטמים, או שלחו עמודה שלמה. המאשר מקבל בוואטסאפ קישור אחד לכולם.
+          {canEdit
+            ? "סמנו אייטמים, או שלחו עמודה שלמה. המאשר מקבל בוואטסאפ קישור אחד לכולם."
+            : "האייטמים שממתינים לכל מאשר"}
         </p>
       </div>
       <div aria-live="polite">
@@ -150,7 +155,7 @@ export function DovrutApprovalsPage() {
                 </span>
               </header>
               <div className="space-y-3 p-3">
-                {rows.length > 0 ? (
+                {canEdit && rows.length > 0 ? (
                   <button
                     type="button"
                     disabled={busy}
@@ -169,6 +174,8 @@ export function DovrutApprovalsPage() {
                       focused={item.id === focusId}
                       checked={selected.has(item.id)}
                       busy={busy}
+                      canEdit={canEdit}
+                      canApprove={canApprove}
                       onToggle={() => toggle(item.id)}
                       onSend={() => void send([item.id])}
                       onDecide={(action, notes) => void decide(item, action, notes)}
@@ -194,6 +201,8 @@ function ApprovalRow({
   focused,
   checked,
   busy,
+  canEdit,
+  canApprove,
   onToggle,
   onSend,
   onDecide,
@@ -202,6 +211,8 @@ function ApprovalRow({
   focused: boolean;
   checked: boolean;
   busy: boolean;
+  canEdit: boolean;
+  canApprove: boolean;
   onToggle: () => void;
   onSend: () => void;
   onDecide: (action: "approve" | "reject", notes: string) => void;
@@ -215,13 +226,15 @@ function ApprovalRow({
       }`}
     >
       <div className="flex items-start gap-3">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={onToggle}
-          aria-label={`סמן את ${item.name}`}
-          className="mt-1 h-5 w-5 shrink-0 accent-violet-600"
-        />
+        {canEdit ? (
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={onToggle}
+            aria-label={`סמן את ${item.name}`}
+            className="mt-1 h-5 w-5 shrink-0 accent-violet-600"
+          />
+        ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <Link
@@ -254,6 +267,7 @@ function ApprovalRow({
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
+        {canEdit ? (
         <button
           type="button"
           disabled={busy}
@@ -263,6 +277,8 @@ function ApprovalRow({
           <WhatsAppIcon size={15} />
           {sent ? "שלח שוב" : "שלח רק את זה"}
         </button>
+        ) : null}
+        {canApprove ? (
         <details className="text-xs open:w-full">
           <summary className="cursor-pointer list-none rounded-xl px-2 py-2 text-end font-semibold text-text-muted hover:text-text-primary">
             אישור ידני
@@ -295,6 +311,7 @@ function ApprovalRow({
             </div>
           </div>
         </details>
+        ) : null}
       </div>
     </li>
   );

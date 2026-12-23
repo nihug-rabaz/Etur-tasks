@@ -19,7 +19,13 @@ export function itemDomains(item: DovrutConcept): string[] {
 }
 
 export function isWaitingForApprover(item: DovrutConcept): boolean {
-  return Boolean(item.approval_status && item.approval_status !== "approved" && !item.deleted_at);
+  return Boolean(
+    item.approval_status &&
+      item.approval_status !== "approved" &&
+      !item.deleted_at &&
+      !item.archived_at &&
+      itemWorkStatus(item) !== "approved",
+  );
 }
 
 /** Approved, but the interviewees were not briefed yet. */

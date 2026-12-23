@@ -12,14 +12,19 @@ export function WorkStatusTimeline({
   disabled = false,
   size = "default",
   readOnly = false,
+  withApprovals = true,
 }: {
   currentStatus: DovrutWorkStatus | null | undefined;
   onStatusChange?: (status: DovrutWorkStatus) => void;
   disabled?: boolean;
   size?: TimelineSize;
   readOnly?: boolean;
+  /** False for social items: they have no approvals, so that station is not shown. */
+  withApprovals?: boolean;
 }) {
-  const statuses = WORK_STATUS_ORDER;
+  const statuses = WORK_STATUS_ORDER.filter(
+    (status) => withApprovals || status !== "waiting_approvals" || currentStatus === status,
+  );
   // A published item ("approved") is past the last station, so every station is done.
   const currentIndex =
     currentStatus === "approved"

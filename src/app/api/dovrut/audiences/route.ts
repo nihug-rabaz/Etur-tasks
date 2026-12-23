@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const group = await service.createGroup(parsed.data.kind, parsed.data.label, access.profile.id);
   if (!group) return NextResponse.json({ error: "השם הזה כבר קיים ברשימה" }, { status: 409 });
   if (parsed.data.messages.some((message) => message.body.trim())) {
-    await service.saveMessages(group, parsed.data.messages, access.profile.id);
+    await service.saveMessages(group, parsed.data.messages, [], access.profile.id);
   }
   return NextResponse.json({ group }, { status: 201 });
 }

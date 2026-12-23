@@ -65,7 +65,12 @@ export function ItemCard({ item, compact = false }: { item: DovrutConcept; compa
       <ItemTags item={item} />
       {compact ? null : (
         <div className="mt-3 border-t border-black/5 pt-3 dark:border-white/10">
-          <WorkStatusTimeline currentStatus={itemWorkStatus(item)} size="compact" readOnly />
+          <WorkStatusTimeline
+            currentStatus={itemWorkStatus(item)}
+            withApprovals={item.type === "article_interview"}
+            size="compact"
+            readOnly
+          />
         </div>
       )}
     </Link>

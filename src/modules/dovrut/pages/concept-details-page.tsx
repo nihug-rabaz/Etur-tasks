@@ -32,13 +32,14 @@ import {
   itemStatusClass,
   itemStatusLabel,
 } from "@/modules/dovrut/lib/item-display";
-import { copyText, openWhatsApp } from "@/modules/dovrut/lib/open-whatsapp";
+import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
 import { fieldClass, secondaryButtonClass } from "@/modules/dovrut/lib/ui";
 import {
   domainLabel,
   messagesForItem,
   useMessageGroups,
 } from "@/modules/dovrut/lib/use-message-groups";
+import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import {
   APPROVAL_ROLE_SHORT_LABELS,
   getApprovalTrafficLights,
@@ -65,6 +66,7 @@ function formatWhen(iso: string | null | undefined): string {
 }
 
 export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
+  const { canEdit } = useDovrutPermissions();
   const [concept, setConcept] = useState<DovrutConcept | null>(null);
   const [activity, setActivity] = useState<DovrutActivityLog[]>([]);
   const [name, setName] = useState("");
@@ -93,7 +95,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
   const closeBriefing = useCallback(() => setBriefingMode(null), []);
   const [editing, setEditing] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (resetForm = true) => {
     const data = await dovrutFetch<{
       concept: DovrutConcept | null;
       activity: DovrutActivityLog[];
@@ -101,6 +103,8 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
     const next = data.concept ?? null;
     setConcept(next);
     setActivity(Array.isArray(data.activity) ? data.activity : []);
+    // Actions outside the edit form must not wipe what is being typed in it.
+    if (!resetForm) return;
     setName(next?.name ?? "");
     setDetails(next?.details ?? "");
     setNotes(next?.notes ?? "");
@@ -170,9 +174,12 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         requires_chief_rabbi: requiresChief,
         requires_deputy_commander: requiresDeputy,
         requires_branch_head: requiresBranch,
-        linked_task_id: linkedTaskId.trim() || null,
         interviewees,
       };
+      // Only when it was edited: a task may have been linked since the page was opened.
+      if (linkedTaskId.trim() !== (concept?.linked_task_id ?? "")) {
+        body.linked_task_id = linkedTaskId.trim() || null;
+      }
       if (concept?.type === "article_interview") {
         body.media_outlet = mediaOutlet.trim() || null;
         body.interviewer = interviewer.trim() || null;
@@ -187,8 +194,8 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       });
       setMessage("נשמר");
       await load();
-    } catch {
-      setMessage("שמירה נכשלה");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "שמירה נכשלה");
     } finally {
       setSaving(false);
     }
@@ -221,6 +228,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         { method: "PUT", body: JSON.stringify(body) },
       );
       setConcept(data.concept);
+      setLink(data.concept.link ?? "");
       setMessage(done);
       emitDovrutMutated();
     } catch (error) {
@@ -262,8 +270,10 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           copied ? "ההודעה גם הועתקה." : "",
         ].join(" "),
       );
-      await load();
-      openWhatsApp(data.waMeUrl);
+      if (needsPaste(data.waMeUrl, copied)) setMessage(PASTE_HINT);
+      await load(false);
+      emitDovrutMutated();
+      openWhatsApp(data.waMeUrl, copied);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "השליחה נכשלה");
     } finally {
@@ -310,7 +320,12 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
   const canMarkBriefed = currentWork === "production" || currentWork === "waiting_publish";
   const shownAudiences = itemAudiences(concept);
   const shownDomains = itemDomains(concept);
-  const nextStatus = WORK_STATUS_ORDER[WORK_STATUS_ORDER.indexOf(currentWork) + 1];
+  // Without required approvals the next station after planning is ביצוע.
+  const stations = WORK_STATUS_ORDER.filter(
+    (status) =>
+      status !== "waiting_approvals" || currentWork === status || requiredSteps.length > 0,
+  );
+  const nextStatus = stations[stations.indexOf(currentWork) + 1];
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
@@ -334,14 +349,16 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             >
               {itemStatusLabel(concept)}
             </span>
-            <button
-              type="button"
-              onClick={() => setEditing((value) => !value)}
-              className={secondaryButtonClass}
-            >
-              <Pencil size={15} aria-hidden />
-              {editing ? "סגור עריכה" : "עריכה"}
-            </button>
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={() => setEditing((value) => !value)}
+                className={secondaryButtonClass}
+              >
+                <Pencil size={15} aria-hidden />
+                {editing ? "סגור עריכה" : "עריכה"}
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -361,10 +378,12 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       >
         <WorkStatusTimeline
           currentStatus={currentWork}
+          withApprovals={isArticle}
           disabled={saving || Boolean(concept.archived_at)}
+          readOnly={!canEdit}
           onStatusChange={(status) => void setWorkStatus(status)}
         />
-        {nextStatus && currentWork !== "approved" && !concept.archived_at ? (
+        {canEdit && nextStatus && currentWork !== "approved" && !concept.archived_at ? (
           <button
             type="button"
             disabled={saving}
@@ -519,7 +538,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             <h3 className="text-xs font-bold text-text-secondary">תיאור האייטם</h3>
             <p className="mt-1.5 whitespace-pre-wrap break-words text-base leading-relaxed text-text-primary">
               {(isArticle ? concept.details : concept.draft_text || concept.details)?.trim() ||
-                "אין עדיין תיאור. מוסיפים בלחיצה על עריכה."}
+                "אין עדיין תיאור"}
             </p>
             {concept.media_outlet || concept.interviewer ? (
               <p className="mt-3 text-sm text-text-secondary">
@@ -594,7 +613,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
               נדחה: {concept.rejection_reason}
             </p>
           ) : null}
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className={canEdit ? "mt-4 grid gap-3 sm:grid-cols-2" : "hidden"}>
             <button
               type="button"
               disabled={saving || !isWaitingForApprover(concept)}
@@ -657,7 +676,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                   key={option.label}
                   type="button"
                   aria-pressed={briefed === option.value}
-                  disabled={saving || !canMarkBriefed || Boolean(concept.archived_at)}
+                  disabled={saving || !canEdit || !canMarkBriefed || Boolean(concept.archived_at)}
                   onClick={() => {
                     if (briefed !== option.value) void setBriefed(option.value);
                   }}
@@ -689,7 +708,17 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       ) : null}
 
       <TitledPanel title={isArticle ? "פרסום וסגירה" : "פרסום"} tone="emerald">
-        {isArticle ? (
+        {concept.archived_at && concept.link ? (
+          <a
+            href={/^https?:\/\//i.test(concept.link) ? concept.link : `https://${concept.link}`}
+            target="_blank"
+            rel="noreferrer"
+            dir="auto"
+            className="mb-3 block break-all text-right text-base font-bold text-accent-primary hover:underline"
+          >
+            {concept.link}
+          </a>
+        ) : isArticle && canEdit ? (
           <input
             value={publishLink}
             onChange={(event) => setPublishLink(event.target.value)}
@@ -699,15 +728,17 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             dir="auto"
           />
         ) : null}
+        {canEdit && !concept.archived_at ? (
         <button
           type="button"
-          disabled={saving || Boolean(concept.archived_at) || (isArticle && !publishLink.trim())}
+          disabled={saving || (isArticle && !publishLink.trim())}
           onClick={() => void publishAndArchive()}
           className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-base font-extrabold text-white transition hover:brightness-110 disabled:opacity-40"
         >
           <CheckCircle2 size={20} aria-hidden />
           פורסם
         </button>
+        ) : null}
         <p className="mt-2 text-sm text-text-secondary">
           {concept.archived_at ? "האייטם פורסם ונמצא בארכיון" : "האייטם ייסגר ויעבור לארכיון"}
         </p>
@@ -721,17 +752,21 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         >
           היסטוריית פעילות{activity.length > 0 ? ` (${activity.length})` : ""}
         </button>
+        {canEdit ? (
         <button
           type="button"
           onClick={() =>
-            void fetch(`/api/dovrut/concepts/${conceptId}`, { method: "DELETE" }).then(() => {
-              window.location.href = "/dovrut/recycle-bin";
-            })
+            void dovrutFetch(`/api/dovrut/concepts/${conceptId}`, { method: "DELETE" })
+              .then(() => {
+                window.location.href = "/dovrut/recycle-bin";
+              })
+              .catch((error: Error) => setMessage(error.message))
           }
           className="rounded-lg px-2 py-2 text-sm font-semibold text-rose-700 hover:underline dark:text-rose-300"
         >
           מחק לסל מחזור
         </button>
+        ) : null}
       </div>
 
       {showActivity ? (
@@ -780,12 +815,14 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         </div>
       ) : null}
 
-      <BriefingPrintSheet
-        concept={concept}
-        notes={concept.notes ?? ""}
-        interviewees={concept.interviewees ?? []}
-        sections={briefingSections}
-      />
+      {isArticle ? (
+        <BriefingPrintSheet
+          concept={concept}
+          notes={concept.notes ?? ""}
+          interviewees={concept.interviewees ?? []}
+          sections={briefingSections}
+        />
+      ) : null}
       {briefingMode ? (
         <BriefingDialog
           mode={briefingMode}

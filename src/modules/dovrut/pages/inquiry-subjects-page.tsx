@@ -7,12 +7,14 @@ import { Drawer } from "@/components/ui/drawer";
 import { InquirySubjectForm } from "@/modules/dovrut/components/forms/inquiry-subject-form";
 import { WhatsAppIcon } from "@/modules/dovrut/components/whatsapp-icon";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
-import { copyText, openWhatsApp } from "@/modules/dovrut/lib/open-whatsapp";
+import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
 import { useDovrutMutatedReload } from "@/modules/dovrut/lib/use-dovrut-reload";
 import { fieldClass, primaryButtonClass } from "@/modules/dovrut/lib/ui";
+import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import type { DovrutInquirySubject } from "@/modules/dovrut/types";
 
 export function DovrutInquirySubjectsPage() {
+  const { canEdit } = useDovrutPermissions();
   const [subjects, setSubjects] = useState<DovrutInquirySubject[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
@@ -81,7 +83,8 @@ export function DovrutInquirySubjectsPage() {
         ].join(" "),
       );
       setSelected(new Set());
-      openWhatsApp(data.waMeUrl);
+      if (needsPaste(data.waMeUrl, copied)) setMessage(PASTE_HINT);
+      openWhatsApp(data.waMeUrl, copied);
     } catch (err) {
       setError(err instanceof Error ? err.message : "השליחה נכשלה");
     } finally {
@@ -95,13 +98,17 @@ export function DovrutInquirySubjectsPage() {
         <div>
           <h1 className="text-2xl font-black text-text-primary">גורמי תחקורים</h1>
           <p className="mt-1 text-sm text-text-secondary">
-            סמנו גורמים כדי לשלוח את התחקורים שלהם לדו״צ
+            {canEdit
+              ? "סמנו גורמים כדי לשלוח את התחקורים שלהם לדו״צ"
+              : "כרטיסי הרקע של המרואיינים"}
           </p>
         </div>
-        <button type="button" onClick={() => setAdding(true)} className={primaryButtonClass}>
-          <UserPlus size={18} aria-hidden />
-          הוסף גורם
-        </button>
+        {canEdit ? (
+          <button type="button" onClick={() => setAdding(true)} className={primaryButtonClass}>
+            <UserPlus size={18} aria-hidden />
+            הוסף גורם
+          </button>
+        ) : null}
       </div>
       <input
         value={query}
@@ -141,13 +148,15 @@ export function DovrutInquirySubjectsPage() {
               key={subject.id}
               className={`flex items-center gap-3 px-4 ${selected.has(subject.id) ? "bg-accent-primary/8" : ""}`}
             >
-              <input
-                type="checkbox"
-                checked={selected.has(subject.id)}
-                onChange={() => toggle(subject.id)}
-                aria-label={`סמן את ${subject.name}`}
-                className="h-5 w-5 shrink-0 accent-violet-600"
-              />
+              {canEdit ? (
+                <input
+                  type="checkbox"
+                  checked={selected.has(subject.id)}
+                  onChange={() => toggle(subject.id)}
+                  aria-label={`סמן את ${subject.name}`}
+                  className="h-5 w-5 shrink-0 accent-violet-600"
+                />
+              ) : null}
               <Link
                 href={`/dovrut/inquiry-subjects/${subject.id}`}
                 className="flex min-w-0 flex-1 flex-col py-3 hover:text-accent-primary sm:flex-row sm:items-baseline sm:gap-4"

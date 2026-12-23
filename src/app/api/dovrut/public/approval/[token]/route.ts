@@ -18,8 +18,10 @@ const postSchema = z.object({
       }),
     )
     .min(1)
-    .max(50),
+    .max(100),
 });
+
+const PARALLEL_DECISIONS = 5;
 
 type ItemState = "pending" | "approved" | "rejected" | "handled";
 
@@ -38,9 +40,10 @@ function itemState(row: DovrutApprovalToken, concept: DovrutConcept): ItemState 
 }
 
 async function loadLink(rawToken: string) {
-  const rows = await new DovrutApprovalTokenService().listByLink(decodeURIComponent(rawToken));
+  const rows = await new DovrutApprovalTokenService().listByLink(rawToken);
   if (rows.length === 0) return { error: "קישור לא נמצא", status: 404 as const };
-  if (rows.every((row) => !row.used_at && new Date(row.expires_at).getTime() <= Date.now())) {
+  const open = rows.filter((row) => !row.used_at);
+  if (open.length > 0 && open.every((row) => new Date(row.expires_at).getTime() <= Date.now())) {
     return { error: "הקישור פג תוקף — בקשו מהדוברות לשלוח שוב", status: 410 as const };
   }
   return { rows };
@@ -78,40 +81,52 @@ export async function POST(request: Request, context: { params: Promise<{ token:
 
   const tokens = new DovrutApprovalTokenService();
   const service = new DovrutConceptService();
-  const results: Array<{ conceptId: string; ok: boolean; state?: ItemState; error?: string }> = [];
+  const fullyApproved: DovrutConcept[] = [];
 
-  for (const decision of parsed.data.decisions) {
+  const decide = async (
+    decision: (typeof parsed.data.decisions)[number],
+  ): Promise<{ conceptId: string; ok: boolean; state?: ItemState; error?: string }> => {
     const row = link.rows.find((item) => item.concept_id === decision.conceptId);
     const concept = row ? await service.getById(row.concept_id) : null;
     if (!row || !isOpen(concept)) {
-      results.push({ conceptId: decision.conceptId, ok: false, error: "האייטם לא נמצא" });
-      continue;
+      return { conceptId: decision.conceptId, ok: false, error: "האייטם לא נמצא" };
     }
     const state = itemState(row, concept);
     if (state !== "pending") {
-      results.push({ conceptId: concept.id, ok: false, state, error: "האייטם כבר טופל" });
-      continue;
+      return { conceptId: concept.id, ok: false, state, error: "האייטם כבר טופל" };
     }
     const outcome = decision.action === "approve" ? "approved" : "rejected";
     const claimed = await tokens.claimToken(row.token, outcome);
     if (!claimed) {
-      results.push({ conceptId: concept.id, ok: false, error: "הקישור נוצל או פג תוקף" });
-      continue;
+      return { conceptId: concept.id, ok: false, error: "הקישור נוצל או פג תוקף" };
     }
     try {
-      await service.applyApproval({
+      const updated = await service.applyApproval({
         conceptId: concept.id,
         action: decision.action,
         approvalStep: row.approval_step as DovrutApprovalStatus,
         notes: decision.notes,
         actorName: `${stepLabel(row.approval_step)} (קישור אישור)`,
         actorEmail: null,
+        skipNotify: true,
       });
-      results.push({ conceptId: concept.id, ok: true, state: outcome });
+      if (outcome === "approved" && updated.approval_status === "approved") {
+        fullyApproved.push(updated);
+      }
+      return { conceptId: concept.id, ok: true, state: outcome };
     } catch (error) {
       console.error("[dovrut-public-approval]", error);
-      results.push({ conceptId: concept.id, ok: false, error: "הפעולה נכשלה" });
+      await tokens.releaseToken(row.token);
+      return { conceptId: concept.id, ok: false, error: "הפעולה נכשלה" };
     }
+  };
+
+  // A few at a time: an approver can have dozens of items behind one link.
+  const results = [];
+  for (let start = 0; start < parsed.data.decisions.length; start += PARALLEL_DECISIONS) {
+    const chunk = parsed.data.decisions.slice(start, start + PARALLEL_DECISIONS);
+    results.push(...(await Promise.all(chunk.map(decide))));
   }
+  await service.notifyAdminsOfFullApproval(fullyApproved);
   return NextResponse.json({ results });
 }

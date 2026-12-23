@@ -6,7 +6,7 @@ import { DovrutAccessService } from "@/modules/dovrut/services/access.service";
 import { DovrutInquirySubjectService } from "@/modules/dovrut/services/inquiry-subject.service";
 import { DovrutWorkflowSettingsService } from "@/modules/dovrut/services/workflow-settings.service";
 
-const schema = z.object({ ids: z.array(z.string().uuid()).min(1).max(30) });
+const schema = z.object({ ids: z.array(z.string().uuid()).min(1).max(200) });
 
 /** The selected inquiry subjects, as paragraphs, in one WhatsApp message to דו״צ. */
 export async function POST(request: Request) {

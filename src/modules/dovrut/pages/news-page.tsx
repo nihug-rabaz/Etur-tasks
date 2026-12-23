@@ -113,7 +113,7 @@ export function DovrutNewsPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-3 py-4 sm:px-0 sm:py-0">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6">
       <h1 className="text-2xl font-black text-text-primary">חיפוש חדשות</h1>
 
       {/* From a phone notification the results come first; otherwise under the keywords. */}

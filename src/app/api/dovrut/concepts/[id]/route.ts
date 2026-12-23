@@ -62,6 +62,9 @@ export async function GET(
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
   const { id } = await context.params;
+  if (!z.string().uuid().safeParse(id).success) {
+    return NextResponse.json({ error: "האייטם לא נמצא" }, { status: 404 });
+  }
   const service = new DovrutConceptService();
   const [concept, activity] = await Promise.all([service.getById(id), service.listActivity(id)]);
   if (!concept) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -100,6 +103,10 @@ export async function PUT(
     return NextResponse.json({ concept, item: concept });
   }
   if (parsed.data.mark_briefing_done !== undefined) {
+    const current = await service.getById(id);
+    if (current?.type === "social_media") {
+      return NextResponse.json({ error: "באייטם של רשתות אין תדרוך" }, { status: 400 });
+    }
     const concept = await service.setBriefingDone(
       id,
       parsed.data.mark_briefing_done,
@@ -162,7 +169,7 @@ export async function PUT(
     existing?.type === "article_interview" &&
     existing.approval_status !== "approved"
   ) {
-    patch.work_status_article = "production";
+    patch.work_status_article = existing.briefing_done_at ? "waiting_publish" : "production";
   }
   const concept = await service.update(
     id,
@@ -176,7 +183,7 @@ export async function PUT(
     existing?.approval_status !== "approved" &&
     concept.type === "article_interview"
   ) {
-    await service.notifyAdminsOfFullApproval(concept);
+    await service.notifyAdminsOfFullApproval([concept]);
   }
   if (
     patch.work_status_article !== undefined ||

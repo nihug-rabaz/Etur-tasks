@@ -78,6 +78,8 @@ export async function syncConceptFromTaskStatus(
   const service = new DovrutConceptService();
   const concept = await service.getById(link.dovrut_concept_id);
   if (!concept || concept.deleted_at) return;
+  // An item can have many tasks; only the one linked to it by hand moves its status.
+  if (concept.linked_task_id !== taskId) return;
 
   const currentWork = resolveConceptWork(concept);
   const previous = options?.previousStatus ?? null;

@@ -39,6 +39,8 @@ export function BriefingDialog({
   // Built ahead of the tap: phones allow sharing only right after one.
   useEffect(() => {
     let cancelled = false;
+    setFile(null);
+    setFailed(false);
     const timer = setTimeout(() => {
       if (!sheetRef.current) return;
       buildBriefingPdf(sheetRef.current, concept.name)
@@ -54,7 +56,7 @@ export function BriefingDialog({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [concept.name]);
+  }, [concept, notes, sections]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

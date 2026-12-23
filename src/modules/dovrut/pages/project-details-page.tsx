@@ -159,7 +159,12 @@ export function DovrutProjectDetailsPage({ projectId }: { projectId: string }) {
                   </span>
                 </div>
                 <div className="mt-3 border-t border-black/5 pt-3 dark:border-white/10">
-                  <WorkStatusTimeline currentStatus={workStatus} size="compact" readOnly />
+                  <WorkStatusTimeline
+                    currentStatus={workStatus}
+                    withApprovals={concept.type === "article_interview"}
+                    size="compact"
+                    readOnly
+                  />
                 </div>
               </Link>
             </li>

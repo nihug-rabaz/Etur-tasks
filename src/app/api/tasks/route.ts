@@ -115,16 +115,6 @@ export async function POST(request: Request) {
     }
   }
 
-  if (dovrutConceptId) {
-    const { DovrutConceptService } = await import("@/modules/dovrut/services/concept.service");
-    await new DovrutConceptService().linkTask(
-      dovrutConceptId,
-      taskId,
-      profile.name,
-      profile.email,
-    );
-  }
-
   const subtopicRows = await db<Array<{ name: string }>>`
     select name from subtopics where id = any(${subtopicIds}) order by name
   `;

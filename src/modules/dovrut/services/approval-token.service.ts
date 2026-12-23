@@ -70,8 +70,20 @@ export class DovrutApprovalTokenService extends BaseService {
     return rows[0] ?? null;
   }
 
-  public isUsable(row: DovrutApprovalToken): boolean {
-    if (row.used_at) return false;
-    return new Date(row.expires_at).getTime() > Date.now();
+  /** The decision was not saved: the approver can try again. */
+  public async releaseToken(token: string): Promise<void> {
+    const db = this.getDb();
+    await db`
+      update dovrut_approval_tokens set used_at = null, outcome = null where token = ${token}
+    `;
+  }
+
+  /** After a decision no other link may answer for the item; a new round needs a new link. */
+  public async closeOpenTokens(conceptId: string): Promise<void> {
+    const db = this.getDb();
+    await db`
+      update dovrut_approval_tokens set used_at = now()
+      where concept_id = ${conceptId} and used_at is null
+    `;
   }
 }

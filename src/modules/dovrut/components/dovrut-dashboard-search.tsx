@@ -130,7 +130,7 @@ export function DovrutDashboardSearch() {
             onFocus={() => setOpen(true)}
             aria-label="חיפוש בכל מערכת הדוברות"
             placeholder="חיפוש בכל הדוברות…"
-            className="w-full min-w-0 rounded-full bg-surface-1 py-3 ps-11 pe-10 text-sm text-text-primary shadow-[var(--shadow-soft)] outline-none transition focus:ring-2 focus:ring-accent-primary/30 sm:py-3.5"
+            className="[&::-webkit-search-cancel-button]:hidden w-full min-w-0 rounded-full bg-surface-1 py-3 ps-11 pe-10 text-sm text-text-primary shadow-[var(--shadow-soft)] outline-none transition focus:ring-2 focus:ring-accent-primary/30 sm:py-3.5"
           />
           {query ? (
             <button
