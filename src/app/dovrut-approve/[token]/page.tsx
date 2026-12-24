@@ -117,7 +117,8 @@ export default function DovrutPublicApprovePage({
         className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gradient-to-b from-sky-50 to-slate-100 px-4 text-center dark:from-slate-900 dark:to-black"
         dir="rtl"
       >
-        <h1 className="text-2xl font-black text-text-primary">תודה</h1>
+        <BrandLogo className="w-52 shadow-[var(--shadow-soft)]" />
+        <h1 className="text-3xl font-black text-text-primary">תודה</h1>
         <p className="text-base text-text-secondary">
           {pending.length > 0
             ? `${pending.length === 1 ? "נשאר אייטם אחד" : `נשארו ${pending.length} אייטמים`} בלי תשובה. אפשר לחזור דרך אותו קישור.`
@@ -140,12 +141,29 @@ export default function DovrutPublicApprovePage({
       dir="rtl"
     >
       <div className="mx-auto w-full max-w-lg space-y-4">
-        <header className="px-1">
-          <p className="text-sm font-bold text-accent-primary">דוברות הרבנות הצבאית</p>
-          <h1 className="mt-1 text-2xl font-black text-text-primary">
-            {items && items.length > 1 ? "אייטמים לאישור" : "אייטם לאישור"}
-            {approver ? ` · ${approver}` : ""}
-          </h1>
+        <header className="overflow-hidden rounded-3xl bg-gradient-to-bl from-teal-700 via-cyan-800 to-slate-900 text-center text-white shadow-xl">
+          <div className="bg-white px-6 py-4">
+            <BrandLogo className="mx-auto w-60 sm:w-72" />
+          </div>
+          <div className="h-1 bg-gradient-to-l from-amber-300 via-amber-500 to-amber-300" aria-hidden />
+          <div className="px-5 py-6">
+            <p className="text-sm font-bold text-cyan-100">דוברות הרבנות הצבאית</p>
+            <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">
+              {items && items.length === 1 ? "אייטם לאישור" : "אייטמים לאישור"}
+            </h1>
+            {approver || pending.length > 0 ? (
+              <p className="mt-3 flex flex-wrap justify-center gap-2 text-sm font-extrabold">
+                {approver ? (
+                  <span className="rounded-full bg-white/15 px-4 py-1.5">לאישור {approver}</span>
+                ) : null}
+                {pending.length > 0 ? (
+                  <span className="rounded-full bg-amber-300 px-4 py-1.5 text-amber-950">
+                    {pending.length === 1 ? "ממתין אייטם אחד" : `ממתינים ${pending.length} אייטמים`}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
+          </div>
         </header>
 
         {!items && !error ? <p className="px-1 text-base text-text-secondary">טוען…</p> : null}
@@ -276,6 +294,20 @@ export default function DovrutPublicApprovePage({
         ) : null}
       </div>
     </main>
+  );
+}
+
+/** The file has wide white margins above and below, so only its middle is shown. */
+function BrandLogo({ className }: { className: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/logo-mador-omtz.png"
+      alt="מדור אומ״ץ, הרבנות הצבאית"
+      width={1024}
+      height={560}
+      className={`aspect-[1024/560] h-auto rounded-2xl bg-white object-cover ${className}`}
+    />
   );
 }
 
