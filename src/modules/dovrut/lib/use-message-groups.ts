@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { DOMAIN_LABELS } from "@/modules/dovrut/lib/approval-flows";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import type { DovrutAudienceMessage, DovrutMessageGroup } from "@/modules/dovrut/types";
 
@@ -42,32 +41,4 @@ export function useMessageGroups() {
   );
 
   return { groups, messages, audiences, domains, error, reload };
-}
-
-export function domainLabel(key: string): string {
-  return DOMAIN_LABELS[key] ?? key;
-}
-
-/** The messages an item gets from its audiences and domains: audiences first, then domains. */
-export function messagesForItem(
-  all: DovrutAudienceMessage[],
-  audiences: string[],
-  domains: string[],
-): Array<{ kind: "audience" | "domain"; title: string; messages: DovrutAudienceMessage[] }> {
-  return [
-    ...audiences.map((audience) => ({
-      kind: "audience" as const,
-      title: audience,
-      messages: all.filter(
-        (row) =>
-          row.audience === audience &&
-          (!row.domain || domains.length === 0 || domains.includes(row.domain)),
-      ),
-    })),
-    ...domains.map((domain) => ({
-      kind: "domain" as const,
-      title: domainLabel(domain),
-      messages: all.filter((row) => row.audience === null && row.domain === domain),
-    })),
-  ].filter((section) => section.messages.length > 0);
 }

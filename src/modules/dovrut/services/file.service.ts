@@ -1,6 +1,7 @@
 import { del, get, head } from "@vercel/blob";
 import { BaseService } from "@/services/base.service";
 import { Env } from "@/lib/env";
+import type { BriefingSection } from "@/modules/dovrut/lib/item-messages";
 import { VIDEO_TYPES } from "@/modules/dovrut/lib/video-types";
 
 export interface DovrutFile {
@@ -18,13 +19,22 @@ export class DovrutFileError extends Error {}
 
 /** A briefing goes to people outside the system, so its link stops working after a while. */
 const BRIEFING_LINK_DAYS = 30;
-/** Through the server, which refuses larger requests. */
-const BRIEFING_MAX_BYTES = 4 * MB;
+/** Links that were sent before the briefing page existed open a PDF. */
 const PDF_TYPE = "application/pdf";
+const BRIEFING_TYPE = "application/json";
+
+/** What the page behind a briefing link shows: the briefing as it was when it was sent. */
+export interface DovrutBriefing {
+  name: string;
+  media_outlet: string | null;
+  interviewer: string | null;
+  interviewees: string[];
+  sections: BriefingSection[];
+}
 
 /**
  * Files of items. Videos of social items: a private blob, or the database when no blob store is
- * configured. Briefing PDFs are small, and always in the database.
+ * configured. Briefings are small, and always in the database.
  */
 export class DovrutFileService extends BaseService {
   /**
@@ -73,22 +83,22 @@ export class DovrutFileService extends BaseService {
     return rows[0].id;
   }
 
-  public async saveBriefing(conceptId: string, file: File, createdBy: string): Promise<string> {
-    if (file.size > BRIEFING_MAX_BYTES) throw new DovrutFileError("הקובץ גדול מדי");
-    const bytes = Buffer.from(await file.arrayBuffer());
-    if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") {
-      throw new DovrutFileError("הקובץ אינו PDF");
-    }
+  public async saveBriefing(
+    conceptId: string,
+    briefing: DovrutBriefing,
+    createdBy: string,
+  ): Promise<string> {
+    const bytes = Buffer.from(JSON.stringify(briefing));
     const db = this.getDb();
     await db`
       delete from dovrut_files
-      where content_type = ${PDF_TYPE}
+      where content_type in (${PDF_TYPE}, ${BRIEFING_TYPE})
         and created_at < now() - make_interval(days => ${BRIEFING_LINK_DAYS})
     `;
     const rows = await db<{ id: string }[]>`
       insert into dovrut_files (concept_id, name, content_type, size, data_base64, created_by)
       values (
-        ${conceptId}, ${file.name.slice(0, 200)}, ${PDF_TYPE}, ${bytes.length},
+        ${conceptId}, ${briefing.name.slice(0, 200)}, ${BRIEFING_TYPE}, ${bytes.length},
         ${bytes.toString("base64")}, ${createdBy}
       )
       returning id
@@ -96,8 +106,23 @@ export class DovrutFileService extends BaseService {
     return rows[0].id;
   }
 
-  /** Only a briefing whose link is still valid: this is what the public route may serve. */
-  public async getBriefing(id: string): Promise<DovrutFile | null> {
+  /** The briefing behind a link, or null when the link expired or the item was deleted. */
+  public async getBriefing(id: string): Promise<DovrutBriefing | null> {
+    const db = this.getDb();
+    const rows = await db<{ data_base64: string }[]>`
+      select f.data_base64
+      from dovrut_files f
+      join dovrut_concepts c on c.id = f.concept_id and c.deleted_at is null
+      where f.id = ${id} and f.content_type = ${BRIEFING_TYPE}
+        and f.created_at >= now() - make_interval(days => ${BRIEFING_LINK_DAYS})
+      limit 1
+    `;
+    if (!rows[0]) return null;
+    return JSON.parse(Buffer.from(rows[0].data_base64, "base64").toString("utf8")) as DovrutBriefing;
+  }
+
+  /** Only a PDF whose link is still valid: this is what the public route may serve. */
+  public async getBriefingPdf(id: string): Promise<DovrutFile | null> {
     const db = this.getDb();
     const rows = await db<DovrutFile[]>`
       select id, concept_id, name, content_type, size::float8 as size, blob_url
@@ -136,7 +161,7 @@ export class DovrutFileService extends BaseService {
     const db = this.getDb();
     const rows = await db<{ blob_url: string | null }[]>`
       delete from dovrut_files
-      where concept_id = ${conceptId} and content_type <> ${PDF_TYPE}
+      where concept_id = ${conceptId} and content_type not in (${PDF_TYPE}, ${BRIEFING_TYPE})
         and (${keepId}::uuid is null or id <> ${keepId}::uuid)
       returning blob_url
     `;

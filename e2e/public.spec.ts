@@ -105,3 +105,10 @@ test("PL-11 a notification skips the intro, also through the sign-in page", asyn
   await page.goto("/login?callbackUrl=%2Fdovrut");
   await expect(intro).toBeVisible();
 });
+
+test("DV-7 a briefing link opens without signing in, and an unknown one says so", async ({ page }) => {
+  const res = await page.goto("/dovrut-briefing/00000000-0000-4000-8000-000000000000");
+  expect(res?.status()).toBe(404);
+  await expect(page).toHaveURL(/\/dovrut-briefing\//);
+  await expect(page.getByText("הקישור לתדרוך כבר לא פעיל")).toBeVisible();
+});

@@ -45,6 +45,7 @@ export function IntroSplash() {
       const path = window.location.pathname;
       if (
         path.startsWith("/dovrut-approve") ||
+        path.startsWith("/dovrut-briefing/") ||
         ["/agam/login", "/agam/evaluator", "/agam/evaluate", "/agam/apply", "/agam/upload", "/agam/portal"].some(
           (prefix) => path === prefix || path.startsWith(`${prefix}/`),
         )

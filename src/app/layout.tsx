@@ -114,7 +114,8 @@ export default async function RootLayout({
   const isPublicDeepLink =
     pathname.startsWith("/agam/apply") ||
     pathname.startsWith("/agam/upload") ||
-    pathname.startsWith("/dovrut-approve");
+    pathname.startsWith("/dovrut-approve") ||
+    pathname.startsWith("/dovrut-briefing/");
   const hidePlatformChrome = isPublicDeepLink || candidateSoldier;
 
   return (

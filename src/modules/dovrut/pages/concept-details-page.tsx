@@ -43,11 +43,8 @@ import {
 import { notifyChildClosed } from "@/modules/dovrut/lib/parent-done";
 import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
 import { fieldClass, secondaryButtonClass } from "@/modules/dovrut/lib/ui";
-import {
-  domainLabel,
-  messagesForItem,
-  useMessageGroups,
-} from "@/modules/dovrut/lib/use-message-groups";
+import { domainLabel, messagesForItem } from "@/modules/dovrut/lib/item-messages";
+import { useMessageGroups } from "@/modules/dovrut/lib/use-message-groups";
 import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import {
   approverName,

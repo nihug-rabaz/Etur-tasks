@@ -1,7 +1,7 @@
 "use client";
 
 import { pillActiveClass, pillIdleClass } from "@/modules/dovrut/lib/ui";
-import { domainLabel } from "@/modules/dovrut/lib/use-message-groups";
+import { domainLabel } from "@/modules/dovrut/lib/item-messages";
 
 export function DovrutCheckboxGroup({
   label,

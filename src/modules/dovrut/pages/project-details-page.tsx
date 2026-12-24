@@ -6,7 +6,7 @@ import { EntityActions } from "@/modules/dovrut/components/entity-actions";
 import { ItemColumns } from "@/modules/dovrut/components/project-accordion";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import { useDovrutMutatedReload } from "@/modules/dovrut/lib/use-dovrut-reload";
-import { domainLabel } from "@/modules/dovrut/lib/use-message-groups";
+import { domainLabel } from "@/modules/dovrut/lib/item-messages";
 import type { DovrutConcept, DovrutProject } from "@/modules/dovrut/types";
 
 export function DovrutProjectDetailsPage({ projectId }: { projectId: string }) {

@@ -4,7 +4,8 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
-import { domainLabel, useMessageGroups } from "@/modules/dovrut/lib/use-message-groups";
+import { domainLabel } from "@/modules/dovrut/lib/item-messages";
+import { useMessageGroups } from "@/modules/dovrut/lib/use-message-groups";
 import {
   fieldClass,
   primaryButtonClass,

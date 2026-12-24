@@ -8,7 +8,7 @@ import {
   itemWorkStatus,
   socialKindLabel,
 } from "@/modules/dovrut/lib/item-display";
-import { domainLabel } from "@/modules/dovrut/lib/use-message-groups";
+import { domainLabel } from "@/modules/dovrut/lib/item-messages";
 import type { DovrutConcept } from "@/modules/dovrut/types";
 
 export function ItemTags({ item }: { item: DovrutConcept }) {

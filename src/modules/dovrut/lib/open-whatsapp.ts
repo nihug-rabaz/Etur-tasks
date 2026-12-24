@@ -28,12 +28,8 @@ function chatOnlyUrl(fullUrl: string): string {
 /** Links this long are refused or cut, so WhatsApp opens empty and the text is pasted. */
 const MAX_LINK_LENGTH = 7000;
 
-export function isLongLink(url: string): boolean {
-  return url.length > MAX_LINK_LENGTH;
-}
-
 export function needsPaste(url: string, copied: boolean): boolean {
-  return copied && isLongLink(url);
+  return copied && url.length > MAX_LINK_LENGTH;
 }
 
 export const PASTE_HINT = "ההודעה ארוכה מדי לקישור, אז היא הועתקה. הדביקו אותה בשיחה.";

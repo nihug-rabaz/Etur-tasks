@@ -1,13 +1,8 @@
 "use client";
 
 import type { Ref } from "react";
-import type { DovrutAudienceMessage, DovrutConcept } from "@/modules/dovrut/types";
-
-export type BriefingSection = {
-  kind: "audience" | "domain";
-  title: string;
-  messages: DovrutAudienceMessage[];
-};
+import type { BriefingSection } from "@/modules/dovrut/lib/item-messages";
+import type { DovrutConcept } from "@/modules/dovrut/types";
 
 /**
  * The briefing: messages of the audiences, then of the domains. It is sent to the interviewees
@@ -20,7 +15,7 @@ export function BriefingPrintSheet({
   variant = "print",
   ref,
 }: {
-  concept: DovrutConcept;
+  concept: Pick<DovrutConcept, "name" | "media_outlet" | "interviewer">;
   interviewees: string[];
   sections: BriefingSection[];
   /** print = hidden until window.print; screen = shown in the modal, and the source of the PDF */

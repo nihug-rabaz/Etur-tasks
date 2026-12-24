@@ -10,11 +10,11 @@ const GONE_PAGE = `<!doctype html>
 <main><h1 style="font-size:1.4rem">הקישור לתדרוך כבר לא פעיל</h1><p>אפשר לבקש מהדוברות לשלוח אותו שוב.</p></main>
 </body></html>`;
 
-/** The PDF behind a briefing message. The interviewees have no user, so the link itself opens it. */
+/** The PDF behind briefing links that were sent before /dovrut-briefing existed. */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const service = new DovrutFileService();
-  const file = z.string().uuid().safeParse(id).success ? await service.getBriefing(id) : null;
+  const file = z.string().uuid().safeParse(id).success ? await service.getBriefingPdf(id) : null;
   const concept = file ? await new DovrutConceptService().getById(file.concept_id) : null;
   if (!file || !concept || concept.deleted_at) {
     return new Response(GONE_PAGE, {
