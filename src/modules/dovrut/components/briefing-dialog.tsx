@@ -10,8 +10,8 @@ import {
 import { WhatsAppIcon } from "@/modules/dovrut/components/whatsapp-icon";
 import { briefingLink } from "@/modules/dovrut/lib/briefing-link";
 import { buildBriefingPdf, downloadFile } from "@/modules/dovrut/lib/briefing-pdf";
-import { buildBriefingText } from "@/modules/dovrut/lib/briefing-text";
-import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
+import { buildBriefingText, buildShortBriefingText } from "@/modules/dovrut/lib/briefing-text";
+import { copyText, isLongLink, openWhatsApp } from "@/modules/dovrut/lib/open-whatsapp";
 import { secondaryButtonClass } from "@/modules/dovrut/lib/ui";
 import { buildWaMeUrl } from "@/modules/dovrut/lib/wa-me";
 import type { DovrutConcept } from "@/modules/dovrut/types";
@@ -97,21 +97,27 @@ export function BriefingDialog({
   const preparing = !empty && !failed && link === null;
 
   const message = buildBriefingText(concept, interviewees, sections, link);
-  const long = needsPaste(buildWaMeUrl("", message), true);
+  // Too long for a WhatsApp link: a short message with a link to the whole briefing goes instead.
+  const long = isLongLink(buildWaMeUrl("", message));
 
   const sendText = async () => {
     const copied = await copyText(message);
     // No phone: WhatsApp opens with the text ready and asks for the contact.
-    const url = buildWaMeUrl("", message);
+    const url = buildWaMeUrl(
+      "",
+      long ? buildShortBriefingText(concept, interviewees, link) : message,
+    );
     setHint(
       [
-        needsPaste(url, copied) ? PASTE_HINT : "וואטסאפ נפתח עם התדרוך. בחרו למי לשלוח.",
-        link ? "" : "הקישור ל-PDF לא נוצר, אז נשלח רק הטקסט.",
+        "וואטסאפ נפתח עם ההודעה. בחרו למי לשלוח ולחצו שם על שליחה.",
+        link ? "" : "הקישור ל-PDF לא נוצר.",
+        long && copied ? "כל הטקסט הועתק, ואפשר להדביק אותו בשיחה." : "",
+        long && !copied && !link ? "כדי לשלוח את כל התדרוך הורידו את ה-PDF וצרפו אותו." : "",
       ]
         .filter(Boolean)
         .join(" "),
     );
-    openWhatsApp(url, copied);
+    openWhatsApp(url);
   };
 
   const share = async () => {
@@ -184,12 +190,9 @@ export function BriefingDialog({
             <p className="text-center text-xs text-text-secondary">
               {empty
                 ? "אין עדיין מסרים לקהלים ולתחומים של האייטם"
-                : "נשלח כל התדרוך כהודעה, ובסופה קישור לאותו תדרוך כ-PDF (פעיל 30 יום)"}
-              {!empty && long ? (
-                <span className="mt-1 block font-bold">
-                  התדרוך ארוך, אז ההודעה תועתק ובוואטסאפ צריך להדביק אותה בשיחה
-                </span>
-              ) : null}
+                : long
+                  ? "התדרוך ארוך מדי להודעה אחת, אז נשלחת הודעה קצרה עם קישור לתדרוך המלא (פעיל 30 יום). הטקסט המלא מועתק, למי שרוצה להדביק."
+                  : "נשלח כל התדרוך כהודעה, ובסופה קישור לאותו תדרוך כ-PDF (פעיל 30 יום)"}
             </p>
             {canShare ? (
               <button
