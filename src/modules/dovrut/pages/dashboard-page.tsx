@@ -15,7 +15,7 @@ import {
 } from "@/modules/dovrut/lib/approval-traffic-light";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import {
-  isNewFromOutside,
+  isWaitingForAcceptance,
   isWaitingForApprover,
   isWaitingForBriefing,
   itemWorkStatus,
@@ -28,19 +28,22 @@ export function DovrutDashboardPage() {
   const [campaigns, setCampaigns] = useState<DovrutCampaign[]>([]);
   const [projects, setProjects] = useState<DovrutProject[]>([]);
   const [concepts, setConcepts] = useState<DovrutConcept[]>([]);
+  const [arrived, setArrived] = useState<DovrutConcept[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const [campaignsData, projectsData, conceptsData] = await Promise.all([
+      const [campaignsData, projectsData, conceptsData, draftsData] = await Promise.all([
         dovrutFetch<{ campaigns: DovrutCampaign[] }>("/api/dovrut/campaigns"),
         dovrutFetch<{ projects: DovrutProject[] }>("/api/dovrut/projects"),
         dovrutFetch<{ concepts: DovrutConcept[] }>("/api/dovrut/concepts?activeOnly=1"),
+        dovrutFetch<{ concepts: DovrutConcept[] }>("/api/dovrut/concepts?scope=drafts"),
       ]);
       setCampaigns(campaignsData.campaigns.filter((row) => row.status === "active"));
       setProjects(projectsData.projects);
       setConcepts(conceptsData.concepts);
+      setArrived(draftsData.concepts.filter(isWaitingForAcceptance));
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "טעינה נכשלה");
@@ -136,7 +139,7 @@ export function DovrutDashboardPage() {
             ))}
           </div>
         </div>
-        <GapsPanel concepts={concepts} waiting={waiting} />
+        <GapsPanel concepts={concepts} waiting={waiting} arrived={arrived} />
       </div>
 
       {campaigns.map((campaign) => {
@@ -177,8 +180,16 @@ export function DovrutDashboardPage() {
   );
 }
 
-function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: DovrutConcept[] }) {
-  const arrived = concepts.filter(isNewFromOutside);
+function GapsPanel({
+  concepts,
+  waiting,
+  arrived,
+}: {
+  concepts: DovrutConcept[];
+  waiting: DovrutConcept[];
+  /** Sent in from outside, and nobody accepted them yet. */
+  arrived: DovrutConcept[];
+}) {
   // The spokesperson approves social items only, so the square appears when there are any.
   const steps = APPROVAL_TRAFFIC_STEPS.filter(
     (step) =>

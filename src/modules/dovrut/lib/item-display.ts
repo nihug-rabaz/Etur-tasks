@@ -47,9 +47,9 @@ export function isSocialContentMissing(
   return isVideoItem(item) ? !item.draft_videos?.length : !item.draft_text?.trim();
 }
 
-/** Sent in through a form link, and nobody moved it on yet. */
-export function isNewFromOutside(item: DovrutConcept): boolean {
-  return Boolean(item.intake_source) && itemWorkStatus(item) === "planning";
+/** Sent in through a form link, and nobody accepted it yet. Until then it is a draft. */
+export function isWaitingForAcceptance(item: DovrutConcept): boolean {
+  return Boolean(item.intake_source) && item.is_draft && !item.archived_at;
 }
 
 /** Approved, but the interviewees were not briefed yet. */
@@ -64,6 +64,7 @@ export function isWaitingForBriefing(item: DovrutConcept): boolean {
 
 /** What the item is waiting for right now, in a few words. */
 export function itemStatusLabel(item: DovrutConcept): string {
+  if (isWaitingForAcceptance(item)) return "ממתין לקבלה";
   const work = itemWorkStatus(item);
   if (isWaitingForApprover(item) && isRejected(item)) {
     return `נדחה על ידי ${approverName(item.rejected_at_step)}`;
@@ -76,6 +77,7 @@ export function itemStatusLabel(item: DovrutConcept): string {
 }
 
 export function itemStatusClass(item: DovrutConcept): string {
+  if (isWaitingForAcceptance(item)) return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200";
   if (isWaitingForApprover(item) && isRejected(item)) {
     return "bg-rose-500/15 text-rose-800 dark:text-rose-200";
   }

@@ -851,10 +851,10 @@ export class DovrutConceptService extends BaseService {
     );
   }
 
-  /** An item arrived through a form link and waits for someone to go over it. */
+  /** An item arrived through a form link and waits for someone to accept it. */
   public async notifyAdminsOfIntake(concept: DovrutConcept): Promise<void> {
     await this.notifyAdmins(
-      [`דוברות · אייטם חדש מ${concept.intake_source}`, concept.name, "ממתין שתעברו עליו."],
+      [`דוברות · אייטם חדש מ${concept.intake_source}`, concept.name, "ממתין שתקבלו אותו."],
       `/dovrut/items/${concept.id}`,
     );
   }

@@ -6,7 +6,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ItemCard } from "@/modules/dovrut/components/item-card";
 import { ItemFormLinksDrawer } from "@/modules/dovrut/components/item-form-links-drawer";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
-import { isNewFromOutside, isWaitingForBriefing, itemWorkStatus } from "@/modules/dovrut/lib/item-display";
+import {
+  isWaitingForAcceptance,
+  isWaitingForBriefing,
+  itemWorkStatus,
+} from "@/modules/dovrut/lib/item-display";
 import { useDovrutMutatedReload } from "@/modules/dovrut/lib/use-dovrut-reload";
 import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import { fieldClass, pillActiveClass, pillIdleClass, softButtonClass } from "@/modules/dovrut/lib/ui";
@@ -28,7 +32,7 @@ const QUERY: Record<FilterId, string> = {
   active: "activeOnly=1",
   briefing: "activeOnly=1",
   publish: "activeOnly=1",
-  outside: "activeOnly=1",
+  outside: "scope=drafts",
   drafts: "scope=drafts",
   archived: "scope=archived",
 };
@@ -69,7 +73,8 @@ export function DovrutConceptsPage() {
     const q = searchKey(query);
     return concepts.filter((item) => {
       if (filter === "briefing" && !isWaitingForBriefing(item)) return false;
-      if (filter === "outside" && !isNewFromOutside(item)) return false;
+      if (filter === "outside" && !isWaitingForAcceptance(item)) return false;
+      if (filter === "drafts" && isWaitingForAcceptance(item)) return false;
       if (filter === "publish" && itemWorkStatus(item) !== "waiting_publish") return false;
       if (!q) return true;
       return [item.name, item.project_name, item.interviewer, item.media_outlet].some((value) =>

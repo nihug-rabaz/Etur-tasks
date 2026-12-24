@@ -34,6 +34,7 @@ import {
   workStationsOf,
 } from "@/modules/dovrut/lib/approval-flows";
 import {
+  isWaitingForAcceptance,
   isWaitingForApprover,
   itemAudiences,
   itemDomains,
@@ -344,6 +345,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
     ? activity.find((row) => row.field_changed === PUBLISHED_WITHOUT_APPROVAL)
     : undefined;
   const briefed = Boolean(concept.briefing_done_at);
+  const toAccept = isWaitingForAcceptance(concept);
   const canMarkBriefed = currentWork === "production" || currentWork === "waiting_publish";
   const shownAudiences = itemAudiences(concept);
   const shownDomains = itemDomains(concept);
@@ -365,7 +367,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             </h1>
             <p className="mt-1 text-sm text-text-secondary">
               {concept.project_name || "ללא פרויקט"}
-              {concept.is_draft ? " · טיוטה" : ""}
+              {concept.is_draft && !toAccept ? " · טיוטה" : ""}
               {concept.intake_source ? ` · הגיע מ${concept.intake_source}` : ""}
               {concept.archived_at ? ` · בארכיון מאז ${formatWhen(concept.archived_at)}` : ""}
             </p>
@@ -380,10 +382,17 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
               <button
                 type="button"
                 disabled={saving}
-                onClick={() => void update({ is_draft: false }, "האייטם יצא מטיוטה ומופיע עכשיו בכל המסכים")}
-                className={secondaryButtonClass}
+                onClick={() =>
+                  void update(
+                    { is_draft: false },
+                    toAccept
+                      ? "האייטם התקבל ומופיע עכשיו בכל המסכים"
+                      : "האייטם יצא מטיוטה ומופיע עכשיו בכל המסכים",
+                  )
+                }
+                className={toAccept ? primaryButtonClass : secondaryButtonClass}
               >
-                הוצא מטיוטה
+                {toAccept ? "קבל אייטם" : "הוצא מטיוטה"}
               </button>
             ) : null}
             {canEdit ? (
@@ -422,6 +431,9 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
               </a>
             </>
           ) : null}
+          {toAccept && canEdit
+            ? ". עוברים על הפרטים, משנים ב״עריכה״ אם צריך, ולוחצים ״קבל אייטם״."
+            : null}
         </p>
       ) : null}
 

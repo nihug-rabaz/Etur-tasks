@@ -35,8 +35,8 @@ const submitSchema = z.object({
 });
 
 /**
- * An item from someone without a user. It enters like any new item, in planning: it is sent for
- * approval only from inside the system.
+ * An item from someone without a user. It waits, as a draft, until someone in the system accepts
+ * it, and only from there it is sent for approval.
  */
 export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
   const forms = new DovrutItemFormService();
@@ -78,6 +78,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       requires_branch_head: data.requires_branch_head,
       requires_deputy_commander: data.requires_deputy_commander,
       requires_chief_rabbi: data.requires_chief_rabbi,
+      is_draft: true,
       created_by: form.created_by,
       intake: {
         form_id: form.id,
