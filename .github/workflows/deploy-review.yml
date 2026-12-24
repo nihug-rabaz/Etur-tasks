@@ -1,0 +1,88 @@
+name: Deploy Review (review)
+
+# What people outside development check: https://dev.etur.rabaz.co.il follows the review branch.
+# Work goes to dev first (https://test.etur.rabaz.co.il, all the tests). When it is ready to be shown:
+#   git push origin origin/dev:review
+# Never commit to review directly. Env vars come from Vercel (Preview, branch review); same Neon DB as dev.
+
+on:
+  push:
+    branches:
+      - review
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-preview-review
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy review to dev.etur.rabaz.co.il
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ fromJSON(vars.VERCEL_DEPLOY_TARGETS).include[0].org_id }}
+      VERCEL_PROJECT_ID: ${{ fromJSON(vars.VERCEL_DEPLOY_TARGETS).include[0].project_id }}
+      PREVIEW_ALIAS: dev.etur.rabaz.co.il
+    steps:
+      - name: Checkout review
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ fromJSON(vars.VERCEL_DEPLOY_TARGETS).include[0].node_version }}
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@54.21.1
+
+      - name: Pull Vercel preview configuration
+        run: vercel pull --yes --environment=preview --git-branch=review --token="$VERCEL_TOKEN"
+
+      # dev uses the Neon DB in Frankfurt (eu-central-1); production stays in Tokyo next to Supabase.
+      # Run the preview's functions next to its DB. Only this runner's copy of vercel.json changes.
+      - name: Run preview functions in Frankfurt (next to the dev DB)
+        run: node -e "const f='vercel.json';const j=JSON.parse(require('fs').readFileSync(f,'utf8'));j.regions=['fra1'];require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+
+      # next/font/google downloads fonts at build time and sometimes fails on the runner; retry once.
+      - name: Build
+        run: vercel build --token="$VERCEL_TOKEN" || { echo "Build failed; retrying once in 20s"; sleep 20; vercel build --token="$VERCEL_TOKEN"; }
+
+      - name: Deploy preview
+        id: deploy
+        run: |
+          set -euo pipefail
+          url="$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview deployment: $url"
+
+      # No alias step: dev.etur.rabaz.co.il is assigned to the review branch in Vercel and follows each deploy.
+      # The smoke step below waits for the new commit on that domain, so it fails loudly if that ever stops.
+      - name: Summary
+        run: |
+          {
+            echo "### Preview deployed"
+            echo ""
+            echo "- Deployment: ${{ steps.deploy.outputs.url }}"
+            echo "- Domain: https://${PREVIEW_ALIAS} (follows the review branch)"
+            echo "- Commit: ${GITHUB_SHA::7}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke checks on the preview
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set +e
+          node scripts/smoke.mjs "https://${PREVIEW_ALIAS}" --expect-commit="${GITHUB_SHA}"
+          code=$?
+          if [ "$code" = "3" ]; then
+            echo "::warning title=Smoke checks skipped::The preview is behind Vercel deployment protection. Add the repo secret VERCEL_AUTOMATION_BYPASS_SECRET (Vercel → Settings → Deployment Protection → Protection Bypass for Automation)."
+            exit 0
+          fi
+          exit $code

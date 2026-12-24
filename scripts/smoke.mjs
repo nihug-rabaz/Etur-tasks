@@ -3,7 +3,7 @@
  * Read-only smoke checks against a deployed (or local) Etur-tasks.
  * Never signs in and never writes, so it is safe to run against production.
  *
- *   node scripts/smoke.mjs https://dev.etur.rabaz.co.il
+ *   node scripts/smoke.mjs https://test.etur.rabaz.co.il
  *   node scripts/smoke.mjs https://etur.rabaz.co.il --expect-commit=<sha>   (waits until the new deploy answers)
  *   node scripts/smoke.mjs https://etur.rabaz.co.il --health-only           (uptime check)
  *

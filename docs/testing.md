@@ -8,11 +8,23 @@ with as little manual checking as possible and no risk to real data.
 | Step | Where | What runs | Who | Blocks? |
 |---|---|---|---|---|
 | 1. Develop | local (`npm run dev`) | `npx tsc --noEmit`, `npm run lint`, manual check of the changed screen | developer / agent | yes, before push |
-| 2. Push to `dev` | GitHub → Vercel preview → `dev.etur.rabaz.co.il` | `vercel build` (type-check + build), then `scripts/smoke.mjs` on the preview | `deploy-preview-dev.yml` | the run fails if smoke fails |
-| 3. Check on dev | `dev.etur.rabaz.co.il` | the user stories of the changed area, by hand for now (later automated, see below) | Yoel / the requester | decides on merge |
+| 2. Push to `dev` | GitHub → Vercel preview → `test.etur.rabaz.co.il` | `vercel build` (type-check + build), then `scripts/smoke.mjs` and the flow tests on the preview | `deploy-preview-dev.yml` | the run fails if any of them fails |
+| 3. Check on review | `git push origin origin/dev:review` → `dev.etur.rabaz.co.il` | `vercel build`, `scripts/smoke.mjs` (`deploy-review.yml`), then the user stories of the changed area, by hand | Yoel / the requester | decides on merge |
 | 4. Merge `dev` → `main` | GitHub → Vercel production | production build | `deploy-production.yml` | — |
 | 5. Check production | `etur.rabaz.co.il` | `scripts/smoke.mjs --expect-commit` (waits for the new deploy, then 13 read-only checks, including that the dev sign-in is closed) | `deploy-production.yml` job "Smoke checks on production" | red run = roll back (redeploy the previous commit) |
 | 6. Keep watching | production | `/api/health` every 15 minutes, one retry | `uptime.yml` | a failed run emails the alert |
+
+## Two previews: dev and review
+
+| Branch | Address | For |
+|---|---|---|
+| `dev` | `test.etur.rabaz.co.il` | us: every push, all the tests |
+| `review` | `dev.etur.rabaz.co.il` | Rabbi Kobi and others who check: moves only when we decide to show a version |
+
+- `review` only ever moves forward to a commit that passed on `dev`; never commit to it directly.
+- **Both use the same Neon DB.** Data and migrations reach both at once, so a migration must not break the
+  version that is still on `review`.
+- Vercel → Settings → Environment Variables: `DATABASE_URL`, `NEXTAUTH_URL` and `NEXTAUTH_SECRET` are set per branch.
 
 ## Two kinds of checks, on purpose
 
@@ -43,9 +55,9 @@ The tests refuse to run against production or a local server.
 
 ## Setup still needed
 
-- `dev.etur.rabaz.co.il` is behind Vercel deployment protection: CI passes it with the
-  `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret (set). People without a Vercel account
-  (Baruchi, Rabbi Kobi) see a Vercel login page instead of the app.
+- If Vercel deployment protection is turned on for the previews, CI passes it with the
+  `VERCEL_AUTOMATION_BYPASS_SECRET` repo secret (set), and people without a Vercel account
+  (Baruchi, Rabbi Kobi) see a Vercel login page instead of the app. It is off now (checked 24.12.2026).
 - **Production smoke and uptime start working once these workflows are on `main`.**
 - Uptime alerts are GitHub failure emails (to whoever last changed `uptime.yml`). To get them,
   keep *Actions* notifications on in GitHub → Settings → Notifications.
@@ -72,7 +84,8 @@ node scripts/smoke.mjs https://etur.rabaz.co.il --health-only
 
 Production (main) takes changes only through a **PR from `dev`**, after:
 - **Only dev may merge to main** (`.github/workflows/main-only-from-dev.yml`) — fails any PR whose source isn't `dev`;
-- **Deploy preview to dev.etur.rabaz.co.il** — the dev deploy + smoke + flow tests on that same commit.
+- **Deploy preview to dev.etur.rabaz.co.il** — the `dev` deploy + smoke + flow tests on that same commit
+  (the check kept its old name; the deploy itself is on `test.etur.rabaz.co.il`).
 
 No force-push, no deleting main. Org / repo admins can bypass in an emergency.
 The rule itself: `docs/github/main-ruleset.json`. An admin of `nihug-rabaz` applies it once:

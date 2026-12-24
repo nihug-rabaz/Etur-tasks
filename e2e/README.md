@@ -1,7 +1,7 @@
 # Flow tests (Playwright) — dev only
 
 Automated versions of the flows in [`docs/use-cases.md`](../docs/use-cases.md). They run against the
-dev preview **https://dev.etur.rabaz.co.il** (its own Neon database) after every push to `dev`
+dev preview **https://test.etur.rabaz.co.il** (its own Neon database) after every push to `dev`
 (`.github/workflows/deploy-preview-dev.yml`, step "Flow tests on the preview").
 
 **Never against production or a local server** — a local `npm run dev` uses the production DB.
@@ -34,7 +34,7 @@ Settings (environment variables; nothing is printed):
 | `E2E_USER_ID` | optional | Its `profiles.id`. Without it the id is looked up by e-mail in the dev DB (`E2E_DATABASE_URL`, or `DATABASE_URL` from the pulled env file in CI; a Supabase URL is refused) |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | if dev is behind Vercel protection | sent as `x-vercel-protection-bypass` |
 | `E2E_ALLOW_WRITES` | optional | `1` turns on the write tests. CI sets it; off by default when you run by hand |
-| `E2E_BASE_URL` | optional | default `https://dev.etur.rabaz.co.il`; only the dev alias or a `*.vercel.app` preview is accepted |
+| `E2E_BASE_URL` | optional | default `https://test.etur.rabaz.co.il`; only the dev alias or a `*.vercel.app` preview is accepted |
 
 Without the sign-in settings the signed-in tests are **skipped** (CI shows a warning); public tests
 still run.

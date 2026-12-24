@@ -1,6 +1,7 @@
 name: Deploy Preview (dev)
 
-# Every push to dev builds a Vercel preview and points https://dev.etur.rabaz.co.il at it.
+# Every push to dev builds a Vercel preview on https://test.etur.rabaz.co.il and runs all the tests there.
+# https://dev.etur.rabaz.co.il is the review branch (deploy-review.yml).
 # Preview env vars come from Vercel (Preview, branch dev). Production is not touched.
 
 on:
@@ -18,6 +19,7 @@ concurrency:
 
 jobs:
   deploy:
+    # The ruleset on main requires a check with exactly this name; only a repo admin can change it there.
     name: Deploy preview to dev.etur.rabaz.co.il
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -25,7 +27,7 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ fromJSON(vars.VERCEL_DEPLOY_TARGETS).include[0].org_id }}
       VERCEL_PROJECT_ID: ${{ fromJSON(vars.VERCEL_DEPLOY_TARGETS).include[0].project_id }}
-      PREVIEW_ALIAS: dev.etur.rabaz.co.il
+      PREVIEW_ALIAS: test.etur.rabaz.co.il
     steps:
       - name: Checkout dev
         uses: actions/checkout@v4
@@ -60,7 +62,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview deployment: $url"
 
-      # No alias step: dev.etur.rabaz.co.il is assigned to the dev branch in Vercel (Settings → Environments →
+      # No alias step: test.etur.rabaz.co.il is assigned to the dev branch in Vercel (Settings → Environments →
       # Preview) and follows each deploy on its own (confirmed 2026-12-16). The smoke step below waits for the
       # new commit on that domain, so it fails loudly if that ever stops.
       - name: Summary

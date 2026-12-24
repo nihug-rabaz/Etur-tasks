@@ -8,7 +8,7 @@ and a priority:
 - **P3** — nice to have.
 
 The **Test** column points at the Playwright test that covers it (`e2e/…`), or says what blocks it.
-Tests run **only against dev** (`https://dev.etur.rabaz.co.il`, its own Neon DB) — see
+Tests run **only against dev** (`https://test.etur.rabaz.co.il`, its own Neon DB) — see
 [`docs/testing.md`](testing.md) and [`e2e/README.md`](../e2e/README.md).
 
 Terms follow the glossary in [`docs/system-map.md`](system-map.md) §4. User stories 1–7 come from

@@ -7,11 +7,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const DEFAULT_BASE_URL = "https://dev.etur.rabaz.co.il";
+export const DEFAULT_BASE_URL = "https://test.etur.rabaz.co.il";
 
 /** Hosts the tests may run against: the dev alias and Vercel preview deployments. */
 function isAllowedHost(host: string): boolean {
-  return host === "dev.etur.rabaz.co.il" || host.endsWith(".vercel.app");
+  return host === "test.etur.rabaz.co.il" || host.endsWith(".vercel.app");
 }
 
 function readEnvFile(file: string | undefined): Record<string, string> {
