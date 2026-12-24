@@ -11,12 +11,12 @@ import {
   FileText,
   FolderOpen,
   Gavel,
-  Trash2,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { candidateToneRowClass } from "@/modules/agam/lib/candidate-tone";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
+import { DeleteCandidateButton } from "@/modules/agam/components/delete-candidate";
 import {
   buildCandidateListExportColumns,
   buildCandidateListExportRow,
@@ -51,13 +51,11 @@ const ghostDangerClass = buttonClass({
 export function AgamCandidatesTable({
   candidates,
   isRamad,
-  isAdmin,
   showArchived,
   onChanged,
 }: {
   candidates: AgamCandidate[];
   isRamad: boolean;
-  isAdmin: boolean;
   showArchived: boolean;
   onChanged: () => void;
 }) {
@@ -292,9 +290,8 @@ export function AgamCandidatesTable({
 
                     <CandidateActionBar
                       candidate={candidate}
-                      canDecide={isRamad || isAdmin}
+                      canDecide={isRamad}
                       isRamad={isRamad}
-                      isAdmin={isAdmin}
                       onChanged={onChanged}
                     />
                   </article>
@@ -312,13 +309,11 @@ function CandidateActionBar({
   candidate,
   canDecide,
   isRamad,
-  isAdmin,
   onChanged,
 }: {
   candidate: AgamCandidate;
   canDecide: boolean;
   isRamad: boolean;
-  isAdmin: boolean;
   onChanged: () => void;
 }) {
   const actions = [
@@ -407,21 +402,8 @@ function CandidateActionBar({
             <Archive size={14} />
           </button>
         ) : null}
-        {isAdmin ? (
-          <button
-            type="button"
-            className={ghostDangerClass}
-            title="מחיקת מועמד"
-            aria-label="מחיקת מועמד"
-            onClick={async () => {
-              if (!confirm("למחוק מועמד?")) return;
-              await agamFetch(`/api/agam/candidates/${candidate.id}`, { method: "DELETE" });
-              toast.success("המועמד נמחק");
-              onChanged();
-            }}
-          >
-            <Trash2 size={14} />
-          </button>
+        {isRamad ? (
+          <DeleteCandidateButton candidate={candidate} className={ghostDangerClass} onDeleted={onChanged} />
         ) : null}
       </div>
     </div>

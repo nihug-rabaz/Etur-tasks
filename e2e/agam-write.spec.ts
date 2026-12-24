@@ -11,8 +11,8 @@ test.describe.configure({ mode: "serial" });
 
 test.beforeEach(({ access }) => {
   test.skip(!e2eEnv.allowWrites, "write tests are off (set E2E_ALLOW_WRITES=1)");
-  // Deleting a candidate needs the officers admin role.
-  test.skip(!access.has("agam", ["admin"]), "test user is not an officers admin");
+  // Deleting a candidate needs an officers manager role.
+  test.skip(!access.has("agam", ["admin", "ramad"]), "test user is not an officers manager");
 });
 
 async function sweepLeftovers(request: import("@playwright/test").APIRequestContext) {

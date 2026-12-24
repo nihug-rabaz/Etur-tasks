@@ -50,7 +50,7 @@ active cycle), **viewer**, **מועמד** (`candidate`, only "המצב שלי").
 | AG-2 | P1 | Open `/agam/cycles` → open a cycle `/agam/cycles/[id]` | Cycle list renders; cycle page shows its schedule and candidates | read |
 | AG-3 | P1 | Open a candidate `/agam/candidates/[id]` | Candidate file renders: details, stage, evaluations, documents, timeline | read |
 | AG-4 | P1 | `/api/agam/candidates`, `/api/agam/cycles`, `/api/agam/settings` | 200 with arrays/objects; never 500 | read |
-| AG-5 | P1 | Add a candidate (name, personal number, no cycle) → find it in the list → delete it | Created (201), listed as unassigned, deleted (gone from the list) | write · `e2e/agam-write.spec.ts` |
+| AG-5 | P1 | Add a candidate (name, personal number, no cycle) → find it in the list → delete it (managers only) | Created (201), listed as unassigned, deleted (gone from the list) | write · `e2e/agam-write.spec.ts` |
 | AG-6 | P1 | *KS-2.* Evaluator records "לא עבר" in בוחן נשק for a candidate | Same day the candidate shows as "לא עבר" on the רמ״ד dashboard, without any other action | — (needs a test cycle + evaluation cleanup API; next step) |
 | AG-7 | P2 | Ranking `/agam/cycles/[id]/ranking` and בה״ד 1 list `/agam/cycles/[id]/bahad1` | Pages render for the cycle | read |
 | AG-8 | P2 | Archive (`/agam/candidates/archive`) | Renders; archived candidates not on the dashboard | read |

@@ -1,4 +1,5 @@
 import { BaseService } from "@/services/base.service";
+import { DB_FILE_PREFIX } from "@/modules/agam/lib/document-types";
 import { normalizeEmail } from "@/modules/agam/lib/email";
 import { normalizePhone, phonesMatch } from "@/modules/agam/lib/phone";
 import { AGAM_STAGES } from "@/modules/agam/lib/stages";
@@ -329,9 +330,19 @@ export class AgamCandidateService extends BaseService {
     });
   }
 
-  public async delete(id: string): Promise<void> {
+  /** Permanent. Related rows cascade; uploaded file contents have no foreign key, so they go here too. */
+  public async delete(id: string): Promise<boolean> {
     const db = this.getDb();
-    await db`delete from agam_candidates where id = ${id}`;
+    const rows = await db<{ id: string }[]>`
+      with files as (
+        delete from agam_document_files
+        where ${DB_FILE_PREFIX}::text || id::text in (
+          select file_url from agam_candidate_documents where candidate_id = ${id}
+        )
+      )
+      delete from agam_candidates where id = ${id} returning id
+    `;
+    return rows.length > 0;
   }
 
   public async addTimeline(input: {

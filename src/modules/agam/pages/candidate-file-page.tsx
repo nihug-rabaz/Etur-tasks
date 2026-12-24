@@ -41,6 +41,7 @@ import { AgamEvaluationPage } from "@/modules/agam/pages/evaluation-page";
 import { AgamInterviewPage } from "@/modules/agam/pages/interview-page";
 import { SmachStage, SmachReadOnlyCard } from "@/modules/agam/components/stages/smach-stage";
 import { SummaryDecision } from "@/modules/agam/components/stages/summary-decision";
+import { DeleteCandidateButton } from "@/modules/agam/components/delete-candidate";
 import { CreateAgamTaskDrawer } from "@/modules/agam/components/create-task-drawer";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import { formatAgamDate, formatAgamDateTime, toDateInputValue } from "@/modules/agam/lib/date-format";
@@ -409,6 +410,7 @@ function CaseHero({
   onSaved: () => void;
 }) {
   const { candidate } = payload;
+  const router = useRouter();
   const searchParams = useSearchParams();
   const fromParam = searchParams.get("from");
   const [fromCycleId, setFromCycleId] = useState<string | null>(fromParam);
@@ -510,6 +512,17 @@ function CaseHero({
                 cycleName={candidate.cycle_name}
                 triggerClassName={buttonClass({ variant: "primary", size: "sm", className: "h-10 rounded-full px-3.5" })}
                 triggerLabel="משימה"
+              />
+            ) : null}
+            {roleCanRamad(payload.role) ? (
+              <DeleteCandidateButton
+                candidate={candidate}
+                className={buttonClass({
+                  variant: "ghost",
+                  size: "icon-sm",
+                  className: "h-10 w-10 rounded-full hover:bg-tone-danger-soft hover:text-tone-danger-ink",
+                })}
+                onDeleted={() => router.replace(backHref)}
               />
             ) : null}
           </div>

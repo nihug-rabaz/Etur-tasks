@@ -6,7 +6,7 @@ import { AgamCandidatesTable } from "@/modules/agam/components/candidates-table"
 import { CreateCandidateDrawer } from "@/modules/agam/components/create-drawers";
 import { agamFetch } from "@/modules/agam/lib/agam-fetch";
 import type { AgamCandidate } from "@/modules/agam/types";
-import { canAdmin, canEvaluate, canRamad } from "@/modules/agam/lib/permissions";
+import { canEvaluate, canRamad } from "@/modules/agam/lib/permissions";
 import { LoadingState, PageHeader, PageShell } from "@/components/ds";
 import type { ModuleRole } from "@/shared/modules/types";
 
@@ -51,7 +51,6 @@ export function AgamCandidatesPage({ archived }: { archived: boolean }) {
       <AgamCandidatesTable
         candidates={candidates}
         isRamad={canRamad(role)}
-        isAdmin={canAdmin(role)}
         showArchived={archived}
         onChanged={() => void load()}
       />

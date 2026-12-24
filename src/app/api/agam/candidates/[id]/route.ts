@@ -185,11 +185,12 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const access = await new AgamAccessService().requireAgamAccess("admin");
+  const access = await new AgamAccessService().requireAgamAccess("ramad");
   if ("error" in access) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
   const { id } = await context.params;
-  await new AgamCandidateService().delete(id);
+  const ok = await new AgamCandidateService().delete(id);
+  if (!ok) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }
