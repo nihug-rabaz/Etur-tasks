@@ -49,7 +49,13 @@ const updateSchema = z.object({
   archive: z.boolean().optional(),
   mark_briefing_done: z.boolean().optional(),
   /** Publish and archive. The link is required for articles only. */
-  publish: z.object({ link: z.string().nullable().optional() }).optional(),
+  publish: z
+    .object({
+      link: z.string().nullable().optional(),
+      /** The reason for publishing an article before all the approvals. */
+      withoutApprovalsNote: z.string().trim().max(1000).optional(),
+    })
+    .optional(),
 });
 
 export async function GET(
@@ -130,6 +136,7 @@ async function updateItem(request: Request, context: { params: Promise<{ id: str
         parsed.data.publish.link ?? null,
         access.profile.name,
         access.profile.email,
+        parsed.data.publish.withoutApprovalsNote,
       );
       if (!concept) return NextResponse.json({ error: "Not found" }, { status: 404 });
       return NextResponse.json({ concept, item: concept });

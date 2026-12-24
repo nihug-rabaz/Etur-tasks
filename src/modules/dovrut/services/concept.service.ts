@@ -7,6 +7,11 @@ import {
   buildApprovalFlow,
   type ApprovalRequirementFlags,
 } from "@/modules/dovrut/lib/approval-flows";
+import {
+  approverName,
+  getMissingApprovals,
+  PUBLISHED_WITHOUT_APPROVAL,
+} from "@/modules/dovrut/lib/approval-traffic-light";
 import { isSocialContentMissing } from "@/modules/dovrut/lib/item-display";
 import type { DovrutListScope } from "@/modules/dovrut/lib/record-scope";
 import { DovrutApprovalTokenService } from "@/modules/dovrut/services/approval-token.service";
@@ -272,12 +277,13 @@ export class DovrutConceptService extends BaseService {
     actorEmail?: string | null,
     /** The version the caller decided on. Without it, a change in between is merged. */
     expectedVersion?: string,
+    options?: { publishWithoutApprovals?: boolean },
   ): Promise<DovrutConcept | null> {
     for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt += 1) {
       const existing = await this.getById(id);
       if (!existing) return null;
       if (expectedVersion && !sameVersion(existing.updated_at, expectedVersion)) break;
-      const updated = await this.tryUpdate(existing, patch, actorName, actorEmail);
+      const updated = await this.tryUpdate(existing, patch, actorName, actorEmail, options);
       if (updated) return updated;
     }
     throw new DovrutConflictError();
@@ -289,6 +295,7 @@ export class DovrutConceptService extends BaseService {
     patch: Partial<DovrutConcept>,
     actorName: string,
     actorEmail?: string | null,
+    options?: { publishWithoutApprovals?: boolean },
   ): Promise<DovrutConcept | null> {
     const id = existing.id;
     const version = new Date(existing.updated_at).toISOString();
@@ -297,6 +304,7 @@ export class DovrutConceptService extends BaseService {
     const contentReset = this.resetSocialApproval(existing, patch);
     if (contentReset) patch = { ...patch, ...contentReset };
     this.requireSocialApproval(existing, patch);
+    if (!options?.publishWithoutApprovals) this.requireArticleApprovals(existing, patch);
     // Before the new content is saved, so an open link cannot approve it.
     if (contentReset) await new DovrutApprovalTokenService().closeOpenTokens(id);
     const db = this.getDb();
@@ -467,6 +475,26 @@ export class DovrutConceptService extends BaseService {
     if (existing.work_status_social === next) return;
     if ((patch.approval_status ?? existing.approval_status) === "approved") return;
     throw new DovrutRuleError("אי אפשר להתקדם לפני אישור דו״צ");
+  }
+
+  /** Publishing an article needs every approval; publishAndArchive can go on with a reason. */
+  private requireArticleApprovals(existing: DovrutConcept, patch: Partial<DovrutConcept>): void {
+    if (existing.type !== "article_interview") return;
+    const publishing =
+      (patch.work_status_article === "approved" && existing.work_status_article !== "approved") ||
+      (Boolean(patch.archived_at) && !existing.archived_at);
+    if (!publishing) return;
+    const missing = getMissingApprovals({
+      ...existing,
+      ...patch,
+      approval_status: patch.approval_status ?? existing.approval_status,
+    });
+    if (missing.length === 0) return;
+    throw new DovrutRuleError(
+      `אי אפשר לפרסם לפני שכל האישורים התקבלו. חסר: ${missing
+        .map(({ step }) => approverName(step))
+        .join(", ")}`,
+    );
   }
 
   /** Keeps the current approver valid when the list of required approvers is edited. */
@@ -726,6 +754,8 @@ export class DovrutConceptService extends BaseService {
     link: string | null,
     actorName: string,
     actorEmail?: string | null,
+    /** The reason for publishing an article before every approver answered. */
+    withoutApprovalsNote?: string | null,
   ): Promise<DovrutConcept | null> {
     const existing = await this.getById(id);
     if (!existing || existing.deleted_at) return null;
@@ -735,6 +765,8 @@ export class DovrutConceptService extends BaseService {
     const trimmed = link?.trim() ?? "";
     if (existing.type === "article_interview" && !trimmed) throw new Error("יש להזין קישור לפרסום");
     const archived_at = new Date().toISOString();
+    const missing = existing.type === "article_interview" ? getMissingApprovals(existing) : [];
+    const note = missing.length > 0 ? withoutApprovalsNote?.trim() : "";
     const updated = await this.update(
       id,
       existing.type === "article_interview"
@@ -742,7 +774,24 @@ export class DovrutConceptService extends BaseService {
         : { work_status_social: "approved", archived_at },
       actorName,
       actorEmail,
+      // The reason is about the approvals that are missing now.
+      note ? existing.updated_at : undefined,
+      { publishWithoutApprovals: Boolean(note) },
     );
+    if (updated && note) {
+      const names = missing.map(({ step }) => approverName(step)).join(", ");
+      await this.writeLog({
+        concept_id: id,
+        project_id: existing.project_id,
+        action_type: "approval_changed",
+        field_changed: PUBLISHED_WITHOUT_APPROVAL,
+        old_value: names,
+        new_value: note,
+        details: `פורסם בלי אישור ${names}: ${note}`,
+        user_name: actorName,
+        user_email: actorEmail ?? null,
+      });
+    }
     if (updated) {
       const { syncLinkedTaskFromConcept } = await import(
         "@/modules/dovrut/lib/task-status-sync"

@@ -19,6 +19,7 @@ import { DovrutCheckboxGroup } from "@/modules/dovrut/components/checkbox-group"
 import { BriefingDialog } from "@/modules/dovrut/components/briefing-dialog";
 import { BriefingPrintSheet } from "@/modules/dovrut/components/briefing-print-sheet";
 import { IntervieweePicker } from "@/modules/dovrut/components/interviewee-picker";
+import { PublishAnywayDialog } from "@/modules/dovrut/components/publish-anyway-dialog";
 import { TitledPanel } from "@/modules/dovrut/components/titled-panel";
 import { WhatsAppIcon } from "@/modules/dovrut/components/whatsapp-icon";
 import {
@@ -50,8 +51,10 @@ import {
 import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import {
   approverName,
+  getMissingApprovals,
   getRequiredApprovalSteps,
   isRejected,
+  PUBLISHED_WITHOUT_APPROVAL,
 } from "@/modules/dovrut/lib/approval-traffic-light";
 
 const ACTION_BUTTON =
@@ -95,6 +98,8 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
   const [briefingMode, setBriefingMode] = useState<"view" | "send" | null>(null);
   const closeBriefing = useCallback(() => setBriefingMode(null), []);
   const [editing, setEditing] = useState(false);
+  const [publishAnyway, setPublishAnyway] = useState(false);
+  const closePublishAnyway = useCallback(() => setPublishAnyway(false), []);
 
   const load = useCallback(async (resetForm = true) => {
     const data = await dovrutFetch<{
@@ -249,11 +254,14 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       done ? "סומן שהמרואיינים תודרכו. האייטם ממתין לפרסום." : "סימון התדרוך בוטל",
     );
 
-  const publishAndArchive = async () => {
+  const publishAndArchive = async (withoutApprovalsNote?: string) => {
     const published = await update(
-      { publish: { link: publishLink.trim() || null } },
+      { publish: { link: publishLink.trim() || null, withoutApprovalsNote } },
       "האייטם פורסם ועבר לארכיון",
     );
+    setPublishAnyway(false);
+    // Also when it failed: the approvals may have changed since the page was opened.
+    await load(false).catch(() => undefined);
     if (published) notifyChildClosed("project", concept?.project_id);
   };
 
@@ -331,6 +339,10 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
   const requiredSteps = getRequiredApprovalSteps(concept);
   const awaiting = isWaitingForApprover(concept);
   const socialApproved = isArticle || concept.approval_status === "approved";
+  const missingApprovals = isArticle ? getMissingApprovals(concept) : [];
+  const publishedWithout = concept.archived_at
+    ? activity.find((row) => row.field_changed === PUBLISHED_WITHOUT_APPROVAL)
+    : undefined;
   const briefed = Boolean(concept.briefing_done_at);
   const canMarkBriefed = currentWork === "production" || currentWork === "waiting_publish";
   const shownAudiences = itemAudiences(concept);
@@ -599,7 +611,9 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                 {!awaiting
                   ? requiredSteps.length === 0
                     ? "לא נדרש אישור"
-                    : "כל האישורים התקבלו"
+                    : missingApprovals.length > 0
+                      ? "פורסם בלי כל האישורים"
+                      : "כל האישורים התקבלו"
                   : isRejected(concept) || concept.approval_dispatch_sent_at
                     ? `שלח שוב ל${approverName(concept.approval_status)}`
                     : `שלח אישור ל${approverName(concept.approval_status)}`}
@@ -720,12 +734,24 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         <button
           type="button"
           disabled={saving || !socialApproved || (isArticle && !publishLink.trim())}
-          onClick={() => void publishAndArchive()}
+          onClick={() =>
+            missingApprovals.length > 0 ? setPublishAnyway(true) : void publishAndArchive()
+          }
           className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-base font-extrabold text-white transition hover:brightness-110 disabled:opacity-40"
         >
           <CheckCircle2 size={20} aria-hidden />
           פורסם
         </button>
+        ) : null}
+        {publishedWithout ? (
+          <p className="mt-3 break-words rounded-xl bg-amber-500/15 px-3 py-2 text-sm font-semibold text-amber-900 dark:text-amber-100">
+            {publishedWithout.details}
+          </p>
+        ) : null}
+        {!concept.archived_at && missingApprovals.length > 0 ? (
+          <p className="mt-3 text-sm font-bold text-amber-800 dark:text-amber-200">
+            עדיין חסר אישור של {missingApprovals.map(({ step }) => approverName(step)).join(", ")}
+          </p>
         ) : null}
         <p className="mt-2 text-sm text-text-secondary">
           {concept.archived_at ? "האייטם פורסם ונמצא בארכיון"
@@ -783,7 +809,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                     {row.details || row.action_type} · {row.user_name}
                   </p>
                   <p className="text-text-muted">
-                    {row.field_changed
+                    {row.field_changed && row.field_changed !== PUBLISHED_WITHOUT_APPROVAL
                       ? `${row.field_changed}: ${row.old_value ?? "—"} → ${row.new_value ?? "—"}`
                       : null}
                   </p>
@@ -805,6 +831,14 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           concept={concept}
           interviewees={concept.interviewees ?? []}
           sections={briefingSections}
+        />
+      ) : null}
+      {publishAnyway ? (
+        <PublishAnywayDialog
+          concept={concept}
+          busy={saving}
+          onConfirm={(note) => void publishAndArchive(note)}
+          onClose={closePublishAnyway}
         />
       ) : null}
       {briefingMode ? (

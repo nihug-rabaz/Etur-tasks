@@ -60,6 +60,14 @@ export function getApprovalTrafficLights(
   });
 }
 
+/** The approvers that have not approved yet. */
+export function getMissingApprovals(item: Parameters<typeof getApprovalTrafficLights>[0]) {
+  return getApprovalTrafficLights(item).filter((light) => light.status !== "approved");
+}
+
+/** field_changed of the activity row that keeps the reason for publishing without approvals. */
+export const PUBLISHED_WITHOUT_APPROVAL = "published_without_approval";
+
 export const TRAFFIC_LIGHT_LABELS: Record<ApprovalTrafficLightStatus, string> = {
   unsent: "טרם נשלח",
   waiting: "ממתין לאישור",
