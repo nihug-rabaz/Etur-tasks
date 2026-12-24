@@ -10,6 +10,7 @@ import type {
   DovrutInquirySubject,
   DovrutWorkStatus,
 } from "@/modules/dovrut/types";
+import { ApproverEmblem } from "@/modules/dovrut/components/approver-emblem";
 import { ApprovalSteps } from "@/modules/dovrut/components/approval-steps";
 import { ApproverPicker } from "@/modules/dovrut/components/approver-picker";
 import { ChoiceButtons, SOCIAL_KIND_OPTIONS } from "@/modules/dovrut/components/choice-buttons";
@@ -612,12 +613,9 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                     ? `שלח שוב ל${approverName(concept.approval_status)}`
                     : `שלח אישור ל${approverName(concept.approval_status)}`}
               </span>
-              {isArticle ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src="/logo-mador-omtz.png" alt="" className="h-10 w-10 object-contain" />
-              ) : (
-                <SpokespersonBadge />
-              )}
+              <ApproverEmblem
+                step={isArticle ? "waiting_chief_rabbi" : "waiting_spokesperson_officer"}
+              />
             </button>
             {isArticle ? (
               <button
@@ -628,7 +626,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
               >
                 <WhatsAppIcon size={26} />
                 <span className="flex-1">שלח תחקורים לדו״צ</span>
-                <SpokespersonBadge />
+                <ApproverEmblem step="waiting_spokesperson_officer" />
               </button>
             ) : null}
           </div>
@@ -845,13 +843,6 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         />
       ) : null}
     </div>
-  );
-}
-
-/** TODO: replace with the IDF spokesperson emblem once the team sends the file. */
-function SpokespersonBadge() {
-  return (
-    <span className="rounded-xl bg-white/20 px-2.5 py-1.5 text-sm font-black text-white">דו״צ</span>
   );
 }
 

@@ -1,8 +1,11 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useIsMobile } from "@/hooks/use-is-mobile";
+import { ApproverEmblem } from "@/modules/dovrut/components/approver-emblem";
 import { ItemTags, SocialKindBadge } from "@/modules/dovrut/components/item-card";
 import { WhatsAppIcon } from "@/modules/dovrut/components/whatsapp-icon";
 import {
@@ -35,6 +38,9 @@ const COLUMN_TONE: Record<ApprovalTrafficStep, string> = {
 export function DovrutApprovalsPage() {
   const focusId = useSearchParams().get("item");
   const { canEdit, canApprove } = useDovrutPermissions();
+  const isMobile = useIsMobile();
+  /** Lists the user opened or closed. The others are closed on a phone, and open elsewhere. */
+  const [toggledLists, setToggledLists] = useState<Partial<Record<ApprovalTrafficStep, boolean>>>({});
   const [concepts, setConcepts] = useState<DovrutConcept[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -183,21 +189,37 @@ export function DovrutApprovalsPage() {
               : unsent.length > 0
                 ? `שלח לאישור (${unsent.length})`
                 : `שלח שוב לאישור (${open.length})`;
+          // A link to one item opens the list it is in.
+          const expanded =
+            toggledLists[step] ?? (!isMobile || rows.some((item) => item.id === focusId));
+          const listId = `approvals-${step}`;
           return (
             <section
               key={step}
               aria-label={`ממתינים ל${APPROVAL_ROLE_SHORT_LABELS[step]}`}
               className="dashboard-glass overflow-hidden rounded-3xl"
             >
-              <header
-                className={`flex items-center justify-between gap-2 px-5 py-4 text-white ${COLUMN_TONE[step]}`}
-              >
-                <h2 className="text-xl font-black">{APPROVAL_ROLE_SHORT_LABELS[step]}</h2>
-                <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-extrabold tabular-nums">
-                  {rows.length}
-                </span>
-              </header>
-              <div className="space-y-3 p-3">
+              <h2>
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={listId}
+                  onClick={() => setToggledLists((current) => ({ ...current, [step]: !expanded }))}
+                  className={`flex w-full items-center gap-3 px-4 py-3 text-start text-white transition hover:brightness-110 ${COLUMN_TONE[step]}`}
+                >
+                  <ApproverEmblem step={step} />
+                  <span className="flex-1 text-xl font-black">{APPROVAL_ROLE_SHORT_LABELS[step]}</span>
+                  <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-extrabold tabular-nums">
+                    {rows.length}
+                  </span>
+                  <ChevronDown
+                    size={22}
+                    aria-hidden
+                    className={`shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`}
+                  />
+                </button>
+              </h2>
+              <div id={listId} hidden={!expanded} className="space-y-3 p-3">
                 {canEdit && target.length > 0 ? (
                   <button
                     type="button"
