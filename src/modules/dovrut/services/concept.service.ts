@@ -161,7 +161,8 @@ export class DovrutConceptService extends BaseService {
       draft_images?: string[];
       draft_videos?: string[];
       partners?: string[];
-      created_by: string;
+      created_by: string | null;
+      intake?: { form_id: string; source: string; name: string; phone: string | null };
     },
     actorName: string,
     actorEmail?: string | null,
@@ -193,7 +194,8 @@ export class DovrutConceptService extends BaseService {
         name, project_id, type, domain, domains, interviewees, media_outlet, interviewer, needs_briefing,
         requires_chief_rabbi, requires_deputy_commander, requires_branch_head, target_audience, target_audiences,
         link, details, notes, work_status_article, content_type, draft_text,
-        draft_images, draft_videos, partners, work_status_social, approval_status, is_draft, created_by
+        draft_images, draft_videos, partners, work_status_social, approval_status, is_draft, created_by,
+        intake_form_id, intake_source, submitter_name, submitter_phone
       ) values (
         ${input.name},
         ${input.project_id},
@@ -221,7 +223,11 @@ export class DovrutConceptService extends BaseService {
         ${!isArticle ? "planning" : null},
         ${approvalStatus},
         ${Boolean(input.is_draft)},
-        ${input.created_by}
+        ${input.created_by},
+        ${input.intake?.form_id ?? null},
+        ${input.intake?.source ?? null},
+        ${input.intake?.name ?? null},
+        ${input.intake?.phone ?? null}
       )
       returning *
     `;
@@ -230,7 +236,7 @@ export class DovrutConceptService extends BaseService {
       concept_id: created.id,
       project_id: created.project_id,
       action_type: "created",
-      details: "יצירת אייטם",
+      details: input.intake ? `הגיע מ${input.intake.source} דרך הטופס` : "יצירת אייטם",
       user_name: actorName,
       user_email: actorEmail ?? null,
     });
@@ -830,27 +836,40 @@ export class DovrutConceptService extends BaseService {
 
   public async notifyAdminsOfFullApproval(concepts: DovrutConcept[]): Promise<void> {
     if (concepts.length === 0) return;
-    try {
-      const users = await new ModuleRoleService().listModuleUsers("dovrut");
-      const adminIds = users.filter((u) => u.role === "admin").map((u) => u.user_id);
-      if (adminIds.length === 0) return;
-      const origin = AppUrls.getOrigin();
-      const path =
-        concepts.length === 1
-          ? `/dovrut/items/${concepts[0].id}`
-          : `/dovrut/items?filter=${concepts[0].type === "social_media" ? "publish" : "briefing"}`;
-      const url = origin ? `${origin}${path}` : undefined;
-      const social = concepts.every((concept) => concept.type === "social_media");
-      const text = [
+    const social = concepts.every((concept) => concept.type === "social_media");
+    await this.notifyAdmins(
+      [
         social ? "דוברות · אושר לפרסום" : "דוברות · אושר לביצוע",
         concepts.map((concept) => concept.name).join(" · "),
         social
           ? "הדו״צ אישר — ניתן לפרסם."
           : "כל שלבי האישור הושלמו — ניתן להמשיך לתדרוך.",
-      ].join("\n");
-      await new OneSignalService().sendDirectMessages(adminIds, text, url);
+      ],
+      concepts.length === 1
+        ? `/dovrut/items/${concepts[0].id}`
+        : `/dovrut/items?filter=${concepts[0].type === "social_media" ? "publish" : "briefing"}`,
+    );
+  }
+
+  /** An item arrived through a form link and waits, as a draft, for someone to go over it. */
+  public async notifyAdminsOfIntake(concept: DovrutConcept): Promise<void> {
+    await this.notifyAdmins(
+      [`דוברות · אייטם חדש מ${concept.intake_source}`, concept.name, "ממתין שתעברו עליו."],
+      `/dovrut/items/${concept.id}`,
+    );
+  }
+
+  /** Best effort: a notification that failed does not fail what it is about. */
+  private async notifyAdmins(lines: string[], path: string): Promise<void> {
+    try {
+      const users = await new ModuleRoleService().listModuleUsers("dovrut");
+      const adminIds = users.filter((u) => u.role === "admin").map((u) => u.user_id);
+      if (adminIds.length === 0) return;
+      const origin = AppUrls.getOrigin();
+      const url = origin ? `${origin}${path}` : undefined;
+      await new OneSignalService().sendDirectMessages(adminIds, lines.join("\n"), url);
     } catch (error) {
-      console.error("[dovrut-approval-notify]", error);
+      console.error("[dovrut-notify]", error);
     }
   }
 

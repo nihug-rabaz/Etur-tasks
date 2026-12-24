@@ -46,6 +46,7 @@ export function IntroSplash() {
       if (
         path.startsWith("/dovrut-approve") ||
         path.startsWith("/dovrut-briefing/") ||
+        path.startsWith("/dovrut-form/") ||
         ["/agam/login", "/agam/evaluator", "/agam/evaluate", "/agam/apply", "/agam/upload", "/agam/portal"].some(
           (prefix) => path === prefix || path.startsWith(`${prefix}/`),
         )

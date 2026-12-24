@@ -103,6 +103,19 @@ export interface DovrutConcept {
   created_at: string;
   updated_at: string;
   project_name?: string;
+  /** Who sent the item in through a form link; empty for items created in the system. */
+  intake_source?: string | null;
+  submitter_name?: string | null;
+  submitter_phone?: string | null;
+}
+
+export interface DovrutItemForm {
+  id: string;
+  token: string;
+  name: string;
+  created_by: string | null;
+  created_at: string;
+  item_count?: number;
 }
 
 export interface DovrutActivityLog {

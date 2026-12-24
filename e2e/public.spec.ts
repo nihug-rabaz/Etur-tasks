@@ -36,6 +36,7 @@ test.describe("platform — signed out", () => {
     "/api/malshabim/candidates",
     "/api/nagadim/candidates",
     "/api/dovrut/campaigns",
+    "/api/dovrut/item-forms",
   ]) {
     test(`PL-4 ${path} refuses a signed-out caller`, async ({ request }) => {
       const res = await request.get(path, { maxRedirects: 0 });
@@ -111,4 +112,13 @@ test("DV-7 a briefing link opens without signing in, and an unknown one says so"
   expect(res?.status()).toBe(404);
   await expect(page).toHaveURL(/\/dovrut-briefing\//);
   await expect(page.getByText("הקישור לתדרוך כבר לא פעיל")).toBeVisible();
+});
+
+test("DV-8 an unknown item form link says so, and accepts nothing", async ({ page, request }) => {
+  const res = await page.goto("/dovrut-form/e2e-invalid-token");
+  expect(res?.status()).toBe(404);
+  await expect(page).toHaveURL(/\/dovrut-form\//);
+  await expect(page.getByText("הקישור לטופס כבר לא פעיל")).toBeVisible();
+  const post = await request.post("/api/dovrut/public/item-form/e2e-invalid-token", { data: {} });
+  expect(post.status()).toBe(404);
 });

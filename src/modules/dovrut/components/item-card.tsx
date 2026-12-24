@@ -57,6 +57,7 @@ export function ItemCard({
   showProject?: boolean;
 }) {
   const meta = [
+    item.intake_source ? `הגיע מ${item.intake_source}` : null,
     showProject ? item.project_name : null,
     item.media_outlet ? `מערכת: ${item.media_outlet}` : null,
     item.interviewer ? `מראיין: ${item.interviewer}` : null,

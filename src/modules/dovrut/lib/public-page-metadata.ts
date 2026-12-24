@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 
 /** Pages that open from a WhatsApp link: what the preview under the link shows. */
-export function publicPageMetadata(title: string, description: string): Metadata {
+export function publicPageMetadata(
+  title: string,
+  description: string,
+  image = { url: "/og-image.jpg", alt: "מדור אומ״ץ — הרבנות הצבאית" },
+): Metadata {
   return {
     title,
     description,
@@ -13,13 +17,7 @@ export function publicPageMetadata(title: string, description: string): Metadata
       title,
       description,
       images: [
-        {
-          url: "/og-image.jpg",
-          width: 1200,
-          height: 630,
-          type: "image/jpeg",
-          alt: "מדור אומ״ץ — הרבנות הצבאית",
-        },
+        { ...image, width: 1200, height: 630, type: "image/jpeg" },
       ],
     },
   };

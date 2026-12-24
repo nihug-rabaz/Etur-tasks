@@ -364,6 +364,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             <p className="mt-1 text-sm text-text-secondary">
               {concept.project_name || "ללא פרויקט"}
               {concept.is_draft ? " · טיוטה" : ""}
+              {concept.intake_source ? ` · הגיע מ${concept.intake_source}` : ""}
               {concept.archived_at ? ` · בארכיון מאז ${formatWhen(concept.archived_at)}` : ""}
             </p>
           </div>
@@ -380,7 +381,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                 onClick={() => void update({ is_draft: false }, "האייטם יצא מטיוטה ומופיע עכשיו בכל המסכים")}
                 className={secondaryButtonClass}
               >
-                הוצא מטיוטה
+                {concept.intake_source ? "קבל אייטם" : "הוצא מטיוטה"}
               </button>
             ) : null}
             {canEdit ? (
@@ -403,6 +404,25 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           className="sticky top-20 z-20 rounded-2xl bg-surface-1 px-4 py-3 text-sm font-bold text-accent-primary shadow-lg ring-1 ring-black/5 dark:ring-white/10 print:hidden"
         >
           {message}
+        </p>
+      ) : null}
+
+      {concept.intake_source && concept.submitter_name ? (
+        <p className="rounded-2xl bg-sky-500/12 px-4 py-3 text-sm font-semibold text-sky-950 dark:text-sky-100 print:hidden">
+          <strong>
+            נשלח על ידי {concept.submitter_name} ({concept.intake_source})
+          </strong>
+          {concept.submitter_phone ? (
+            <>
+              {" · "}
+              <a href={`tel:${concept.submitter_phone}`} dir="ltr" className="font-bold underline">
+                {concept.submitter_phone}
+              </a>
+            </>
+          ) : null}
+          {concept.is_draft && canEdit
+            ? ". משלימים ב״עריכה״ קהל יעד, תחום ומאשרים, ואז לוחצים ״קבל אייטם״."
+            : null}
         </p>
       ) : null}
 

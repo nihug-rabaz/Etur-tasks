@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, FolderKanban, Megaphone, Newspaper, Plus } from "lucide-react";
+import { ClipboardList, FolderKanban, Link2, Megaphone, Newspaper, Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { CreateTaskDrawer } from "@/components/create-task-drawer";
@@ -9,14 +9,16 @@ import { CreateCampaignDrawer } from "@/modules/dovrut/components/create-campaig
 import { CreateItemDrawer } from "@/modules/dovrut/components/create-item-drawer";
 import { CreateProjectDrawer } from "@/modules/dovrut/components/create-project-drawer";
 import { InquirySubjectForm } from "@/modules/dovrut/components/forms/inquiry-subject-form";
+import { ItemFormLinksDrawer } from "@/modules/dovrut/components/item-form-links-drawer";
 
-type StackAction = "campaign" | "project" | "item" | "task" | "subject";
+type StackAction = "campaign" | "project" | "item" | "task" | "subject" | "form";
 
 const SUBJECTS_PATH = "/dovrut/inquiry-subjects";
 
 const ACTIONS = [
   { id: "task", label: "משימה", hint: "נכנסת גם לאפליקציית המשימות", icon: ClipboardList, tone: "bg-orange-700" },
   { id: "item", label: "אייטם", hint: "כתבה, ראיון או פוסט", icon: Newspaper, tone: "bg-emerald-700" },
+  { id: "form", label: "טופס לאייטם מבחוץ", hint: "קישור לדו״צ, שממלאת אייטם בעצמה", icon: Link2, tone: "bg-sky-700" },
   { id: "project", label: "פרויקט", hint: "אוסף של אייטמים", icon: FolderKanban, tone: "bg-cyan-700" },
   { id: "campaign", label: "קמפיין", hint: "אוסף של פרויקטים", icon: Megaphone, tone: "bg-violet-600" },
 ] as const satisfies ReadonlyArray<{ id: StackAction; [key: string]: unknown }>;
@@ -134,6 +136,7 @@ export function DovrutCreateFabStack({
         variant="dovrut"
         dovrutContext={contextFromPath(pathname)}
       />
+      <ItemFormLinksDrawer open={drawer === "form"} onClose={() => setDrawer(null)} />
       <Drawer open={drawer === "subject"} onClose={() => setDrawer(null)} title="גורם חדש">
         <InquirySubjectForm
           submitLabel="צור כרטיס"

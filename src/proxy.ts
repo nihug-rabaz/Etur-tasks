@@ -62,6 +62,7 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith("/api/agam/public/") ||
     pathname.startsWith("/dovrut-approve") ||
     pathname.startsWith("/dovrut-briefing/") ||
+    pathname.startsWith("/dovrut-form/") ||
     pathname.startsWith("/api/dovrut/public/");
 
   const isEvaluatorPath = pathname === "/agam/evaluate" || pathname.startsWith("/agam/evaluate/");
@@ -154,6 +155,7 @@ export const config = {
     "/dovrut-approve",
     "/dovrut-approve/:path*",
     "/dovrut-briefing/:path*",
+    "/dovrut-form/:path*",
     "/agam",
     "/agam/:path*",
     "/malshabim",
