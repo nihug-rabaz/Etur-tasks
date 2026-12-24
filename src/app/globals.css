@@ -1741,14 +1741,15 @@ textarea.hud-title {
   --tl-past: color-mix(in srgb, var(--text-muted) 70%, #64748b);
   --tl-today: var(--agam-orange);
   --tl-soon: #2563eb;
+  container: agam-timeline / inline-size;
 }
 
 .agam-timeline__chip {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  padding: 0.2rem 0.55rem;
-  font-size: 0.65rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.01em;
 }
@@ -1777,10 +1778,22 @@ textarea.hud-title {
 }
 
 .agam-timeline__rail {
+  /* Sizes: narrow column / phone. The @container block below enlarges them when there is room. */
+  --tl-gap: 1rem;
+  --tl-axis: 1.6rem; /* from the top of an item to the centre of its node */
+  --tl-node: 2.2rem;
+  --tl-node-sm: 1.1rem;
+  --tl-node-xl: 2.75rem;
+  --tl-title: 0.9rem;
+  --tl-date: 0.76rem;
+  --tl-title-sm: 0.76rem;
+  --tl-date-sm: 0.68rem;
+  --tl-pad-x: 0.65rem;
+  --tl-pad-y: 0.5rem;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: var(--tl-gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1788,14 +1801,30 @@ textarea.hud-title {
   direction: ltr;
 }
 
+@container agam-timeline (min-width: 24rem) {
+  .agam-timeline__rail {
+    --tl-gap: 1.1rem;
+    --tl-axis: 1.7rem;
+    --tl-node: 2.5rem;
+    --tl-node-sm: 1.25rem;
+    --tl-node-xl: 3.2rem;
+    --tl-title: 1.05rem;
+    --tl-date: 0.85rem;
+    --tl-title-sm: 0.88rem;
+    --tl-date-sm: 0.76rem;
+    --tl-pad-x: 0.85rem;
+    --tl-pad-y: 0.5rem;
+  }
+}
+
 /* Centered vertical rail connector */
 .agam-timeline__item:not(:last-child)::after {
   content: "";
   position: absolute;
   z-index: -1;
-  top: 1.35rem;
+  top: var(--tl-axis);
   left: 50%;
-  height: calc(100% + 0.7rem);
+  height: calc(100% + var(--tl-gap));
   width: 3px;
   margin-left: -1.5px;
   border-radius: 999px;
@@ -1812,14 +1841,14 @@ textarea.hud-title {
 }
 
 .agam-timeline__item {
-  --tl-node-col: 2.2rem;
+  --tl-node-col: calc(var(--tl-node) + 0.4rem);
   position: relative;
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--tl-node-col) minmax(0, 1fr);
   grid-template-areas: "left node right";
   align-items: start;
-  column-gap: 0.35rem;
+  column-gap: 0.45rem;
   animation: agam-timeline-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -1829,9 +1858,9 @@ textarea.hud-title {
   align-items: center;
   justify-content: center;
   justify-self: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  margin-top: calc(1.35rem - 0.925rem);
+  width: var(--tl-node);
+  height: var(--tl-node);
+  margin-top: calc(var(--tl-axis) - var(--tl-node) / 2);
   border-radius: 999px;
   border: 2px solid transparent;
   background: var(--surface-1);
@@ -1846,21 +1875,26 @@ textarea.hud-title {
     box-shadow 200ms ease;
 }
 
+.agam-timeline__node svg {
+  width: 55%;
+  height: 55%;
+}
+
 .agam-timeline__node:hover {
   transform: scale(1.06);
 }
 
 .agam-timeline__item--sm .agam-timeline__node {
-  width: 0.95rem;
-  height: 0.95rem;
-  margin-top: calc(1.35rem - 0.475rem);
+  width: var(--tl-node-sm);
+  height: var(--tl-node-sm);
+  margin-top: calc(var(--tl-axis) - var(--tl-node-sm) / 2);
   border-width: 2px;
 }
 
 .agam-timeline__item--xl .agam-timeline__node {
-  width: 2.35rem;
-  height: 2.35rem;
-  margin-top: calc(1.35rem - 1.175rem);
+  width: var(--tl-node-xl);
+  height: var(--tl-node-xl);
+  margin-top: calc(var(--tl-axis) - var(--tl-node-xl) / 2);
   padding: 0.15rem;
   border-width: 2.5px;
   box-shadow:
@@ -1889,27 +1923,28 @@ textarea.hud-title {
   position: absolute;
   z-index: -2;
   left: 50%;
-  width: 2.6rem;
-  margin-left: -1.3rem;
+  --tl-span-w: calc(var(--tl-node) + 0.8rem);
+  width: var(--tl-span-w);
+  margin-left: calc(var(--tl-span-w) / -2);
   background: var(--tl-span-fill);
   pointer-events: none;
 }
 
 .agam-timeline__item.is-span-start::before {
-  top: 0.05rem;
-  height: calc(100% - 0.05rem + 0.7rem + 1px);
-  border-radius: 1.3rem 1.3rem 0 0;
+  top: calc(var(--tl-axis) - var(--tl-span-w) / 2);
+  height: calc(100% - var(--tl-axis) + var(--tl-span-w) / 2 + var(--tl-gap) + 1px);
+  border-radius: 999px 999px 0 0;
 }
 
 .agam-timeline__item.is-span-mid::before {
   top: -1px;
-  height: calc(100% + 0.7rem + 2px);
+  height: calc(100% + var(--tl-gap) + 2px);
 }
 
 .agam-timeline__item.is-span-end::before {
   top: -1px;
-  height: calc(2.65rem + 1px);
-  border-radius: 0 0 1.3rem 1.3rem;
+  height: calc(var(--tl-axis) + var(--tl-span-w) / 2 + 1px);
+  border-radius: 0 0 999px 999px;
 }
 
 .agam-timeline__item.is-span-start:not(:last-child)::after,
@@ -1950,11 +1985,11 @@ textarea.hud-title {
   justify-content: space-between;
   gap: 0.25rem;
   min-width: 0;
-  padding: 0.45rem 0.55rem 0;
+  padding: var(--tl-pad-y) var(--tl-pad-x) 0;
 }
 
 .agam-timeline__date {
-  font-size: 0.62rem;
+  font-size: var(--tl-date);
   font-weight: 800;
   color: var(--text-secondary);
   transition: color 160ms ease;
@@ -1999,37 +2034,20 @@ textarea.hud-title {
 
 .agam-timeline__item--left .agam-timeline__meta {
   justify-content: flex-start;
-  padding: 0.35rem 0.5rem 0;
-}
-
-.agam-timeline__item--left .agam-timeline__card-btn {
-  padding: 0.1rem 0.5rem 0.4rem;
-}
-
-.agam-timeline__item--left .agam-timeline__title {
-  font-size: 0.78rem;
 }
 
 .agam-timeline__item--right .agam-timeline__card {
   grid-area: right;
   justify-self: stretch;
   width: auto;
-  border-radius: 0.45rem;
+  border-radius: 0.6rem;
   box-shadow:
     0 0 0 1px var(--tl-card-edge),
     0 4px 10px -10px rgba(22, 24, 29, 0.25);
 }
 
-.agam-timeline__item--right .agam-timeline__meta {
-  padding: 0.2rem 0.3rem 0;
-}
-
 .agam-timeline__item--right .agam-timeline__date {
-  font-size: 0.45rem;
-}
-
-.agam-timeline__item--right .agam-timeline__card-btn {
-  padding: 0.04rem 0.3rem 0.24rem;
+  font-size: var(--tl-date-sm);
 }
 
 .agam-timeline__item--right .agam-timeline__type {
@@ -2037,8 +2055,8 @@ textarea.hud-title {
 }
 
 .agam-timeline__item--right .agam-timeline__title {
-  font-size: 0.55rem;
-  line-height: 1.1;
+  font-size: var(--tl-title-sm);
+  line-height: 1.25;
 }
 
 .agam-timeline__item--right .agam-timeline__notes {
@@ -2046,7 +2064,7 @@ textarea.hud-title {
 }
 
 .agam-timeline__item--right .agam-timeline__card::before {
-  top: calc(1.35rem - 4px);
+  top: calc(var(--tl-axis) - 4px);
   left: -4px;
   width: 8px;
   height: 8px;
@@ -2056,7 +2074,7 @@ textarea.hud-title {
 .agam-timeline__card::before {
   content: "";
   position: absolute;
-  top: calc(1.35rem - 5px);
+  top: calc(var(--tl-axis) - 5px);
   width: 10px;
   height: 10px;
   background: var(--tl-card-bg);
@@ -2079,7 +2097,7 @@ textarea.hud-title {
 .agam-timeline__card-btn {
   display: block;
   width: 100%;
-  padding: 0.2rem 0.55rem 0.5rem;
+  padding: 0.15rem var(--tl-pad-x) var(--tl-pad-y);
   text-align: start;
 }
 
@@ -2094,7 +2112,8 @@ textarea.hud-title {
 }
 
 .agam-timeline__title {
-  font-size: 0.75rem;
+  font-size: var(--tl-title);
+  text-wrap: balance;
   font-weight: 800;
   line-height: 1.25;
   color: var(--text-primary);
@@ -2106,7 +2125,7 @@ textarea.hud-title {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
-  font-size: 0.62rem;
+  font-size: var(--tl-date);
   line-height: 1.35;
   color: var(--text-secondary);
 }

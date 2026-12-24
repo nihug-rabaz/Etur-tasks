@@ -143,7 +143,7 @@ export function AgamDashboardPage({
         ) : null}
       />
 
-      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <CohortSpotlight
             cycles={cycles}
@@ -178,7 +178,8 @@ export function AgamDashboardPage({
           />
         </div>
 
-        <aside className="flex flex-col gap-4 sm:gap-5 lg:sticky lg:top-20">
+        {/* Taller than the screen: scrolls with the page to its end, then stays in view. */}
+        <aside className="flex flex-col gap-4 sm:gap-5 lg:sticky lg:bottom-4 lg:min-h-[calc(100dvh-6rem)] lg:self-end">
           <AgamTimelineStrip
             events={timelineEvents}
             cycle={timelineCycle}
