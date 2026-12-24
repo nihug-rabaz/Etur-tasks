@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EntityActions } from "@/modules/dovrut/components/entity-actions";
 import { ProjectAccordion } from "@/modules/dovrut/components/project-accordion";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import { useDovrutMutatedReload } from "@/modules/dovrut/lib/use-dovrut-reload";
 import { fieldClass, pillActiveClass, pillIdleClass } from "@/modules/dovrut/lib/ui";
+import { searchKey } from "@/modules/dovrut/lib/text";
 import type { DovrutConcept, DovrutProject } from "@/modules/dovrut/types";
 
 export function DovrutProjectsPage() {
@@ -44,11 +46,11 @@ export function DovrutProjectsPage() {
   useDovrutMutatedReload(load);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = searchKey(query);
     if (!q) return projects;
     return projects.filter((project) =>
       [project.name, project.description, project.campaign_name].some((value) =>
-        (value ?? "").toLowerCase().includes(q),
+        searchKey(value).includes(q),
       ),
     );
   }, [projects, query]);
@@ -91,6 +93,15 @@ export function DovrutProjectsPage() {
             subtitle={project.campaign_name ? `קמפיין: ${project.campaign_name}` : project.description}
             href={`/dovrut/projects/${project.id}`}
             items={items.filter((item) => item.project_id === project.id)}
+            actions={
+              <EntityActions
+                kind="project"
+                id={project.id}
+                name={project.name}
+                campaignId={project.campaign_id}
+                status={project.status}
+              />
+            }
           />
         ))}
         {filtered.length === 0 && !error ? (

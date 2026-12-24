@@ -8,6 +8,7 @@ import {
   ageFromBirthDate,
   buildInquiryCopyText,
   buildInquiryParagraph,
+  joinRoles,
   toDateInputValue,
   yearsFromRoleStart,
 } from "@/modules/dovrut/lib/inquiry-subjects";
@@ -97,10 +98,10 @@ export function DovrutInquirySubjectDetailsPage({ subjectId }: { subjectId: stri
   if (!subject) return <p className="text-sm text-rose-600">{error}</p>;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-3 py-4 sm:px-0 sm:py-0">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
       <div>
         <Link href="/dovrut/inquiry-subjects" className="text-xs font-bold text-accent-primary">
-          ← חזרה לגורמי תחקורים
+          → חזרה לתחקורי גורמים
         </Link>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -184,7 +185,7 @@ export function DovrutInquirySubjectDetailsPage({ subjectId }: { subjectId: stri
                 : null
             }
           />
-          <Fact label="תפקידים קודמים" value={subject.previous_roles} />
+          <Fact label="תפקידים קודמים" value={joinRoles(subject.previous_roles ?? "")} />
         </div>
         {subject.bio ? (
           <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-text-secondary">{subject.bio}</p>

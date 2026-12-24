@@ -16,7 +16,7 @@
 | **מלש״בים** | `malshabim` / `malshabim_*` | איתור ומיון מלש״בים וחיילים: מחכים לראיון → ראיון בן 4 שלבים → תיק → אישור מנהל → סטטוס | מראיינים, מנהלי מדור |
 | **נגדים** | `nagadim` / `nagadim_*` | איתור נגדים (צינור 6 שלבים) + תקנים בפער ושיבוץ | מדור נגדים |
 | **קצינים** | `agam` / `agam_*` | מיון לקורס קציני דת: מחזורים, שלבי מיון, מעריכים, פורטל מועמד, החלטה, בה״ד 1 | רמ״ד, מעריכים, מועמדים |
-| **דוברות** | `dovrut` / `dovrut_*` | קמפיינים → פרויקטים → אייטמים, ציר אישורים (רמ״ח→רמ״ט→רבצ״ר), תדרוך, דוצ, פרסום, חדשות | חפ״ש, מאשרים |
+| **דוברות** | `dovrut` / `dovrut_*` | קמפיינים → פרויקטים → אייטמים, ציר אישורים (כתבה/ראיון: רמ״ח→רמ״ט→רבצ״ר; סושיאל: דו״צ), תדרוך, דוצ, פרסום, חדשות | חפ״ש, מאשרים |
 | חטיפים | — | "בקרוב" — אין מודול | — |
 
 שכבה משותפת: מעטפת (תפריט, חיפוש, התחזות, הודעות מנהל, לו״ז יומי), **עוזר "לא נייהוז"** (סוכן AI
@@ -63,7 +63,7 @@
   מההערכות), טבלאות הערכה לכל שלב, `agam_interviews`, מסמכים (`agam_candidate_documents` +
   קבצים כ-base64 ב-DB), מבחנים, התראות ומשימות תהליך.
 - **דוברות:** `dovrut_campaigns` → `dovrut_projects` → `dovrut_concepts` (= "אייטם" ב-UI),
-  `dovrut_inquiry_subjects` (גורמי תחקור), `dovrut_message_groups` + `dovrut_audience_messages` (מסרים), אישורים וטוקנים.
+  `dovrut_inquiry_subjects` (תחקורי גורמים), `dovrut_files` (סרטוני סושיאל, וקובצי PDF של תדרוכים ל-30 יום), `dovrut_message_groups` + `dovrut_audience_messages` (מסרים), אישורים וטוקנים.
 - **משותף:** `profiles`, `user_module_roles`, `module_access_requests`, `notification_deliveries`,
   `notification_media`, `app_settings`, `assistant_action_audit`, `dev_feedback_*`.
 
@@ -134,12 +134,12 @@
 | **קמפיין** | campaign | `dovrut_campaigns` | | |
 | **פרויקט** (תקשורתי) | project | `dovrut_projects` | | מתנגש עם פרויקט במשימות |
 | **אייטם** | concept / item | `dovrut_concepts` | יחידת תוכן | בקוד ו-DB "concept"; שני נתיבים `/items` ו-`/concepts` |
-| **כתבה / ראיון**, **רשתות** | article_interview / social_media | `type` | | |
+| **כתבה / ראיון**, **סושיאל** (פוסט / סרטון) | article_interview / social_media | `type` | | |
 | **סטטוס עבודה** | work status | `work_status_*` | תכנון → ממתין לאישורים → ביצוע → **ממתין לפרסום** (`waiting_publish`, אחרי "המרואיינים תודרכו") → **פורסם** (בארכיון, לא תחנה בציר) | "פורסם" שמור כ-`approved` |
-| **ציר אישורים** | approval status | `approval_status` | ממתין לרמ״ח → לרמ״ט → לרבצ״ר → **אושר**. שליחה: קישור אחד לכמה אייטמים (`dovrut_approval_tokens.batch_token`); הקישור של רבצ״ר נשלח לטלפון של **רל״ש רבצ״ר** | גם כאן `approved` — משמעות אחרת |
-| **תדרוך / דף תדרוך** | briefing | | הכנת המרואיין: מסרי הקהלים ואז מסרי התחומים; תצוגה ו-PDF | |
+| **ציר אישורים** | approval status | `approval_status` | ממתין לרמ״ח → לרמ״ט → לרבצ״ר → **אושר**. בסושיאל המאשר היחיד הוא דו״צ (`waiting_spokesperson_officer`). אייטם שנדחה נשאר אצל מי שדחה (`rejected_at_step`) ונשלח אליו שוב. שליחה: קישור אחד לכמה אייטמים (`dovrut_approval_tokens.batch_token`); הקישור של רבצ״ר נשלח לטלפון של **רל״ש רבצ״ר** | גם כאן `approved` — משמעות אחרת |
+| **תדרוך / דף תדרוך** | briefing | | הכנת המרואיין: מסרי הקהלים ואז מסרי התחומים; תצוגה, PDF, והודעת וואטסאפ עם כל הטקסט וקישור ציבורי ל-PDF (30 יום) | |
 | **ציר דוצ** | idf_spokesperson | | שליחת רקע לדובר צה״ל | |
-| **גורם תחקור** | inquiry subject | `dovrut_inquiry_subjects` | כרטיס רקע למרואיין | מותאם למרואיין לפי טקסט השם |
+| **תחקורי גורמים** / גורם | inquiry subject | `dovrut_inquiry_subjects` | כרטיס רקע למרואיין | מותאם למרואיין לפי טקסט השם |
 | **מסרים** | audience messages | `dovrut_message_groups` + `dovrut_audience_messages` | קהלי יעד ותחומים (`kind`), ולכל אחד רשימת מסרים. באייטם רק בוחרים מהרשימה | מסר של תחום נשמר עם `audience` ריק |
 | **חפ״ש / מאשר / צופה / מנהל** | roles | | | |
 

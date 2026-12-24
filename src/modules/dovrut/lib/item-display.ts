@@ -1,4 +1,5 @@
 import { APPROVAL_STATUS_LABELS, WORK_STATUS_LABELS } from "@/modules/dovrut/lib/approval-flows";
+import { approverName, isRejected } from "@/modules/dovrut/lib/approval-traffic-light";
 import type { DovrutConcept, DovrutWorkStatus } from "@/modules/dovrut/types";
 
 export function itemWorkStatus(item: DovrutConcept): DovrutWorkStatus {
@@ -28,6 +29,24 @@ export function isWaitingForApprover(item: DovrutConcept): boolean {
   );
 }
 
+/** Shown next to the name of a social item. */
+export function socialKindLabel(item: Pick<DovrutConcept, "type" | "content_type">): string | null {
+  if (item.type !== "social_media") return null;
+  return isVideoItem(item) ? "סרטון" : "פוסט";
+}
+
+export function isVideoItem(item: Pick<DovrutConcept, "content_type">): boolean {
+  return item.content_type === "video" || item.content_type === "reels";
+}
+
+/** A post without text, or a video item without a file: there is nothing to approve yet. */
+export function isSocialContentMissing(
+  item: Pick<DovrutConcept, "type" | "content_type" | "draft_text" | "draft_videos">,
+): boolean {
+  if (item.type !== "social_media") return false;
+  return isVideoItem(item) ? !item.draft_videos?.length : !item.draft_text?.trim();
+}
+
 /** Approved, but the interviewees were not briefed yet. */
 export function isWaitingForBriefing(item: DovrutConcept): boolean {
   return (
@@ -41,6 +60,9 @@ export function isWaitingForBriefing(item: DovrutConcept): boolean {
 /** What the item is waiting for right now, in a few words. */
 export function itemStatusLabel(item: DovrutConcept): string {
   const work = itemWorkStatus(item);
+  if (isWaitingForApprover(item) && isRejected(item)) {
+    return `נדחה על ידי ${approverName(item.rejected_at_step)}`;
+  }
   if (work === "waiting_approvals" && isWaitingForApprover(item) && item.approval_status) {
     return APPROVAL_STATUS_LABELS[item.approval_status];
   }
@@ -49,6 +71,9 @@ export function itemStatusLabel(item: DovrutConcept): string {
 }
 
 export function itemStatusClass(item: DovrutConcept): string {
+  if (isWaitingForApprover(item) && isRejected(item)) {
+    return "bg-rose-500/15 text-rose-800 dark:text-rose-200";
+  }
   switch (itemWorkStatus(item)) {
     case "waiting_approvals":
       return "bg-amber-500/15 text-amber-900 dark:text-amber-200";

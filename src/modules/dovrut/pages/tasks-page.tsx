@@ -88,18 +88,18 @@ export function DovrutTasksShell({ tasks: initialTasks }: DovrutTasksShellProps)
     });
   }, [tasks, campaignFilter, dovrutProjectFilter]);
 
-  const displayTasks = useMemo(() => scopedByDovrut.map(withDovrutDisplayName), [scopedByDovrut]);
+  const displayTasks = useMemo(() => scopedByDovrut.filter((task) => task.status !== "completed").map(withDovrutDisplayName), [scopedByDovrut]);
   const filterEngine = useMemo(() => new TaskFilter(displayTasks), [displayTasks]);
   const filteredTasks = useMemo(() => filterEngine.apply(filters), [filterEngine, filters]);
   const hasExtraFilters = campaignFilter !== "all" || dovrutProjectFilter !== "all";
 
   return (
-    <div className="flex flex-1 flex-col gap-4 px-3 py-4 sm:px-0 sm:py-0">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-4 sm:px-8 sm:py-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-text-primary">משימות כלליות</h1>
+          <h1 className="text-2xl font-black text-text-primary">משימות כלליות</h1>
           <p className="mt-1 text-sm text-text-muted">
-            משימות שנוצרו מתוך דוברות — עם שיוך אופציונלי לקמפיין / פרויקט / אייטם, ותתי-נושא שמחברים גם למערכת המשימות.
+            המשימות הפעילות של הדוברות. הן מופיעות גם במערכת המשימות.
           </p>
         </div>
       </div>

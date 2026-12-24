@@ -8,55 +8,79 @@ import {
   type BriefingSection,
 } from "@/modules/dovrut/components/briefing-print-sheet";
 import { WhatsAppIcon } from "@/modules/dovrut/components/whatsapp-icon";
+import { briefingLink } from "@/modules/dovrut/lib/briefing-link";
 import { buildBriefingPdf, downloadFile } from "@/modules/dovrut/lib/briefing-pdf";
-import { openWhatsApp } from "@/modules/dovrut/lib/open-whatsapp";
-import { fieldClass, primaryButtonClass, secondaryButtonClass } from "@/modules/dovrut/lib/ui";
-import { buildWaMeUrl, normalizeWaPhone } from "@/modules/dovrut/lib/wa-me";
+import { buildBriefingText } from "@/modules/dovrut/lib/briefing-text";
+import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
+import { secondaryButtonClass } from "@/modules/dovrut/lib/ui";
+import { buildWaMeUrl } from "@/modules/dovrut/lib/wa-me";
 import type { DovrutConcept } from "@/modules/dovrut/types";
 
-/** The briefing on screen, and in "send" mode also the ways to send it as a PDF. */
+/** The briefing on screen, and in "send" mode also the ways to send it. */
 export function BriefingDialog({
   concept,
-  notes,
   interviewees,
   sections,
   mode,
   onClose,
 }: {
   concept: DovrutConcept;
-  notes: string;
   interviewees: string[];
   sections: BriefingSection[];
   mode: "view" | "send";
   onClose: () => void;
 }) {
   const sheetRef = useRef<HTMLElement | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [phone, setPhone] = useState("");
   const [hint, setHint] = useState("");
+
+  const text = buildBriefingText(concept, interviewees, sections);
+  const empty = sections.length === 0;
+  /** Everything the sheet shows. The PDF and the link belong to one content only. */
+  const content = text;
+  const [built, setBuilt] = useState<{ content: string; file: File | null } | null>(null);
+  const current = built?.content === content ? built : null;
+  const file = current?.file ?? null;
+  const failed = Boolean(current && !current.file);
+  const [made, setMade] = useState<{ content: string; url: string } | null>(null);
+  /** null while it is being made; "" when it could not be made. */
+  const link = made?.content === content ? made.url : null;
 
   // Built ahead of the tap: phones allow sharing only right after one.
   useEffect(() => {
     let cancelled = false;
-    setFile(null);
-    setFailed(false);
     const timer = setTimeout(() => {
       if (!sheetRef.current) return;
       buildBriefingPdf(sheetRef.current, concept.name)
         .then((next) => {
-          if (!cancelled) setFile(next);
+          if (!cancelled) setBuilt({ content, file: next });
         })
         .catch((error) => {
           console.error("[dovrut-briefing-pdf]", error);
-          if (!cancelled) setFailed(true);
+          if (!cancelled) setBuilt({ content, file: null });
         });
     }, 300);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [concept, notes, sections]);
+  }, [concept.name, content]);
+
+  // Also ahead of the tap, so WhatsApp opens at once and the text can still be copied.
+  useEffect(() => {
+    if (mode !== "send" || empty || !file) return;
+    let cancelled = false;
+    briefingLink(concept.id, content, file)
+      .catch((error) => {
+        console.error("[dovrut-briefing-link]", error);
+        return "";
+      })
+      .then((url) => {
+        if (!cancelled) setMade({ content, url });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, empty, file, concept.id, content]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -70,8 +94,30 @@ export function BriefingDialog({
     file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] }),
   );
 
+  const preparing = !empty && !failed && link === null;
+
+  const message = buildBriefingText(concept, interviewees, sections, link);
+  const long = needsPaste(buildWaMeUrl("", message), true);
+
+  const sendText = async () => {
+    const copied = await copyText(message);
+    // No phone: WhatsApp opens with the text ready and asks for the contact.
+    const url = buildWaMeUrl("", message);
+    setHint(
+      [
+        needsPaste(url, copied) ? PASTE_HINT : "וואטסאפ נפתח עם התדרוך. בחרו למי לשלוח.",
+        link ? "" : "הקישור ל-PDF לא נוצר, אז נשלח רק הטקסט.",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+    openWhatsApp(url, copied);
+  };
+
   const share = async () => {
     if (!file) return;
+    // Started before the share menu opens; it takes the focus the clipboard needs.
+    const copying = copyText(text);
     try {
       await navigator.share({ files: [file], title: `תדרוך: ${concept.name}` });
     } catch (error) {
@@ -79,18 +125,9 @@ export function BriefingDialog({
         downloadFile(file);
         setHint("השיתוף לא נפתח, אז הקובץ ירד למכשיר.");
       }
-    }
-  };
-
-  const sendToPhone = () => {
-    if (!file) return;
-    if (normalizeWaPhone(phone).length < 11) {
-      setHint("מספר הטלפון לא מלא");
       return;
     }
-    downloadFile(file);
-    setHint("הקובץ ירד למכשיר. צרפו אותו לשיחה שנפתחה בוואטסאפ.");
-    openWhatsApp(buildWaMeUrl(phone, `שלום, מצורף דף תדרוך: ${concept.name}`));
+    if (await copying) setHint("הטקסט הועתק, אפשר להדביק אותו בשיחה ליד הקובץ.");
   };
 
   // In the body, so the floating buttons of the app stay behind it.
@@ -135,31 +172,36 @@ export function BriefingDialog({
         </div>
         {mode === "send" ? (
           <div className="grid gap-3 border-b border-surface-2 p-4">
+            <button
+              type="button"
+              disabled={empty || preparing}
+              onClick={() => void sendText()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-base font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+            >
+              <WhatsAppIcon size={20} />
+              {preparing ? "מכין את ההודעה…" : "שלח תדרוך בוואטסאפ"}
+            </button>
+            <p className="text-center text-xs text-text-secondary">
+              {empty
+                ? "אין עדיין מסרים לקהלים ולתחומים של האייטם"
+                : "נשלח כל התדרוך כהודעה, ובסופה קישור לאותו תדרוך כ-PDF (פעיל 30 יום)"}
+              {!empty && long ? (
+                <span className="mt-1 block font-bold">
+                  התדרוך ארוך, אז ההודעה תועתק ובוואטסאפ צריך להדביק אותה בשיחה
+                </span>
+              ) : null}
+            </p>
             {canShare ? (
-              <button type="button" onClick={() => void share()} className={primaryButtonClass}>
-                <Share2 size={18} aria-hidden />
-                שתף PDF ובחר איש קשר
-              </button>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              <input
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                aria-label="מספר טלפון"
-                placeholder="או מספר טלפון: 050-0000000"
-                inputMode="tel"
-                className={`${fieldClass} min-w-0 flex-1 basis-48`}
-              />
               <button
                 type="button"
-                disabled={!file || !phone.trim()}
-                onClick={sendToPhone}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                disabled={empty}
+                onClick={() => void share()}
+                className={secondaryButtonClass}
               >
-                <WhatsAppIcon size={18} />
-                פתח שיחה
+                <Share2 size={18} aria-hidden />
+                שתף כקובץ PDF (הטקסט יועתק)
               </button>
-            </div>
+            ) : null}
             {hint ? <p className="text-sm font-semibold text-accent-primary">{hint}</p> : null}
           </div>
         ) : null}
@@ -172,7 +214,6 @@ export function BriefingDialog({
           <BriefingPrintSheet
             ref={sheetRef}
             concept={concept}
-            notes={notes}
             interviewees={interviewees}
             sections={sections}
             variant="screen"

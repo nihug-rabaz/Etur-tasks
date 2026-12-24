@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AudienceChipPicker } from "@/modules/dovrut/components/audience-chip-picker";
+import { DovrutCheckboxGroup } from "@/modules/dovrut/components/checkbox-group";
 import { useMessageGroups } from "@/modules/dovrut/lib/use-message-groups";
 import { emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
 import type { DovrutCampaign, DovrutProjectStatus } from "@/modules/dovrut/types";
@@ -16,7 +16,8 @@ export function ProjectCreateForm({
   onCreated?: () => void;
 }) {
   const [campaigns, setCampaigns] = useState<DovrutCampaign[]>([]);
-  const { audiences: audienceOptions } = useMessageGroups();
+  const { audiences: audienceOptions, domains: domainOptions } = useMessageGroups();
+  const [domains, setDomains] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<DovrutProjectStatus>("active");
@@ -49,6 +50,7 @@ export function ProjectCreateForm({
           status,
           campaign_id: campaignId || null,
           target_audiences: audiences,
+          domains,
         }),
       });
       if (!response.ok) {
@@ -59,6 +61,7 @@ export function ProjectCreateForm({
       setDescription("");
       setStatus("active");
       setAudiences([]);
+      setDomains([]);
       emitDovrutMutated();
       onCreated?.();
     } finally {
@@ -97,7 +100,18 @@ export function ProjectCreateForm({
           </option>
         ))}
       </select>
-      <AudienceChipPicker values={audiences} onChange={setAudiences} options={audienceOptions} />
+      <DovrutCheckboxGroup
+        label="קהלי יעד"
+        options={audienceOptions.map((value) => ({ value, label: value }))}
+        values={audiences}
+        onChange={setAudiences}
+      />
+      <DovrutCheckboxGroup
+        label="תחומים"
+        options={domainOptions}
+        values={domains}
+        onChange={setDomains}
+      />
       <textarea
         value={description}
         onChange={(event) => setDescription(event.target.value)}

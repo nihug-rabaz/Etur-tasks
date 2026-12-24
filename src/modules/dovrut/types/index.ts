@@ -50,6 +50,7 @@ export interface DovrutProject {
   name: string;
   description: string | null;
   target_audiences: string[];
+  domains: DovrutDomain[];
   status: DovrutProjectStatus;
   campaign_id: string | null;
   ended_at: string | null;

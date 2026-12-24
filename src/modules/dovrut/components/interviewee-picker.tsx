@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { searchKey } from "@/modules/dovrut/lib/text";
 import type { DovrutInquirySubject } from "@/modules/dovrut/types";
 
 export function IntervieweePicker({
@@ -17,20 +18,15 @@ export function IntervieweePicker({
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = searchKey(query);
     const available = subjects.filter((subject) => !values.includes(subject.name));
     if (!q) return available.slice(0, 12);
     return available
       .filter((subject) => {
-        const hay = [
-          subject.name,
-          subject.rank ?? "",
-          subject.role_title ?? "",
-          subject.hometown ?? "",
-        ]
-          .join(" ")
-          .toLowerCase();
-        return hay.includes(q);
+        const hay = [subject.name, subject.rank, subject.role_title, subject.hometown]
+          .filter(Boolean)
+          .join(" ");
+        return searchKey(hay).includes(q);
       })
       .slice(0, 20);
   }, [subjects, values, query]);

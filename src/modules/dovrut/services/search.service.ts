@@ -1,5 +1,5 @@
 import { DOMAIN_LABELS } from "@/modules/dovrut/lib/approval-flows";
-import { shortBlurb } from "@/modules/dovrut/lib/text";
+import { likePattern, shortBlurb } from "@/modules/dovrut/lib/text";
 import { BaseService } from "@/services/base.service";
 import type { TaskAccessContext } from "@/services/authorization.service";
 
@@ -45,7 +45,7 @@ export class DovrutSearchService extends BaseService {
   ): Promise<DovrutSearchResults> {
     const query = rawQuery.trim();
     if (query.length < 2) return EMPTY;
-    const like = `%${query}%`;
+    const like = likePattern(query);
 
     const [campaigns, projects, items, inquirySubjects, messages, tasks] = await Promise.all([
       this.searchCampaigns(like, limit),
@@ -64,8 +64,8 @@ export class DovrutSearchService extends BaseService {
     const rows = await db<Array<{ id: string; name: string; description: string | null }>>`
       select id, name, description
       from dovrut_campaigns
-      where name ilike ${like}
-        or coalesce(description, '') ilike ${like}
+      where deleted_at is null
+        and (name ilike ${like} or coalesce(description, '') ilike ${like})
       order by updated_at desc
       limit ${limit}
     `;
@@ -83,7 +83,7 @@ export class DovrutSearchService extends BaseService {
     const rows = await db<Array<{ id: string; name: string; campaign_name: string | null }>>`
       select p.id, p.name, c.name as campaign_name
       from dovrut_projects p
-      left join dovrut_campaigns c on c.id = p.campaign_id
+      left join dovrut_campaigns c on c.id = p.campaign_id and c.deleted_at is null
       where p.deleted_at is null
         and (
           p.name ilike ${like}
@@ -115,9 +115,8 @@ export class DovrutSearchService extends BaseService {
     >`
       select c.id, c.name, p.name as project_name, c.media_outlet, c.interviewer
       from dovrut_concepts c
-      left join dovrut_projects p on p.id = c.project_id
+      left join dovrut_projects p on p.id = c.project_id and p.deleted_at is null
       where c.deleted_at is null
-        and p.deleted_at is null
         and (
           c.name ilike ${like}
           or coalesce(c.notes, '') ilike ${like}

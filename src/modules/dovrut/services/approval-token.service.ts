@@ -26,20 +26,20 @@ export class DovrutApprovalTokenService extends BaseService {
   ): Promise<string> {
     const db = this.getDb();
     const batchToken = randomBytes(24).toString("base64url");
-    for (const conceptId of conceptIds) {
-      await db`
-        insert into dovrut_approval_tokens (
-          token, batch_token, concept_id, approval_step, expires_at, created_by
-        ) values (
-          ${randomBytes(24).toString("base64url")},
-          ${batchToken},
-          ${conceptId},
-          ${step},
-          now() + (${TOKEN_TTL_HOURS}::int * interval '1 hour'),
-          ${createdBy ?? null}
-        )
-      `;
-    }
+    const tokens = conceptIds.map(() => randomBytes(24).toString("base64url"));
+    await db`
+      insert into dovrut_approval_tokens (
+        token, batch_token, concept_id, approval_step, expires_at, created_by, created_at
+      )
+      select
+        row.token, ${batchToken}, row.concept_id, ${step},
+        now() + (${TOKEN_TTL_HOURS}::int * interval '1 hour'),
+        ${createdBy ?? null}::uuid,
+        -- One insert has one now(); this keeps the items in the order they were sent.
+        now() + row.position * interval '1 microsecond'
+      from unnest(${tokens}::text[], ${conceptIds}::uuid[])
+        with ordinality as row(token, concept_id, position)
+    `;
     return batchToken;
   }
 

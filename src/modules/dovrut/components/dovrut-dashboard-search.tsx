@@ -28,7 +28,7 @@ const SECTIONS: Array<{ key: keyof DovrutSearchResults; label: string }> = [
   { key: "campaigns", label: "קמפיינים" },
   { key: "projects", label: "פרויקטים" },
   { key: "items", label: "אייטמים" },
-  { key: "inquirySubjects", label: "גורמי תחקורים" },
+  { key: "inquirySubjects", label: "תחקורי גורמים" },
   { key: "messages", label: "מסרים" },
   { key: "tasks", label: "משימות" },
 ];

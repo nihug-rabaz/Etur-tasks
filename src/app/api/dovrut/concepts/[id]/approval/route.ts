@@ -14,6 +14,8 @@ const schema = z.object({
       "approved",
     ]),
     notes: z.string().max(2000).optional(),
+    /** updated_at of the item on the approver's screen. */
+    version: z.string().datetime().optional(),
   });
 
 export async function POST(
@@ -40,6 +42,7 @@ export async function POST(
       action: parsed.data.action,
       approvalStep: parsed.data.approvalStep,
       notes: parsed.data.notes,
+      expectedVersion: parsed.data.version,
       actorName: access.profile.name,
       actorEmail: access.profile.email,
     });

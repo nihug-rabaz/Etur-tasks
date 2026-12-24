@@ -33,7 +33,7 @@ export function DovrutAudiencesPage() {
   const [adding, setAdding] = useState<DovrutMessageGroupKind | null>(null);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-3 py-4 sm:px-6 sm:py-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-16 px-3 py-4 sm:px-6 sm:py-6">
       <div>
         <h1 className="text-2xl font-black text-text-primary">מסרים</h1>
         <p className="mt-1 text-sm text-text-secondary">

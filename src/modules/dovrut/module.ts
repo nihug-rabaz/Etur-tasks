@@ -22,11 +22,11 @@ export const dovrutModule: AppModuleDefinition = {
     {
       label: "אייטמים",
       href: "/dovrut/items",
-      description: "כתבות ורשתות",
+      description: "כתבות וסושיאל",
       roles: ["admin", "user", "viewer"],
     },
     {
-      label: "גורמי תחקורים",
+      label: "תחקורי גורמים",
       href: "/dovrut/inquiry-subjects",
       description: "כרטיסי רקע לתדרוך ותחקור",
       roles: ["admin", "user", "viewer"],
@@ -58,9 +58,9 @@ export const dovrutModule: AppModuleDefinition = {
   ],
   bottomNavItems: [
     {
-      label: "ארכיון פרויקטים",
+      label: "ארכיון",
       href: "/dovrut/projects/archive",
-      description: "פרויקטים שהסתיימו",
+      description: "אייטמים, פרויקטים וקמפיינים שהסתיימו",
       roles: ["admin", "user", "viewer"],
     },
     {
@@ -90,7 +90,7 @@ export const dovrutModule: AppModuleDefinition = {
     projects: "פרויקטים",
     concepts: "אייטמים",
     items: "אייטמים",
-    "inquiry-subjects": "גורמי תחקורים",
+    "inquiry-subjects": "תחקורי גורמים",
     tasks: "משימות כלליות",
     audiences: "מסרים",
     news: "חדשות",

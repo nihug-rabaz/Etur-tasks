@@ -1,4 +1,4 @@
-import type { DovrutApprovalStatus, DovrutWorkStatus } from "@/modules/dovrut/types";
+import type { DovrutApprovalStatus, DovrutConcept, DovrutWorkStatus } from "@/modules/dovrut/types";
 
 export interface ApprovalRequirementFlags {
   requires_branch_head: boolean;
@@ -21,23 +21,33 @@ export function buildApprovalFlow(flags: ApprovalRequirementFlags): DovrutApprov
   return flow;
 }
 
-export function getInitialApprovalStatus(flags: ApprovalRequirementFlags): DovrutApprovalStatus {
-  const flow = buildApprovalFlow(flags);
-  return flow[0] ?? "approved";
+export type ApprovalFlowItem = Pick<
+  DovrutConcept,
+  "type" | "requires_branch_head" | "requires_deputy_commander" | "requires_chief_rabbi"
+>;
+
+/** Social items are approved by the IDF spokesperson (דו״צ) only; articles by the rabbinate. */
+export function approvalFlowOf(item: ApprovalFlowItem): DovrutApprovalStatus[] {
+  if (item.type === "social_media") return ["waiting_spokesperson_officer", "approved"];
+  return buildApprovalFlow(item);
+}
+
+export function getInitialApprovalStatus(item: ApprovalFlowItem): DovrutApprovalStatus {
+  return approvalFlowOf(item)[0] ?? "approved";
 }
 
 export function getNextApprovalStatus(
-  flags: ApprovalRequirementFlags,
+  item: ApprovalFlowItem,
   current: DovrutApprovalStatus,
 ): DovrutApprovalStatus | null {
-  const flow = buildApprovalFlow(flags);
+  const flow = approvalFlowOf(item);
   const index = flow.indexOf(current);
   if (index < 0 || index >= flow.length - 1) return null;
   return flow[index + 1] ?? null;
 }
 
 export const APPROVAL_STATUS_LABELS: Record<DovrutApprovalStatus, string> = {
-  waiting_spokesperson_officer: "ממתין לקצין דוברות",
+  waiting_spokesperson_officer: "ממתין לדו״צ",
   waiting_branch_head: "ממתין לרמ״ח",
   waiting_deputy_commander: "ממתין לרמ״ט",
   waiting_chief_rabbi: "ממתין לרבצ״ר",
@@ -68,6 +78,13 @@ export const WORK_STATUS_LABELS: Record<DovrutWorkStatus, string> = {
 
 export const WORK_STATUS_ARTICLE_LABELS = WORK_STATUS_LABELS;
 export const WORK_STATUS_SOCIAL_LABELS = WORK_STATUS_LABELS;
+
+/** A social item has no briefing, so after the approval it only waits to be published. */
+export function workStationsOf(type: DovrutConcept["type"]): DovrutWorkStatus[] {
+  return type === "social_media"
+    ? WORK_STATUS_ORDER.filter((status) => status !== "production")
+    : WORK_STATUS_ORDER;
+}
 
 /** Stations on the axis. "approved" (פורסם) is not a station: a published item goes to the archive. */
 export const WORK_STATUS_ORDER: DovrutWorkStatus[] = [

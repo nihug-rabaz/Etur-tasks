@@ -1,15 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, Clock, Eye, Pencil, Send, XCircle } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Eye, Pencil, Send } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import type {
   DovrutActivityLog,
   DovrutConcept,
   DovrutInquirySubject,
   DovrutWorkStatus,
 } from "@/modules/dovrut/types";
-import { AudienceChipPicker } from "@/modules/dovrut/components/audience-chip-picker";
+import { ApprovalSteps } from "@/modules/dovrut/components/approval-steps";
+import { ApproverPicker } from "@/modules/dovrut/components/approver-picker";
+import { ChoiceButtons, SOCIAL_KIND_OPTIONS } from "@/modules/dovrut/components/choice-buttons";
+import { SocialKindBadge } from "@/modules/dovrut/components/item-card";
+import { SocialContent } from "@/modules/dovrut/components/social-content";
 import { DovrutCheckboxGroup } from "@/modules/dovrut/components/checkbox-group";
 import { BriefingDialog } from "@/modules/dovrut/components/briefing-dialog";
 import { BriefingPrintSheet } from "@/modules/dovrut/components/briefing-print-sheet";
@@ -22,8 +27,9 @@ import {
 } from "@/modules/dovrut/components/work-status-timeline";
 import { dovrutFetch, emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
 import {
+  DEFAULT_APPROVAL_FLAGS,
   WORK_STATUS_LABELS,
-  WORK_STATUS_ORDER,
+  workStationsOf,
 } from "@/modules/dovrut/lib/approval-flows";
 import {
   isWaitingForApprover,
@@ -31,7 +37,9 @@ import {
   itemDomains,
   itemStatusClass,
   itemStatusLabel,
+  isVideoItem,
 } from "@/modules/dovrut/lib/item-display";
+import { notifyChildClosed } from "@/modules/dovrut/lib/parent-done";
 import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
 import { fieldClass, secondaryButtonClass } from "@/modules/dovrut/lib/ui";
 import {
@@ -41,20 +49,13 @@ import {
 } from "@/modules/dovrut/lib/use-message-groups";
 import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import {
-  APPROVAL_ROLE_SHORT_LABELS,
-  getApprovalTrafficLights,
+  approverName,
   getRequiredApprovalSteps,
-  trafficLightLabel,
-  type ApprovalTrafficLightStatus,
+  isRejected,
 } from "@/modules/dovrut/lib/approval-traffic-light";
 
-const APPROVAL_CARD: Record<ApprovalTrafficLightStatus, string> = {
-  approved: "bg-emerald-500/15 text-emerald-900 dark:text-emerald-200",
-  current: "bg-amber-500/20 text-amber-950 dark:text-amber-100",
-  rejected: "bg-rose-500/15 text-rose-900 dark:text-rose-200",
-  pending: "bg-surface-2/70 text-text-secondary",
-  skipped: "bg-surface-2/70 text-text-muted",
-};
+const ACTION_BUTTON =
+  "flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-start text-base font-extrabold leading-snug text-white transition hover:brightness-110 disabled:opacity-40";
 
 function formatWhen(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -66,6 +67,7 @@ function formatWhen(iso: string | null | undefined): string {
 }
 
 export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
+  const router = useRouter();
   const { canEdit } = useDovrutPermissions();
   const [concept, setConcept] = useState<DovrutConcept | null>(null);
   const [activity, setActivity] = useState<DovrutActivityLog[]>([]);
@@ -82,12 +84,11 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
   const [subjects, setSubjects] = useState<DovrutInquirySubject[]>([]);
   const { messages: allMessages, audiences: audienceOptions, domains: domainOptions } = useMessageGroups();
   const [needsBriefing, setNeedsBriefing] = useState(true);
-  const [requiresChief, setRequiresChief] = useState(true);
-  const [requiresDeputy, setRequiresDeputy] = useState(true);
-  const [requiresBranch, setRequiresBranch] = useState(false);
+  const [approvers, setApprovers] = useState(DEFAULT_APPROVAL_FLAGS);
+  const [socialKind, setSocialKind] = useState<"text" | "video">("text");
   const [linkedTaskId, setLinkedTaskId] = useState("");
   const [draftText, setDraftText] = useState("");
-  const [aiBusy, setAiBusy] = useState(false);
+  const savedText = useRef("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [showActivity, setShowActivity] = useState(false);
@@ -122,11 +123,17 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
     setDomains(next?.domains?.length ? next.domains : next?.domain ? [next.domain] : []);
     setInterviewees(next?.interviewees ?? []);
     setNeedsBriefing(Boolean(next?.needs_briefing));
-    setRequiresChief(Boolean(next?.requires_chief_rabbi));
-    setRequiresDeputy(Boolean(next?.requires_deputy_commander));
-    setRequiresBranch(Boolean(next?.requires_branch_head));
+    setApprovers({
+      requires_chief_rabbi: Boolean(next?.requires_chief_rabbi),
+      requires_deputy_commander: Boolean(next?.requires_deputy_commander),
+      requires_branch_head: Boolean(next?.requires_branch_head),
+    });
+    setSocialKind(next && isVideoItem(next) ? "video" : "text");
     setLinkedTaskId(next?.linked_task_id ?? "");
-    setDraftText(next?.draft_text ?? next?.details ?? "");
+    // The post is saved with its own button: what was typed and not saved yet stays.
+    const previousText = savedText.current;
+    savedText.current = next?.draft_text ?? "";
+    setDraftText((current) => (current === previousText ? savedText.current : current));
   }, [conceptId]);
 
   useEffect(() => {
@@ -147,11 +154,6 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
     })();
   }, []);
 
-  const traffic = useMemo(
-    () => (concept ? getApprovalTrafficLights(concept) : null),
-    [concept],
-  );
-
   const briefingSections = useMemo(
     () =>
       concept ? messagesForItem(allMessages, itemAudiences(concept), itemDomains(concept)) : [],
@@ -171,9 +173,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         domains,
         domain: domains[0] ?? null,
         needs_briefing: needsBriefing,
-        requires_chief_rabbi: requiresChief,
-        requires_deputy_commander: requiresDeputy,
-        requires_branch_head: requiresBranch,
+        ...approvers,
         interviewees,
       };
       // Only when it was edited: a task may have been linked since the page was opened.
@@ -185,8 +185,10 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         body.interviewer = interviewer.trim() || null;
         body.link = link.trim() || null;
       } else {
-        body.draft_text = draftText;
-        body.link = null;
+        // Only when it changed: a new kind asks for a new approval.
+        if (socialKind !== (concept && isVideoItem(concept) ? "video" : "text")) {
+          body.content_type = socialKind;
+        }
       }
       await dovrutFetch(`/api/dovrut/concepts/${conceptId}`, {
         method: "PUT",
@@ -213,9 +215,9 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         { method: "PUT", body: JSON.stringify({ [field]: status }) },
       );
       if (data.concept) setConcept(data.concept);
-    } catch {
+    } catch (error) {
       setConcept(previous);
-      setMessage("עדכון סטטוס נכשל");
+      setMessage(error instanceof Error ? error.message : "עדכון סטטוס נכשל");
     }
   };
 
@@ -228,11 +230,14 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         { method: "PUT", body: JSON.stringify(body) },
       );
       setConcept(data.concept);
+      savedText.current = data.concept.draft_text ?? "";
       setLink(data.concept.link ?? "");
       setMessage(done);
       emitDovrutMutated();
+      return true;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "העדכון נכשל");
+      return false;
     } finally {
       setSaving(false);
     }
@@ -244,8 +249,27 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       done ? "סומן שהמרואיינים תודרכו. האייטם ממתין לפרסום." : "סימון התדרוך בוטל",
     );
 
-  const publishAndArchive = () =>
-    update({ publish: { link: publishLink.trim() || null } }, "האייטם פורסם ועבר לארכיון");
+  const publishAndArchive = async () => {
+    const published = await update(
+      { publish: { link: publishLink.trim() || null } },
+      "האייטם פורסם ועבר לארכיון",
+    );
+    if (published) notifyChildClosed("project", concept?.project_id);
+  };
+
+  const saveText = () => update({ draft_text: draftText }, "התוכן נשמר");
+
+  const deleteItem = async () => {
+    if (!window.confirm("להעביר את האייטם לסל המחזור?")) return;
+    try {
+      await dovrutFetch(`/api/dovrut/concepts/${conceptId}`, { method: "DELETE" });
+      emitDovrutMutated();
+      notifyChildClosed("project", concept?.project_id);
+      router.push("/dovrut/items");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "מחיקה נכשלה");
+    }
+  };
 
   const sendWhatsApp = async (
     endpoint: string,
@@ -281,33 +305,22 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
     }
   };
 
-  const openApprovalWhatsApp = () =>
-    sendWhatsApp("/api/dovrut/approvals/send", { conceptIds: [conceptId] }, "מאשר");
+  const openApprovalWhatsApp = async () => {
+    // What is on the screen is what the spokesperson should see.
+    const unsaved =
+      concept?.type === "social_media" &&
+      !isVideoItem(concept) &&
+      draftText.trim() !== (concept.draft_text ?? "").trim();
+    if (unsaved && !(await saveText())) return;
+    await sendWhatsApp(
+      "/api/dovrut/approvals/send",
+      { conceptIds: [conceptId] },
+      approverName(concept?.approval_status),
+    );
+  };
 
   const sendDucInquiry = () =>
     sendWhatsApp(`/api/dovrut/concepts/${conceptId}/duc-inquiry`, {}, "דו״צ");
-
-  const runAiWording = async () => {
-    if (!draftText.trim()) return;
-    setAiBusy(true);
-    setMessage("");
-    try {
-      const response = await fetch("/api/dovrut/ai/wording", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: draftText, audience: audiences[0] || undefined }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setMessage(data.error || "ניסוח AI נכשל");
-        return;
-      }
-      setDraftText(data.text ?? draftText);
-      setMessage("נוסח עודכן");
-    } finally {
-      setAiBusy(false);
-    }
-  };
 
   if (!concept) {
     return <div className="p-6 text-sm text-text-muted">{message || "טוען אייטם…"}</div>;
@@ -315,13 +328,15 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
 
   const currentWork = resolveConceptWorkStatus(concept);
   const isArticle = concept.type === "article_interview";
-  const requiredSteps = isArticle ? getRequiredApprovalSteps(concept) : [];
+  const requiredSteps = getRequiredApprovalSteps(concept);
+  const awaiting = isWaitingForApprover(concept);
+  const socialApproved = isArticle || concept.approval_status === "approved";
   const briefed = Boolean(concept.briefing_done_at);
   const canMarkBriefed = currentWork === "production" || currentWork === "waiting_publish";
   const shownAudiences = itemAudiences(concept);
   const shownDomains = itemDomains(concept);
   // Without required approvals the next station after planning is ביצוע.
-  const stations = WORK_STATUS_ORDER.filter(
+  const stations = workStationsOf(concept.type).filter(
     (status) =>
       status !== "waiting_approvals" || currentWork === status || requiredSteps.length > 0,
   );
@@ -337,9 +352,11 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           <div className="min-w-0 flex-1">
             <h1 className="break-words text-2xl font-black leading-tight text-text-primary sm:text-3xl">
               {concept.name}
+              <SocialKindBadge item={concept} />
             </h1>
             <p className="mt-1 text-sm text-text-secondary">
               {concept.project_name || "ללא פרויקט"}
+              {concept.is_draft ? " · טיוטה" : ""}
               {concept.archived_at ? ` · בארכיון מאז ${formatWhen(concept.archived_at)}` : ""}
             </p>
           </div>
@@ -349,6 +366,16 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             >
               {itemStatusLabel(concept)}
             </span>
+            {canEdit && concept.is_draft ? (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void update({ is_draft: false }, "האייטם יצא מטיוטה ומופיע עכשיו בכל המסכים")}
+                className={secondaryButtonClass}
+              >
+                הוצא מטיוטה
+              </button>
+            ) : null}
             {canEdit ? (
               <button
                 type="button"
@@ -378,12 +405,12 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       >
         <WorkStatusTimeline
           currentStatus={currentWork}
-          withApprovals={isArticle}
+          type={concept.type}
           disabled={saving || Boolean(concept.archived_at)}
           readOnly={!canEdit}
           onStatusChange={(status) => void setWorkStatus(status)}
         />
-        {canEdit && nextStatus && currentWork !== "approved" && !concept.archived_at ? (
+        {canEdit && socialApproved && nextStatus && currentWork !== "approved" && !concept.archived_at ? (
           <button
             type="button"
             disabled={saving}
@@ -410,13 +437,14 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             value={details}
             onChange={(event) => setDetails(event.target.value)}
             aria-label="תיאור האייטם"
-            placeholder="תיאור האייטם (מופיע למאשרים ובתדרוך)"
+            placeholder="תיאור האייטם (מופיע למאשרים)"
             className="min-h-24 rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
           />
-          <AudienceChipPicker
+          <DovrutCheckboxGroup
+            label="קהלי יעד"
+            options={audienceOptions.map((value) => ({ value, label: value }))}
             values={audiences}
             onChange={setAudiences}
-            options={audienceOptions}
           />
           <DovrutCheckboxGroup
             label="תחומים"
@@ -449,51 +477,15 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                 placeholder="קישור (כתבה/ראיון)"
                 className="rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
               />
-              <div className="space-y-2 rounded-xl bg-surface-2/50 p-3">
-                <p className="text-xs font-bold text-text-secondary">אישורים נדרשים</p>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={requiresChief}
-                    onChange={(e) => setRequiresChief(e.target.checked)}
-                  />
-                  רבצ״ר
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={requiresDeputy}
-                    onChange={(e) => setRequiresDeputy(e.target.checked)}
-                  />
-                  רמ״ט
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={requiresBranch}
-                    onChange={(e) => setRequiresBranch(e.target.checked)}
-                  />
-                  רמ״ח
-                </label>
-              </div>
+              <ApproverPicker value={approvers} onChange={setApprovers} />
             </>
           ) : (
-            <>
-              <textarea
-                value={draftText}
-                onChange={(event) => setDraftText(event.target.value)}
-                placeholder="טיוטת תוכן לרשתות"
-                className="min-h-28 rounded-xl bg-surface-2 px-3 py-2 text-sm outline-none"
-              />
-              <button
-                type="button"
-                disabled={aiBusy || !draftText.trim()}
-                onClick={() => void runAiWording()}
-                className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-40"
-              >
-                {aiBusy ? "מנסח…" : "שפר ניסוח (AI)"}
-              </button>
-            </>
+            <ChoiceButtons
+              label="סוג התוכן"
+              options={SOCIAL_KIND_OPTIONS}
+              value={socialKind}
+              onChange={setSocialKind}
+            />
           )}
           <input
             value={linkedTaskId}
@@ -537,7 +529,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           <div className="min-w-0">
             <h3 className="text-xs font-bold text-text-secondary">תיאור האייטם</h3>
             <p className="mt-1.5 whitespace-pre-wrap break-words text-base leading-relaxed text-text-primary">
-              {(isArticle ? concept.details : concept.draft_text || concept.details)?.trim() ||
+              {concept.details?.trim() ||
                 "אין עדיין תיאור"}
             </p>
             {concept.media_outlet || concept.interviewer ? (
@@ -566,104 +558,80 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         </div>
       </TitledPanel>
 
-      {isArticle ? (
-        <TitledPanel title="ציר אישורים" tone="amber">
-          <div className="grid gap-3 sm:grid-cols-3">
-            {requiredSteps.map((step) => {
-              const status = traffic?.[step] ?? "pending";
-              const sent = status === "current" && concept.approval_dispatch_sent_at;
-              return (
-                <div
-                  key={step}
-                  className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${APPROVAL_CARD[status]}`}
-                >
-                  {status === "approved" ? (
-                    <CheckCircle2 size={26} aria-hidden />
-                  ) : status === "rejected" ? (
-                    <XCircle size={26} aria-hidden />
-                  ) : (
-                    <Clock size={26} aria-hidden />
-                  )}
-                  <div>
-                    <p className="text-lg font-black leading-tight">
-                      {APPROVAL_ROLE_SHORT_LABELS[step]}
-                    </p>
-                    <p className="text-sm font-semibold">
-                      {status === "current"
-                        ? sent
-                          ? "נשלח וממתין לאישור"
-                          : "טרם נשלח"
-                        : trafficLightLabel(status)}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-            {requiredSteps.length === 0 ? (
-              <p className="text-sm text-text-secondary">האייטם לא דורש אישורי רבנות</p>
+      {isArticle ? null : (
+        <TitledPanel title="תוכן" tone="violet">
+          <SocialContent
+            concept={concept}
+            text={draftText}
+            onTextChange={setDraftText}
+            onSaveText={() => void saveText()}
+            onConceptChange={setConcept}
+            canEdit={canEdit}
+            saving={saving}
+          />
+        </TitledPanel>
+      )}
+
+      <TitledPanel title={isArticle ? "ציר אישורים" : "אישור דו״צ"} tone="amber">
+        <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0">
+            <ApprovalSteps item={concept} />
+            {concept.last_approval_note ? (
+              <p className="mt-3 rounded-xl bg-surface-2/70 px-3 py-2 text-sm text-text-secondary">
+                הערת המאשר: {concept.last_approval_note}
+              </p>
+            ) : null}
+            {concept.rejection_reason ? (
+              <p className="mt-3 rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-700 dark:text-rose-200">
+                נדחה על ידי {approverName(concept.rejected_at_step)}: {concept.rejection_reason}
+              </p>
             ) : null}
           </div>
-          {concept.last_approval_note ? (
-            <p className="mt-3 rounded-xl bg-surface-2/70 px-3 py-2 text-sm text-text-secondary">
-              הערת המאשר: {concept.last_approval_note}
-            </p>
-          ) : null}
-          {concept.rejection_reason ? (
-            <p className="mt-3 rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-700 dark:text-rose-200">
-              נדחה: {concept.rejection_reason}
-            </p>
-          ) : null}
-          <div className={canEdit ? "mt-4 grid gap-3 sm:grid-cols-2" : "hidden"}>
+          <div className={canEdit ? "grid gap-3" : "hidden"}>
             <button
               type="button"
-              disabled={saving || !isWaitingForApprover(concept)}
+              disabled={saving || !awaiting}
               onClick={() => void openApprovalWhatsApp()}
-              className="flex items-center gap-3 rounded-2xl bg-emerald-700 px-4 py-4 text-start text-white transition hover:brightness-110 disabled:opacity-40"
+              className={`${ACTION_BUTTON} bg-emerald-700`}
             >
-              <WhatsAppIcon size={28} />
-              <span className="flex-1 text-base font-extrabold leading-snug">
-                שלח לאישור בוואטסאפ לרבנות
+              <WhatsAppIcon size={26} />
+              <span className="flex-1">
+                {!awaiting
+                  ? requiredSteps.length === 0
+                    ? "לא נדרש אישור"
+                    : "כל האישורים התקבלו"
+                  : isRejected(concept) || concept.approval_dispatch_sent_at
+                    ? `שלח שוב ל${approverName(concept.approval_status)}`
+                    : `שלח אישור ל${approverName(concept.approval_status)}`}
               </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo-mador-omtz.png" alt="" className="h-10 w-10 object-contain" />
+              {isArticle ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/logo-mador-omtz.png" alt="" className="h-10 w-10 object-contain" />
+              ) : (
+                <SpokespersonBadge />
+              )}
             </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void sendDucInquiry()}
-              className="flex items-center gap-3 rounded-2xl bg-sky-800 px-4 py-4 text-start text-white transition hover:brightness-110 disabled:opacity-40"
-            >
-              <WhatsAppIcon size={28} />
-              <span className="flex-1 text-base font-extrabold leading-snug">
-                שלח תחקורים לדובר צה״ל
-              </span>
-              <span className="rounded-xl bg-white/20 px-2.5 py-1.5 text-sm font-black">דו״צ</span>
-            </button>
+            {isArticle ? (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void sendDucInquiry()}
+                className={`${ACTION_BUTTON} bg-sky-800`}
+              >
+                <WhatsAppIcon size={26} />
+                <span className="flex-1">שלח תחקורים לדו״צ</span>
+                <SpokespersonBadge />
+              </button>
+            ) : null}
           </div>
-        </TitledPanel>
-      ) : null}
+        </div>
+      </TitledPanel>
 
       {isArticle ? (
         <TitledPanel title="ביצוע" tone="sky">
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => setBriefingMode("view")}
-              className="inline-flex items-center gap-2 rounded-2xl bg-sky-700 px-5 py-3 text-base font-extrabold text-white transition hover:brightness-110"
-            >
-              <Eye size={20} aria-hidden />
-              ייצא תדרוך
-            </button>
-            <button
-              type="button"
-              onClick={() => setBriefingMode("send")}
-              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-base font-extrabold text-white transition hover:brightness-110"
-            >
-              <Send size={20} aria-hidden />
-              שלח תדרוך
-            </button>
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="text-base font-bold text-text-primary" id="briefed-label">
               המרואיינים תודרכו
             </span>
@@ -704,6 +672,26 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
               </Link>
             </p>
           ) : null}
+          </div>
+          <div className="grid gap-3">
+            <button
+              type="button"
+              onClick={() => setBriefingMode("view")}
+              className={`${ACTION_BUTTON} bg-sky-800`}
+            >
+              <Eye size={26} aria-hidden />
+              ייצא תדרוך
+            </button>
+            <button
+              type="button"
+              onClick={() => setBriefingMode("send")}
+              className={`${ACTION_BUTTON} bg-emerald-700`}
+            >
+              <Send size={26} aria-hidden />
+              שלח תדרוך
+            </button>
+          </div>
+          </div>
         </TitledPanel>
       ) : null}
 
@@ -731,7 +719,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         {canEdit && !concept.archived_at ? (
         <button
           type="button"
-          disabled={saving || (isArticle && !publishLink.trim())}
+          disabled={saving || !socialApproved || (isArticle && !publishLink.trim())}
           onClick={() => void publishAndArchive()}
           className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-base font-extrabold text-white transition hover:brightness-110 disabled:opacity-40"
         >
@@ -740,7 +728,10 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         </button>
         ) : null}
         <p className="mt-2 text-sm text-text-secondary">
-          {concept.archived_at ? "האייטם פורסם ונמצא בארכיון" : "האייטם ייסגר ויעבור לארכיון"}
+          {concept.archived_at ? "האייטם פורסם ונמצא בארכיון"
+            : socialApproved
+              ? "האייטם ייסגר ויעבור לארכיון"
+              : "אפשר לפרסם רק אחרי אישור דו״צ"}
         </p>
       </TitledPanel>
 
@@ -755,16 +746,10 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         {canEdit ? (
         <button
           type="button"
-          onClick={() =>
-            void dovrutFetch(`/api/dovrut/concepts/${conceptId}`, { method: "DELETE" })
-              .then(() => {
-                window.location.href = "/dovrut/recycle-bin";
-              })
-              .catch((error: Error) => setMessage(error.message))
-          }
+          onClick={() => void deleteItem()}
           className="rounded-lg px-2 py-2 text-sm font-semibold text-rose-700 hover:underline dark:text-rose-300"
         >
-          מחק לסל מחזור
+          מחיקת האייטם
         </button>
         ) : null}
       </div>
@@ -818,7 +803,6 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       {isArticle ? (
         <BriefingPrintSheet
           concept={concept}
-          notes={concept.notes ?? ""}
           interviewees={concept.interviewees ?? []}
           sections={briefingSections}
         />
@@ -827,13 +811,19 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
         <BriefingDialog
           mode={briefingMode}
           concept={concept}
-          notes={concept.notes ?? ""}
           interviewees={concept.interviewees ?? []}
           sections={briefingSections}
           onClose={closeBriefing}
         />
       ) : null}
     </div>
+  );
+}
+
+/** TODO: replace with the IDF spokesperson emblem once the team sends the file. */
+function SpokespersonBadge() {
+  return (
+    <span className="rounded-xl bg-white/20 px-2.5 py-1.5 text-sm font-black text-white">דו״צ</span>
   );
 }
 

@@ -13,7 +13,7 @@ export async function dovrutFetch<T>(input: RequestInfo | URL, init?: RequestIni
     ...init,
     cache: "no-store",
     headers: {
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(typeof init?.body === "string" ? { "Content-Type": "application/json" } : {}),
       ...init?.headers,
     },
   });

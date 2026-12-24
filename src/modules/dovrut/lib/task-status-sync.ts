@@ -81,6 +81,9 @@ export async function syncConceptFromTaskStatus(
   // An item can have many tasks; only the one linked to it by hand moves its status.
   if (concept.linked_task_id !== taskId) return;
 
+  // A social item moves only by the spokesperson's approval.
+  if (concept.type === "social_media") return;
+
   const currentWork = resolveConceptWork(concept);
   const previous = options?.previousStatus ?? null;
 

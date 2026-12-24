@@ -58,6 +58,15 @@ export function toDateInputValue(value: string | Date | null | undefined): strin
   return (value instanceof Date ? value.toISOString() : value).slice(0, 10);
 }
 
+/** Stored one per line; in a sentence they are separated by commas. */
+export function joinRoles(roles: string): string {
+  return roles
+    .split("\n")
+    .map((role) => role.trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
 export function buildInquiryParagraph(subject: DovrutInquirySubject): string {
   const age = subject.birth_date
     ? ageFromBirthDate(toDateInputValue(subject.birth_date))
@@ -75,7 +84,7 @@ export function buildInquiryParagraph(subject: DovrutInquirySubject): string {
   if (subject.family_status) parts.push(`מצב משפחתי: ${subject.family_status}`);
   if (subject.enlistment_year) parts.push(`גויס ב־${subject.enlistment_year}`);
   if (years != null) parts.push(`בתפקיד כ־${years} שנים`);
-  if (subject.previous_roles) parts.push(`תפקידים קודמים: ${subject.previous_roles}`);
+  if (subject.previous_roles) parts.push(`תפקידים קודמים: ${joinRoles(subject.previous_roles)}`);
   if (subject.bio?.trim()) parts.push(subject.bio.trim());
 
   return parts.join(". ").replace(/\.\s*\./g, ".") + (parts.length ? "." : "");
@@ -98,7 +107,7 @@ export function buildInquiryCopyText(subject: DovrutInquirySubject): string {
     subject.family_status ? `מצב משפחתי: ${subject.family_status}` : null,
     subject.enlistment_year ? `שנת גיוס: ${subject.enlistment_year}` : null,
     years != null ? `שנים בתפקיד: ${years}` : null,
-    subject.previous_roles ? `תפקידים קודמים: ${subject.previous_roles}` : null,
+    subject.previous_roles ? `תפקידים קודמים: ${joinRoles(subject.previous_roles)}` : null,
     subject.bio?.trim() ? `ביוגרפיה:\n${subject.bio.trim()}` : null,
     subject.notes?.trim() ? `הערות: ${subject.notes.trim()}` : null,
   ]

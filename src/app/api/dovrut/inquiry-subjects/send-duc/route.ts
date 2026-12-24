@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   if (people.length === 0) {
     return NextResponse.json({ error: "לא נמצאו גורמים" }, { status: 404 });
   }
-  const text = buildDucMessage(["*תחקורים לדו״צ*"], people);
+  const text = buildDucMessage(["*תחקורי גורמים:*"], people);
   const { phones } = await new DovrutWorkflowSettingsService().get();
   const phone = phones.idf_spokesperson.trim();
   return NextResponse.json({

@@ -15,14 +15,12 @@ export type BriefingSection = {
  */
 export function BriefingPrintSheet({
   concept,
-  notes,
   interviewees,
   sections,
   variant = "print",
   ref,
 }: {
   concept: DovrutConcept;
-  notes: string;
   interviewees: string[];
   sections: BriefingSection[];
   /** print = hidden until window.print; screen = shown in the modal, and the source of the PDF */
@@ -67,13 +65,6 @@ export function BriefingPrintSheet({
         </div>
       </header>
 
-      {concept.details?.trim() ? (
-        <section className="briefing-print__card briefing-print__card--details">
-          <h2 className="briefing-print__h2">על האייטם</h2>
-          <p className="briefing-print__body">{concept.details}</p>
-        </section>
-      ) : null}
-
       {groups.map(({ kind, heading }) => {
         const own = sections.filter((section) => section.kind === kind);
         if (own.length === 0) return null;
@@ -107,13 +98,6 @@ export function BriefingPrintSheet({
         <p className="briefing-print__muted">
           אין עדיין מסרים לקהלים ולתחומים של האייטם. מוסיפים אותם במסך ״מסרים״.
         </p>
-      ) : null}
-
-      {notes.trim() ? (
-        <section className="briefing-print__card briefing-print__card--notes">
-          <h2 className="briefing-print__h2">דגשים</h2>
-          <p className="briefing-print__body">{notes}</p>
-        </section>
       ) : null}
     </section>
   );

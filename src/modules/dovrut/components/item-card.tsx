@@ -6,6 +6,7 @@ import {
   itemStatusClass,
   itemStatusLabel,
   itemWorkStatus,
+  socialKindLabel,
 } from "@/modules/dovrut/lib/item-display";
 import { domainLabel } from "@/modules/dovrut/lib/use-message-groups";
 import type { DovrutConcept } from "@/modules/dovrut/types";
@@ -36,9 +37,27 @@ export function ItemTags({ item }: { item: DovrutConcept }) {
   );
 }
 
-export function ItemCard({ item, compact = false }: { item: DovrutConcept; compact?: boolean }) {
+export function SocialKindBadge({ item }: { item: DovrutConcept }) {
+  const kind = socialKindLabel(item);
+  if (!kind) return null;
+  return (
+    <span className="ms-2 inline-block rounded-lg bg-pink-500/12 px-2 py-0.5 align-middle text-xs font-extrabold text-pink-800 dark:text-pink-200">
+      {kind}
+    </span>
+  );
+}
+
+export function ItemCard({
+  item,
+  compact = false,
+  showProject = !compact,
+}: {
+  item: DovrutConcept;
+  compact?: boolean;
+  showProject?: boolean;
+}) {
   const meta = [
-    compact ? null : item.project_name,
+    showProject ? item.project_name : null,
     item.media_outlet ? `מערכת: ${item.media_outlet}` : null,
     item.interviewer ? `מראיין: ${item.interviewer}` : null,
   ].filter(Boolean);
@@ -51,6 +70,7 @@ export function ItemCard({ item, compact = false }: { item: DovrutConcept; compa
         <div className="min-w-0 flex-1">
           <p className="break-words text-base font-extrabold leading-snug text-text-primary">
             {item.name}
+            <SocialKindBadge item={item} />
           </p>
           {meta.length > 0 ? (
             <p className="mt-0.5 break-words text-xs text-text-muted">{meta.join(" · ")}</p>
@@ -67,7 +87,7 @@ export function ItemCard({ item, compact = false }: { item: DovrutConcept; compa
         <div className="mt-3 border-t border-black/5 pt-3 dark:border-white/10">
           <WorkStatusTimeline
             currentStatus={itemWorkStatus(item)}
-            withApprovals={item.type === "article_interview"}
+            type={item.type}
             size="compact"
             readOnly
           />

@@ -7,11 +7,12 @@ import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import { isWaitingForBriefing, itemWorkStatus } from "@/modules/dovrut/lib/item-display";
 import { useDovrutMutatedReload } from "@/modules/dovrut/lib/use-dovrut-reload";
 import { fieldClass, pillActiveClass, pillIdleClass } from "@/modules/dovrut/lib/ui";
+import { searchKey } from "@/modules/dovrut/lib/text";
 import type { DovrutConcept } from "@/modules/dovrut/types";
 
 const FILTERS = [
   { id: "active", label: "פעילים" },
-  { id: "briefing", label: "ממתינים לתדרוך" },
+  { id: "briefing", label: "לא תודרכו" },
   { id: "publish", label: "ממתינים לפרסום" },
   { id: "drafts", label: "טיוטות" },
   { id: "archived", label: "ארכיון" },
@@ -58,13 +59,13 @@ export function DovrutConceptsPage() {
   useDovrutMutatedReload(load);
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = searchKey(query);
     return concepts.filter((item) => {
       if (filter === "briefing" && !isWaitingForBriefing(item)) return false;
       if (filter === "publish" && itemWorkStatus(item) !== "waiting_publish") return false;
       if (!q) return true;
       return [item.name, item.project_name, item.interviewer, item.media_outlet].some((value) =>
-        (value ?? "").toLowerCase().includes(q),
+        searchKey(value).includes(q),
       );
     });
   }, [concepts, query, filter]);
@@ -73,7 +74,7 @@ export function DovrutConceptsPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
       <div>
         <h1 className="text-2xl font-black text-text-primary">אייטמים</h1>
-        <p className="mt-1 text-sm text-text-secondary">כתבות, ראיונות ורשתות</p>
+        <p className="mt-1 text-sm text-text-secondary">כתבות, ראיונות וסושיאל</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((item) => (

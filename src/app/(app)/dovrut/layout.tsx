@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { DashboardAmbientBackground } from "@/components/main-tabs/dashboard-ambient-background";
+import { ParentDonePrompt } from "@/modules/dovrut/components/parent-done-prompt";
 import { DovrutAccessService } from "@/modules/dovrut/services/access.service";
 
 const APPROVER_PREFIXES = ["/dovrut/approvals", "/dovrut/approval/"];
@@ -29,6 +30,7 @@ export default async function DovrutLayout({ children }: { children: ReactNode }
       <div className="relative z-[1] flex min-h-full min-w-0 flex-1 flex-col">
         {children}
       </div>
+      <ParentDonePrompt />
     </div>
   );
 }

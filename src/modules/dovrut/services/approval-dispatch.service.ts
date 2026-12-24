@@ -1,4 +1,9 @@
-import { itemWorkStatus } from "@/modules/dovrut/lib/item-display";
+import {
+  isSocialContentMissing,
+  isVideoItem,
+  itemWorkStatus,
+  socialKindLabel,
+} from "@/modules/dovrut/lib/item-display";
 import { AppUrls } from "@/lib/urls/app-urls";
 import { APPROVAL_STATUS_LABELS } from "@/modules/dovrut/lib/approval-flows";
 import { shortBlurb } from "@/modules/dovrut/lib/text";
@@ -19,6 +24,8 @@ function phoneForStep(step: DovrutApprovalStatus, phones: DovrutWorkflowPhones):
       return phones.deputy_commander;
     case "waiting_chief_rabbi":
       return phones.chief_rabbi;
+    case "waiting_spokesperson_officer":
+      return phones.idf_spokesperson;
     default:
       return "";
   }
@@ -35,9 +42,8 @@ export class DovrutApprovalDispatchService {
 
   public async dispatch(conceptIds: string[], createdBy: string) {
     const ids = [...new Set(conceptIds)];
-    const rows = await Promise.all(ids.map((id) => this.concepts.getById(id)));
-    const items = rows.filter(
-      (row): row is DovrutConcept => Boolean(row && !row.deleted_at && !row.archived_at),
+    const items = (await this.concepts.getByIds(ids)).filter(
+      (row) => !row.deleted_at && !row.archived_at,
     );
     if (items.some((item) => itemWorkStatus(item) === "approved")) {
       throw new DovrutDispatchError("אחד האייטמים כבר פורסם");
@@ -49,6 +55,15 @@ export class DovrutApprovalDispatchService {
     if (!step || step === "approved") throw new DovrutDispatchError("אין שלב אישור פעיל");
     if (items.some((item) => item.approval_status !== step)) {
       throw new DovrutDispatchError("אפשר לשלוח יחד רק אייטמים שממתינים לאותו מאשר");
+    }
+
+    const empty = items.find(isSocialContentMissing);
+    if (empty) {
+      throw new DovrutDispatchError(
+        isVideoItem(empty)
+          ? `חסר קובץ וידאו באייטם ״${empty.name}״`
+          : `חסר טקסט לפוסט באייטם ״${empty.name}״`,
+      );
     }
 
     const link = await new DovrutApprovalTokenService().createBatch(ids, step, createdBy);
@@ -84,8 +99,10 @@ export class DovrutApprovalDispatchService {
 
   private itemLines(item: DovrutConcept): string[] {
     const interviewees = (item.interviewees ?? []).filter(Boolean);
+    const kind = socialKindLabel(item);
     return [
-      shortBlurb(item.details, 160),
+      kind ? `סוג: ${kind}` : "",
+      shortBlurb(item.type === "social_media" ? item.draft_text : item.details, 160),
       interviewees.length > 0 ? `מרואיינים: ${interviewees.join(", ")}` : "",
     ].filter(Boolean);
   }

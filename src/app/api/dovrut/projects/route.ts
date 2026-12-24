@@ -10,6 +10,7 @@ const createSchema = z.object({
   name: z.string().min(1),
   description: z.string().nullable().optional(),
   target_audiences: z.array(z.string()).optional(),
+  domains: z.array(z.string().trim().min(1)).optional(),
   status: z.enum(["active", "completed", "on_hold", "draft"]).optional(),
   campaign_id: z.string().uuid().nullable().optional(),
 });

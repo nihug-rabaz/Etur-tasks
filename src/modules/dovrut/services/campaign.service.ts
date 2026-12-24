@@ -66,41 +66,45 @@ export class DovrutCampaignService extends BaseService {
     return rows[0] ?? null;
   }
 
-  // Soft-delete campaign to draft and move linked projects to draft for 30-day restore.
+  /** Every project ended or was deleted, and the campaign is still open. */
+  public async isDone(id: string): Promise<boolean> {
+    const db = this.getDb();
+    const rows = await db<{ done: boolean }[]>`
+      select count(p.id) > 0
+        and count(p.id) filter (where p.deleted_at is null and p.status <> 'completed') = 0 as done
+      from dovrut_campaigns c
+      left join dovrut_projects p on p.campaign_id = c.id
+      where c.id = ${id} and c.deleted_at is null and c.status <> 'completed'
+    `;
+    return Boolean(rows[0]?.done);
+  }
+
+  /** Its projects keep their status: until it is restored they are shown without a campaign. */
   public async softDelete(id: string): Promise<boolean> {
     const db = this.getDb();
     const rows = await db<{ id: string }[]>`
       update dovrut_campaigns
-      set status = 'draft', deleted_at = now(), updated_at = now()
+      set deleted_at = now(), updated_at = now()
       where id = ${id} and deleted_at is null
       returning id
     `;
-    if (rows.length === 0) return false;
-    await db`
-      update dovrut_projects
-      set status = 'draft', updated_at = now()
-      where campaign_id = ${id} and deleted_at is null and status <> 'draft'
-    `;
-    return true;
+    return rows.length > 0;
   }
 
   public async restore(id: string): Promise<boolean> {
     const db = this.getDb();
     const rows = await db<{ id: string }[]>`
       update dovrut_campaigns
-      set deleted_at = null, status = 'active', updated_at = now()
+      set deleted_at = null,
+          -- Deleting used to turn a campaign into a draft.
+          status = case when status = 'draft' then 'active' else status end,
+          updated_at = now()
       where id = ${id}
         and deleted_at is not null
         and deleted_at > now() - (${RESTORE_WINDOW_DAYS}::int * interval '1 day')
       returning id
     `;
-    if (rows.length === 0) return false;
-    await db`
-      update dovrut_projects
-      set status = 'active', updated_at = now()
-      where campaign_id = ${id} and deleted_at is null and status = 'draft'
-    `;
-    return true;
+    return rows.length > 0;
   }
 
   public async purge(id: string): Promise<boolean> {

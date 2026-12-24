@@ -7,8 +7,10 @@ import {
   buildApprovalFlow,
   type ApprovalRequirementFlags,
 } from "@/modules/dovrut/lib/approval-flows";
+import { isSocialContentMissing } from "@/modules/dovrut/lib/item-display";
 import type { DovrutListScope } from "@/modules/dovrut/lib/record-scope";
 import { DovrutApprovalTokenService } from "@/modules/dovrut/services/approval-token.service";
+import { DovrutFileService } from "@/modules/dovrut/services/file.service";
 import { DovrutProjectService } from "@/modules/dovrut/services/project.service";
 import { ModuleRoleService } from "@/shared/services/module-role.service";
 import { OneSignalService } from "@/services/onesignal.service";
@@ -32,6 +34,34 @@ function flagsFromConcept(concept: Pick<
   };
 }
 
+/** A rule of the process was broken; the message is shown to the user. */
+export class DovrutRuleError extends Error {}
+
+/** Someone else changed the item since it was read. */
+export class DovrutConflictError extends DovrutRuleError {
+  constructor() {
+    super("האייטם השתנה בינתיים. בדקו אותו שוב במסך מעודכן.");
+  }
+}
+
+const UPDATE_ATTEMPTS = 3;
+
+function sameVersion(a: string | Date, b: string | Date): boolean {
+  return new Date(a).getTime() === new Date(b).getTime();
+}
+
+/** Social items from before the IDF spokesperson step have no approval status: they still need one. */
+function withApprovalStep<T extends DovrutConcept>(row: T): T {
+  if (row.type !== "social_media" || row.approval_status) return row;
+  if (row.work_status_social === "approved") return { ...row, approval_status: "approved" };
+  // Not sent to anyone yet, whatever station it had reached before approvals were added.
+  return {
+    ...row,
+    approval_status: getInitialApprovalStatus(row),
+    work_status_social: "planning",
+  };
+}
+
 export class DovrutConceptService extends BaseService {
   public async list(filters?: {
     projectId?: string;
@@ -45,10 +75,10 @@ export class DovrutConceptService extends BaseService {
     const projectId = filters?.projectId || null;
     const type = filters?.type ?? null;
     const approvalStatus = filters?.approvalStatus ?? null;
-    return db<DovrutConcept[]>`
+    const rows = await db<DovrutConcept[]>`
       select c.*, p.name as project_name
       from dovrut_concepts c
-      left join dovrut_projects p on p.id = c.project_id
+      left join dovrut_projects p on p.id = c.project_id and p.deleted_at is null
       where (${projectId}::uuid is null or c.project_id = ${projectId})
         and (${type}::text is null or c.type = ${type})
         and (${approvalStatus}::text is null or c.approval_status = ${approvalStatus})
@@ -72,6 +102,7 @@ export class DovrutConceptService extends BaseService {
         )
       order by c.updated_at desc
     `;
+    return rows.map(withApprovalStep);
   }
 
   public async getById(id: string): Promise<DovrutConcept | null> {
@@ -79,11 +110,25 @@ export class DovrutConceptService extends BaseService {
     const rows = await db<DovrutConcept[]>`
       select c.*, p.name as project_name
       from dovrut_concepts c
-      left join dovrut_projects p on p.id = c.project_id
+      left join dovrut_projects p on p.id = c.project_id and p.deleted_at is null
       where c.id = ${id}
       limit 1
     `;
-    return rows[0] ?? null;
+    return rows[0] ? withApprovalStep(rows[0]) : null;
+  }
+
+  /** In the order of the ids; missing items are left out. */
+  public async getByIds(ids: string[]): Promise<DovrutConcept[]> {
+    if (ids.length === 0) return [];
+    const db = this.getDb();
+    const rows = await db<DovrutConcept[]>`
+      select c.*, p.name as project_name
+      from dovrut_concepts c
+      left join dovrut_projects p on p.id = c.project_id and p.deleted_at is null
+      where c.id = any(${ids}::uuid[])
+    `;
+    const byId = new Map(rows.map((row) => [row.id, withApprovalStep(row)]));
+    return ids.flatMap((id) => byId.get(id) ?? []);
   }
 
   public async create(
@@ -124,7 +169,7 @@ export class DovrutConceptService extends BaseService {
         input.requires_deputy_commander ?? DEFAULT_APPROVAL_FLAGS.requires_deputy_commander,
       requires_branch_head: input.requires_branch_head ?? DEFAULT_APPROVAL_FLAGS.requires_branch_head,
     };
-    const approvalStatus = isArticle ? getInitialApprovalStatus(flags) : null;
+    const approvalStatus = getInitialApprovalStatus({ type: input.type, ...flags });
     const needsBriefing = input.needs_briefing ?? true;
     const audiences =
       input.target_audiences?.length
@@ -195,13 +240,27 @@ export class DovrutConceptService extends BaseService {
     await db`
       update dovrut_concepts
       set approval_dispatch_sent_at = now(),
+          -- A draft is missing from the work screens, so it cannot wait for an approval.
+          is_draft = false,
+          rejected_at_step = null,
+          rejection_reason = null,
           work_status_article = case
             when type = 'article_interview'
               and coalesce(work_status_article, 'planning') = 'planning' then 'waiting_approvals'
             else work_status_article
           end,
+          work_status_social = case
+            when type = 'social_media' then 'waiting_approvals'
+            else work_status_social
+          end,
+          approval_status = coalesce(
+            approval_status,
+            case when type = 'social_media' then 'waiting_spokesperson_officer' end
+          ),
           updated_at = now()
       where id = ${id} and deleted_at is null
+        -- Approved a moment ago through an earlier link: nothing is waiting any more.
+        and approval_status is distinct from 'approved'
     `;
     return this.getById(id);
   }
@@ -211,11 +270,35 @@ export class DovrutConceptService extends BaseService {
     patch: Partial<DovrutConcept>,
     actorName: string,
     actorEmail?: string | null,
+    /** The version the caller decided on. Without it, a change in between is merged. */
+    expectedVersion?: string,
   ): Promise<DovrutConcept | null> {
-    const existing = await this.getById(id);
-    if (!existing) return null;
+    for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt += 1) {
+      const existing = await this.getById(id);
+      if (!existing) return null;
+      if (expectedVersion && !sameVersion(existing.updated_at, expectedVersion)) break;
+      const updated = await this.tryUpdate(existing, patch, actorName, actorEmail);
+      if (updated) return updated;
+    }
+    throw new DovrutConflictError();
+  }
+
+  /** Writes every column, so it returns null when the row is no longer the one that was read. */
+  private async tryUpdate(
+    existing: DovrutConcept,
+    patch: Partial<DovrutConcept>,
+    actorName: string,
+    actorEmail?: string | null,
+  ): Promise<DovrutConcept | null> {
+    const id = existing.id;
+    const version = new Date(existing.updated_at).toISOString();
     const recalculated = this.recalculateApproval(existing, patch);
     if (recalculated) patch = { ...patch, ...recalculated };
+    const contentReset = this.resetSocialApproval(existing, patch);
+    if (contentReset) patch = { ...patch, ...contentReset };
+    this.requireSocialApproval(existing, patch);
+    // Before the new content is saved, so an open link cannot approve it.
+    if (contentReset) await new DovrutApprovalTokenService().closeOpenTokens(id);
     const db = this.getDb();
     const nextLink =
       existing.type === "social_media"
@@ -314,8 +397,12 @@ export class DovrutConceptService extends BaseService {
         },
         updated_at = now()
       where id = ${id}
+        -- The version went through a JS date, which drops the microseconds.
+        and updated_at between ${version}::timestamptz - interval '2 milliseconds'
+          and ${version}::timestamptz + interval '2 milliseconds'
       returning *
     `;
+    if (!rows[0]) return null;
     if (
       patch.linked_task_id !== undefined &&
       patch.linked_task_id !== existing.linked_task_id
@@ -330,7 +417,7 @@ export class DovrutConceptService extends BaseService {
       user_name: actorName,
       user_email: actorEmail ?? null,
     });
-    return rows[0] ? this.withProjectName(rows[0], existing.project_name) : null;
+    return this.withProjectName(rows[0], existing.project_name);
   }
 
   public async updateWorkStatus(
@@ -342,6 +429,44 @@ export class DovrutConceptService extends BaseService {
   ): Promise<DovrutConcept | null> {
     // Prefer setWorkStatus so waiting_approvals seeds approval_status + task sync.
     return this.setWorkStatus(id, status, actorName, actorEmail, options);
+  }
+
+  /** The spokesperson approves the exact post or video, so changing it asks for a new approval. */
+  private resetSocialApproval(
+    existing: DovrutConcept,
+    patch: Partial<DovrutConcept>,
+  ): Partial<DovrutConcept> | null {
+    if (existing.type !== "social_media" || existing.work_status_social === "approved") return null;
+    const changed =
+      (patch.draft_text !== undefined &&
+        (patch.draft_text ?? "").trim() !== (existing.draft_text ?? "").trim()) ||
+      (patch.content_type !== undefined && patch.content_type !== existing.content_type) ||
+      (patch.draft_videos !== undefined &&
+        patch.draft_videos.join() !== (existing.draft_videos ?? []).join());
+    if (!changed) return null;
+    if (!existing.approval_dispatch_sent_at && existing.approval_status !== "approved") return null;
+    return {
+      approval_status: getInitialApprovalStatus(existing),
+      approval_dispatch_sent_at: null,
+      last_approval_note: null,
+      work_status_social: "planning",
+    };
+  }
+
+  private requireSocialApproval(existing: DovrutConcept, patch: Partial<DovrutConcept>): void {
+    if (existing.type !== "social_media") return;
+    if (
+      patch.approval_status === "approved" &&
+      existing.approval_status !== "approved" &&
+      isSocialContentMissing({ ...existing, ...patch })
+    ) {
+      throw new DovrutRuleError("אין עדיין תוכן לאשר: חסר טקסט או סרטון");
+    }
+    const next = patch.work_status_social;
+    if (next !== "waiting_publish" && next !== "production" && next !== "approved") return;
+    if (existing.work_status_social === next) return;
+    if ((patch.approval_status ?? existing.approval_status) === "approved") return;
+    throw new DovrutRuleError("אי אפשר להתקדם לפני אישור דו״צ");
   }
 
   /** Keeps the current approver valid when the list of required approvers is edited. */
@@ -428,6 +553,7 @@ export class DovrutConceptService extends BaseService {
 
   public async purge(id: string): Promise<boolean> {
     const db = this.getDb();
+    await new DovrutFileService().removeOthers(id, null);
     const rows = await db<{ id: string }[]>`
       delete from dovrut_concepts where id = ${id} returning id
     `;
@@ -465,6 +591,8 @@ export class DovrutConceptService extends BaseService {
     rejectionReason?: string;
     /** The caller sends one notification for several items. */
     skipNotify?: boolean;
+    /** updated_at of the item as the approver saw it. */
+    expectedVersion?: string;
     actorName: string;
     actorEmail?: string | null;
   }): Promise<DovrutConcept> {
@@ -474,14 +602,17 @@ export class DovrutConceptService extends BaseService {
     if (!concept) throw new Error("Concept not found");
     if (concept.deleted_at) throw new Error("Concept deleted");
     if (concept.archived_at) throw new Error("Concept archived");
-    if (concept.type !== "article_interview") throw new Error("Concept has no approval flow");
     if (concept.approval_status !== input.approvalStep) {
       throw new Error("Approval step mismatch");
     }
-    const flags = flagsFromConcept(concept);
+    if (input.expectedVersion && !sameVersion(concept.updated_at, input.expectedVersion)) {
+      throw new DovrutConflictError();
+    }
+    const workField =
+      concept.type === "social_media" ? "work_status_social" : "work_status_article";
 
     if (input.action === "approve") {
-      const next = getNextApprovalStatus(flags, input.approvalStep);
+      const next = getNextApprovalStatus(concept, input.approvalStep);
       if (!next) throw new Error("Already fully approved");
       const patch: Partial<DovrutConcept> = {
         approval_status: next,
@@ -489,13 +620,22 @@ export class DovrutConceptService extends BaseService {
         rejected_at_step: "",
         last_approval_note: notes || null,
       };
-      // Full chain approved → ביצוע (production), not פורסם
+      // Full chain approved → ביצוע (production), not פורסם. Social items have no briefing.
       if (next === "approved") {
-        patch.work_status_article = concept.briefing_done_at ? "waiting_publish" : "production";
+        patch[workField] =
+          concept.type === "social_media" || concept.briefing_done_at
+            ? "waiting_publish"
+            : "production";
       } else if (concept.work_status_article === "planning") {
         patch.work_status_article = "waiting_approvals";
       }
-      const updated = await this.update(concept.id, patch, input.actorName, input.actorEmail);
+      const updated = await this.update(
+        concept.id,
+        patch,
+        input.actorName,
+        input.actorEmail,
+        concept.updated_at,
+      );
       await new DovrutApprovalTokenService().closeOpenTokens(concept.id);
       await this.writeLog({
         concept_id: concept.id,
@@ -520,22 +660,22 @@ export class DovrutConceptService extends BaseService {
 
     const rejectionReason = input.rejectionReason?.trim() || notes || "נדחה ללא הערה";
 
-    const reset = getInitialApprovalStatus(flags);
+    // Stays with the approver who rejected it; earlier approvals are kept.
     const updated = await this.update(
       concept.id,
       {
-        approval_status: reset,
-        work_status_article: "planning",
+        [workField]: "waiting_approvals",
         rejection_reason: rejectionReason,
         rejected_at_step: input.approvalStep,
         last_rejection_date: new Date().toISOString(),
         last_approval_note: null,
-        // Back to the first approver: it has to be sent again.
+        // It has to be sent to the same approver again.
         approval_dispatch_sent_at: null,
         briefing_done_at: null,
       },
       input.actorName,
       input.actorEmail,
+      concept.updated_at,
     );
     await new DovrutApprovalTokenService().closeOpenTokens(concept.id);
     await this.writeLog({
@@ -544,7 +684,7 @@ export class DovrutConceptService extends BaseService {
       action_type: "approval_changed",
       field_changed: "approval_status",
       old_value: input.approvalStep,
-      new_value: reset,
+      new_value: input.approvalStep,
       details: `דחייה: ${rejectionReason}`,
       user_name: input.actorName,
       user_email: input.actorEmail ?? null,
@@ -589,6 +729,9 @@ export class DovrutConceptService extends BaseService {
   ): Promise<DovrutConcept | null> {
     const existing = await this.getById(id);
     if (!existing || existing.deleted_at) return null;
+    if (existing.type === "social_media" && existing.approval_status !== "approved") {
+      throw new DovrutRuleError("אי אפשר לפרסם לפני אישור דו״צ");
+    }
     const trimmed = link?.trim() ?? "";
     if (existing.type === "article_interview" && !trimmed) throw new Error("יש להזין קישור לפרסום");
     const archived_at = new Date().toISOString();
@@ -646,12 +789,15 @@ export class DovrutConceptService extends BaseService {
       const path =
         concepts.length === 1
           ? `/dovrut/items/${concepts[0].id}`
-          : "/dovrut/items?filter=briefing";
+          : `/dovrut/items?filter=${concepts[0].type === "social_media" ? "publish" : "briefing"}`;
       const url = origin ? `${origin}${path}` : undefined;
+      const social = concepts.every((concept) => concept.type === "social_media");
       const text = [
-        "דוברות · אושר לביצוע",
+        social ? "דוברות · אושר לפרסום" : "דוברות · אושר לביצוע",
         concepts.map((concept) => concept.name).join(" · "),
-        "כל שלבי האישור הושלמו — ניתן להמשיך לתדרוך.",
+        social
+          ? "הדו״צ אישר — ניתן לפרסם."
+          : "כל שלבי האישור הושלמו — ניתן להמשיך לתדרוך.",
       ].join("\n");
       await new OneSignalService().sendDirectMessages(adminIds, text, url);
     } catch (error) {
@@ -734,7 +880,7 @@ export class DovrutConceptService extends BaseService {
     if (existing.type === "article_interview") {
       const patch: Partial<DovrutConcept> = { work_status_article: status };
       if (status === "waiting_approvals" && !existing.approval_status) {
-        patch.approval_status = getInitialApprovalStatus(flagsFromConcept(existing));
+        patch.approval_status = getInitialApprovalStatus(existing);
       }
       // Moved back before "ממתין לפרסום": the briefing has to be marked again.
       if (existing.work_status_article === "waiting_publish" && status !== "approved") {

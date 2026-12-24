@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { DovrutAccessService } from "@/modules/dovrut/services/access.service";
-import { DovrutConceptService } from "@/modules/dovrut/services/concept.service";
+import { DovrutConceptService, DovrutRuleError } from "@/modules/dovrut/services/concept.service";
 import type { DovrutWorkStatus } from "@/modules/dovrut/types";
 
 const workStatus = z.enum(["planning", "production", "waiting_approvals", "waiting_publish", "approved"]);
@@ -42,7 +42,6 @@ const updateSchema = z.object({
   content_type: z.enum(["carousel", "video", "image", "reels", "text"]).nullable().optional(),
   draft_text: z.string().nullable().optional(),
   draft_images: z.array(z.string()).optional(),
-  draft_videos: z.array(z.string()).optional(),
   partners: z.array(z.string()).optional(),
   briefing_done_at: z.string().datetime().nullable().optional(),
   archived_at: z.string().datetime().nullable().optional(),
@@ -72,10 +71,18 @@ export async function GET(
   return NextResponse.json({ concept, item: concept, activity });
 }
 
-export async function PUT(
-  request: Request,
-  context: { params: Promise<{ id: string }> },
-) {
+export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    return await updateItem(request, context);
+  } catch (error) {
+    if (error instanceof DovrutRuleError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    throw error;
+  }
+}
+
+async function updateItem(request: Request, context: { params: Promise<{ id: string }> }) {
   const accessService = new DovrutAccessService();
   const access = await accessService.requireDovrutAccess();
   if ("error" in access) {
@@ -105,7 +112,7 @@ export async function PUT(
   if (parsed.data.mark_briefing_done !== undefined) {
     const current = await service.getById(id);
     if (current?.type === "social_media") {
-      return NextResponse.json({ error: "באייטם של רשתות אין תדרוך" }, { status: 400 });
+      return NextResponse.json({ error: "באייטם סושיאל אין תדרוך" }, { status: 400 });
     }
     const concept = await service.setBriefingDone(
       id,
@@ -162,6 +169,13 @@ export async function PUT(
   }
   if (existing?.type === "social_media") {
     patch.link = null;
+  }
+  if (
+    patch.approval_status === "approved" &&
+    existing?.type === "social_media" &&
+    existing.approval_status !== "approved"
+  ) {
+    patch.work_status_social = "waiting_publish";
   }
   // Admin force to fully approved → same outcome as רבצ״ר final: ביצוע + notify
   if (

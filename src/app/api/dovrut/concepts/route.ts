@@ -30,7 +30,6 @@ const createSchema = z.object({
   content_type: z.enum(["carousel", "video", "image", "reels", "text"]).nullable().optional(),
   draft_text: z.string().nullable().optional(),
   draft_images: z.array(z.string()).optional(),
-  draft_videos: z.array(z.string()).optional(),
   partners: z.array(z.string()).optional(),
 });
 
@@ -66,6 +65,9 @@ export async function POST(request: Request) {
   }
   const data = parsed.data;
   if (data.type === "social_media") {
+    if (!data.content_type) {
+      return NextResponse.json({ error: "יש לבחור פוסט או סרטון" }, { status: 400 });
+    }
     data.link = null;
   }
   const concept = await new DovrutConceptService().create(

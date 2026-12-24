@@ -1,8 +1,8 @@
 "use client";
 
 import { Check, Clock } from "lucide-react";
-import { WORK_STATUS_LABELS, WORK_STATUS_ORDER } from "@/modules/dovrut/lib/approval-flows";
-import type { DovrutWorkStatus } from "@/modules/dovrut/types";
+import { WORK_STATUS_LABELS, workStationsOf } from "@/modules/dovrut/lib/approval-flows";
+import type { DovrutConceptType, DovrutWorkStatus } from "@/modules/dovrut/types";
 
 type TimelineSize = "default" | "compact";
 
@@ -12,19 +12,16 @@ export function WorkStatusTimeline({
   disabled = false,
   size = "default",
   readOnly = false,
-  withApprovals = true,
+  type,
 }: {
   currentStatus: DovrutWorkStatus | null | undefined;
   onStatusChange?: (status: DovrutWorkStatus) => void;
   disabled?: boolean;
   size?: TimelineSize;
   readOnly?: boolean;
-  /** False for social items: they have no approvals, so that station is not shown. */
-  withApprovals?: boolean;
+  type: DovrutConceptType;
 }) {
-  const statuses = WORK_STATUS_ORDER.filter(
-    (status) => withApprovals || status !== "waiting_approvals" || currentStatus === status,
-  );
+  const statuses = workStationsOf(type);
   // A published item ("approved") is past the last station, so every station is done.
   const currentIndex =
     currentStatus === "approved"

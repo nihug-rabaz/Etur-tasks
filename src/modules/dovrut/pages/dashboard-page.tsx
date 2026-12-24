@@ -1,13 +1,16 @@
 "use client";
 
-import { BellRing, ClipboardCheck, FolderKanban, Megaphone, Newspaper } from "lucide-react";
+import { BellRing, FolderKanban, Megaphone, MessageSquareText, Newspaper, Send } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CampaignBand } from "@/modules/dovrut/components/campaign-band";
 import { DovrutDashboardSearch } from "@/modules/dovrut/components/dovrut-dashboard-search";
-import { ProjectAccordion } from "@/modules/dovrut/components/project-accordion";
+import { EntityActions } from "@/modules/dovrut/components/entity-actions";
+import { ItemColumns, ProjectAccordion } from "@/modules/dovrut/components/project-accordion";
 import {
   APPROVAL_ROLE_SHORT_LABELS,
   APPROVAL_TRAFFIC_STEPS,
+  isRejected,
 } from "@/modules/dovrut/lib/approval-traffic-light";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import {
@@ -33,7 +36,7 @@ export function DovrutDashboardPage() {
         dovrutFetch<{ concepts: DovrutConcept[] }>("/api/dovrut/concepts?activeOnly=1"),
       ]);
       setCampaigns(campaignsData.campaigns.filter((row) => row.status === "active"));
-      setProjects(projectsData.projects.filter((row) => row.status === "active" && !row.deleted_at));
+      setProjects(projectsData.projects);
       setConcepts(conceptsData.concepts);
       setError("");
     } catch (err) {
@@ -54,25 +57,35 @@ export function DovrutDashboardPage() {
     return <div className="p-6 text-sm text-text-muted">טוען את מסך הדוברות…</div>;
   }
 
-  const activeProjectIds = new Set(projects.map((project) => project.id));
+  const shownProjectIds = new Set(projects.map((project) => project.id));
   const activeCampaignIds = new Set(campaigns.map((campaign) => campaign.id));
   const standalone = concepts.filter(
-    (item) => !item.project_id || !activeProjectIds.has(item.project_id),
+    (item) => !item.project_id || !shownProjectIds.has(item.project_id),
   );
-  const projectGroups = [
-    ...campaigns.map((campaign) => ({
-      id: campaign.id,
-      title: `קמפיין: ${campaign.name}`,
-      projects: projects.filter((project) => project.campaign_id === campaign.id),
-    })),
-    {
-      id: "none",
-      title: campaigns.length > 0 ? "פרויקטים בלי קמפיין" : "פרויקטים פעילים",
-      projects: projects.filter(
-        (project) => !project.campaign_id || !activeCampaignIds.has(project.campaign_id),
-      ),
-    },
-  ].filter((group) => group.projects.length > 0 || group.id !== "none");
+  const withoutCampaign = projects.filter(
+    (project) => !project.campaign_id || !activeCampaignIds.has(project.campaign_id),
+  );
+  const accordion = (project: DovrutProject, index: number) => (
+    <ProjectAccordion
+      key={project.id}
+      index={index}
+      title={project.name}
+      subtitle={[project.status === "on_hold" ? "מושהה" : null, project.description]
+        .filter(Boolean)
+        .join(" · ")}
+      href={`/dovrut/projects/${project.id}`}
+      items={concepts.filter((item) => item.project_id === project.id)}
+      actions={
+        <EntityActions
+          kind="project"
+          id={project.id}
+          name={project.name}
+          campaignId={project.campaign_id}
+          status={project.status}
+        />
+      }
+    />
+  );
 
   const tiles = [
     {
@@ -80,28 +93,28 @@ export function DovrutDashboardPage() {
       value: campaigns.length,
       href: "/dovrut/campaigns",
       icon: Megaphone,
-      tone: "bg-violet-600",
+      tone: "bg-violet-100 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100",
     },
     {
       label: "פרויקטים",
-      value: projects.length,
+      value: projects.filter((project) => project.status === "active").length,
       href: "/dovrut/projects",
       icon: FolderKanban,
-      tone: "bg-cyan-700",
+      tone: "bg-sky-100 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100",
     },
     {
       label: "אייטמים",
       value: concepts.length,
       href: "/dovrut/items",
       icon: Newspaper,
-      tone: "bg-emerald-700",
+      tone: "bg-teal-100 text-teal-950 dark:bg-teal-950/60 dark:text-teal-100",
     },
   ];
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-3 py-4 sm:px-6 sm:py-6">
       {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <h1 className="text-3xl font-black tracking-tight text-text-primary sm:text-4xl">דוברות</h1>
           <DovrutDashboardSearch />
@@ -110,7 +123,7 @@ export function DovrutDashboardPage() {
               <Link
                 key={label}
                 href={href}
-                className={`group flex flex-col gap-2 rounded-3xl p-3 text-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 hover:brightness-110 sm:p-5 ${tone}`}
+                className={`group flex flex-col gap-2 rounded-3xl p-3 shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 hover:brightness-[0.97] sm:p-5 ${tone}`}
               >
                 <Icon size={22} aria-hidden />
                 <span className="text-3xl font-black leading-none tabular-nums sm:text-4xl">
@@ -124,51 +137,88 @@ export function DovrutDashboardPage() {
         <GapsPanel concepts={concepts} waiting={waiting} />
       </div>
 
-      {projectGroups.map((group) => (
-        <section key={group.id} className="space-y-3">
-          <h2 className="text-lg font-extrabold text-text-primary">{group.title}</h2>
-          {group.projects.map((project, index) => (
-            <ProjectAccordion
-              key={project.id}
-              index={index}
-              title={project.name}
-              subtitle={project.description}
-              href={`/dovrut/projects/${project.id}`}
-              items={concepts.filter((item) => item.project_id === project.id)}
-            />
-          ))}
-          {group.projects.length === 0 ? (
-            <p className="text-sm text-text-muted">אין פרויקטים פעילים בקמפיין</p>
-          ) : null}
+      {campaigns.map((campaign) => {
+        const own = projects.filter((project) => project.campaign_id === campaign.id);
+        const ownIds = new Set(own.map((project) => project.id));
+        return (
+          <CampaignBand
+            key={campaign.id}
+            name={campaign.name}
+            projectCount={own.length}
+            itemCount={concepts.filter((item) => item.project_id && ownIds.has(item.project_id)).length}
+            actions={<EntityActions kind="campaign" id={campaign.id} name={campaign.name} label="הקמפיין כולו:" />}
+          >
+            {own.map(accordion)}
+            {own.length === 0 ? (
+              <p className="py-3 text-sm text-text-secondary">אין פרויקטים פעילים בקמפיין</p>
+            ) : null}
+          </CampaignBand>
+        );
+      })}
+      {withoutCampaign.length > 0 ? (
+        <section aria-label="פרויקטים ללא קמפיין" className="space-y-3">
+          {withoutCampaign.map(accordion)}
         </section>
-      ))}
+      ) : null}
       {standalone.length > 0 ? (
-        <ProjectAccordion index={3} title="אייטמים בלי פרויקט פעיל" items={standalone} />
+        <section className="space-y-3">
+          <h2 className="text-lg font-extrabold text-text-primary">
+            {standalone.some((item) => item.project_name)
+              ? "אייטמים ללא פרויקט פעיל"
+              : "אייטמים ללא פרויקט"}
+          </h2>
+          <ItemColumns items={standalone} showProject />
+        </section>
       ) : null}
     </div>
   );
 }
 
 function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: DovrutConcept[] }) {
-  const unbriefed = concepts.filter(isWaitingForBriefing).length;
-  const unpublished = concepts.filter((item) => itemWorkStatus(item) === "waiting_publish").length;
+  // The spokesperson approves social items only, so the square appears when there are any.
+  const steps = APPROVAL_TRAFFIC_STEPS.filter(
+    (step) =>
+      step !== "waiting_spokesperson_officer" ||
+      waiting.some((item) => item.approval_status === step),
+  );
+  const next = [
+    {
+      label: "לא תודרכו",
+      value: concepts.filter(isWaitingForBriefing).length,
+      href: "/dovrut/items?filter=briefing",
+      icon: MessageSquareText,
+      tone: "bg-sky-100 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100",
+    },
+    {
+      label: "ממתינים לפרסום",
+      value: concepts.filter((item) => itemWorkStatus(item) === "waiting_publish").length,
+      href: "/dovrut/items?filter=publish",
+      icon: Send,
+      tone: "bg-violet-100 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100",
+    },
+  ];
   return (
-    <aside aria-label="מה ממתין עכשיו" className="dashboard-glass space-y-4 rounded-3xl p-4 sm:p-5">
-      <div>
+    <aside aria-label="מה ממתין עכשיו" className="flex min-w-0 flex-col gap-3">
+      <section className="dashboard-glass rounded-3xl p-4">
         <h2 className="flex items-center gap-2 text-base font-extrabold text-text-primary">
           <BellRing size={18} className="text-amber-600" aria-hidden />
           ממתינים לאישור
         </h2>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {APPROVAL_TRAFFIC_STEPS.map((step) => {
+        <div
+          className="mt-3 grid gap-2"
+          style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+        >
+          {steps.map((step) => {
             const rows = waiting.filter((item) => item.approval_status === step);
-            const unsent = rows.filter((item) => !item.approval_dispatch_sent_at).length;
+            const rejected = rows.filter(isRejected).length;
+            const unsent =
+              rows.filter((item) => !item.approval_dispatch_sent_at).length - rejected;
             return (
               <Link
                 key={step}
                 href="/dovrut/approvals"
-                className={`rounded-2xl px-2 py-3 text-center transition hover:ring-2 hover:ring-amber-500/40 ${
-                  rows.length > 0 ? "bg-amber-500/15" : "bg-surface-2/60"
+                className={`rounded-2xl px-1 py-3 text-center transition hover:ring-2 hover:ring-amber-500/40 ${
+                  rows.length > 0 ? "bg-amber-500/12" : "bg-surface-2/60"
                 }`}
               >
                 <span className="block text-2xl font-black tabular-nums text-text-primary">
@@ -178,40 +228,31 @@ function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: 
                   {APPROVAL_ROLE_SHORT_LABELS[step]}
                 </span>
                 {unsent > 0 ? (
-                  <span className="mt-1 block text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                  <span className="mt-1 block text-[11px] font-bold text-text-secondary">
                     {unsent} טרם נשלחו
+                  </span>
+                ) : null}
+                {rejected > 0 ? (
+                  <span className="mt-1 block text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                    {rejected} נדחו
                   </span>
                 ) : null}
               </Link>
             );
           })}
         </div>
-      </div>
-      <div>
-        <h2 className="flex items-center gap-2 text-base font-extrabold text-text-primary">
-          <ClipboardCheck size={18} className="text-sky-700 dark:text-sky-300" aria-hidden />
-          אחרי האישור
-        </h2>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {[
-            { label: "אושרו ועוד לא תודרכו", value: unbriefed, href: "/dovrut/items?filter=briefing" },
-            { label: "ממתינים לפרסום", value: unpublished, href: "/dovrut/items?filter=publish" },
-          ].map((row) => (
-            <Link
-              key={row.label}
-              href={row.href}
-              className={`rounded-2xl px-2 py-3 text-center transition hover:ring-2 hover:ring-sky-500/40 ${
-                row.value > 0 ? "bg-sky-500/15" : "bg-surface-2/60"
-              }`}
-            >
-              <span className="block text-2xl font-black tabular-nums text-text-primary">
-                {row.value}
-              </span>
-              <span className="block text-xs font-bold text-text-secondary">{row.label}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
+      </section>
+      {next.map(({ label, value, href, icon: Icon, tone }) => (
+        <Link
+          key={label}
+          href={href}
+          className={`flex items-center gap-3 rounded-3xl px-5 py-4 shadow-[var(--shadow-soft)] transition hover:brightness-[0.97] ${tone}`}
+        >
+          <Icon size={20} aria-hidden className="shrink-0" />
+          <span className="flex-1 text-base font-extrabold">{label}</span>
+          <span className="text-3xl font-black leading-none tabular-nums">{value}</span>
+        </Link>
+      ))}
     </aside>
   );
 }

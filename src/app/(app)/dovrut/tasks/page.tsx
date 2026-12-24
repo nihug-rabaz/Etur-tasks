@@ -6,9 +6,8 @@ import { DovrutTasksShell } from "@/modules/dovrut/pages/tasks-page";
 export default async function DovrutTasksPage() {
   const authorizationService = new AuthorizationService();
   const profile = await authorizationService.ensureApproved();
-  const accessService = new DovrutAccessService();
-  const role = await accessService.getModuleRole(profile.id);
-  if (!role) {
+  const access = await new DovrutAccessService().requireDovrutAccess();
+  if ("error" in access) {
     return (
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm font-semibold text-amber-900">
         אין לכם גישה למודול דוברות.

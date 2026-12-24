@@ -7,6 +7,7 @@ const updateSchema = z.object({
   name: z.string().min(1).optional(),
   description: z.string().nullable().optional(),
   target_audiences: z.array(z.string()).optional(),
+  domains: z.array(z.string().trim().min(1)).optional(),
   status: z.enum(["active", "completed", "on_hold", "draft"]).optional(),
   campaign_id: z.string().uuid().nullable().optional(),
   ended_at: z.string().nullable().optional(),
@@ -31,11 +32,12 @@ export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const access = await new DovrutAccessService().requireDovrutAccess();
+  const accessService = new DovrutAccessService();
+  const access = await accessService.requireDovrutAccess();
   if ("error" in access) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
-  if (access.role === "approver") {
+  if (!accessService.canEditContent(access.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const { id } = await context.params;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, LogOut, X } from "lucide-react";
 import { use, useCallback, useEffect, useState } from "react";
 import { shortBlurb } from "@/modules/dovrut/lib/text";
 import { fieldClass, panelClass } from "@/modules/dovrut/lib/ui";
@@ -14,6 +14,9 @@ type ApprovalItem = {
   details: string | null;
   interviewees: string[];
   media_outlet: string | null;
+  kind: string | null;
+  post_text: string | null;
+  video_ids: string[];
   state: ItemState;
 };
 
@@ -37,6 +40,7 @@ export default function DovrutPublicApprovePage({
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [left, setLeft] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -99,7 +103,36 @@ export default function DovrutPublicApprovePage({
     }
   };
 
+  const exit = () => {
+    window.close();
+    // Browsers close only windows that a page opened, so otherwise a closing screen is shown.
+    setTimeout(() => setLeft(true), 150);
+  };
+
   const pending = (items ?? []).filter((item) => item.state === "pending");
+
+  if (left) {
+    return (
+      <main
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gradient-to-b from-sky-50 to-slate-100 px-4 text-center dark:from-slate-900 dark:to-black"
+        dir="rtl"
+      >
+        <h1 className="text-2xl font-black text-text-primary">תודה</h1>
+        <p className="text-base text-text-secondary">
+          {pending.length > 0
+            ? `${pending.length === 1 ? "נשאר אייטם אחד" : `נשארו ${pending.length} אייטמים`} בלי תשובה. אפשר לחזור דרך אותו קישור.`
+            : "אפשר לסגור את החלון."}
+        </p>
+        <button
+          type="button"
+          onClick={() => setLeft(false)}
+          className="px-3 py-2 text-base font-bold text-accent-primary"
+        >
+          חזרה לרשימה
+        </button>
+      </main>
+    );
+  }
 
   return (
     <main
@@ -142,6 +175,11 @@ export default function DovrutPublicApprovePage({
             <div className="flex items-start justify-between gap-3">
               <h2 className="min-w-0 break-words text-xl font-black leading-snug text-text-primary">
                 {item.name}
+                {item.kind ? (
+                  <span className="ms-2 inline-block rounded-lg bg-pink-500/12 px-2 py-0.5 align-middle text-sm font-extrabold text-pink-800 dark:text-pink-200">
+                    {item.kind}
+                  </span>
+                ) : null}
               </h2>
               {item.state !== "pending" ? (
                 <span
@@ -158,6 +196,21 @@ export default function DovrutPublicApprovePage({
               ) : null}
             </div>
             {item.details ? <ItemDetails text={item.details} /> : null}
+            {item.video_ids.map((id) => (
+              <video
+                key={id}
+                src={`${endpoint}/files/${id}`}
+                controls
+                playsInline
+                preload="metadata"
+                className="max-h-[70vh] w-full rounded-2xl bg-black"
+              />
+            ))}
+            {item.post_text && item.video_ids.length === 0 ? (
+              <p className="whitespace-pre-wrap break-words rounded-2xl bg-surface-2/70 p-4 text-base leading-relaxed text-text-primary">
+                {item.post_text}
+              </p>
+            ) : null}
             {item.interviewees.length > 0 ? (
               <p className="text-base text-text-primary">
                 <span className="font-bold">מרואיינים: </span>
@@ -208,8 +261,18 @@ export default function DovrutPublicApprovePage({
 
         {items && pending.length === 0 ? (
           <p className="px-1 text-center text-base font-bold text-text-secondary">
-            הכול טופל, תודה. אפשר לסגור את הדף.
+            הכול טופל, תודה.
           </p>
+        ) : null}
+        {items ? (
+          <button
+            type="button"
+            onClick={exit}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-surface-1 px-4 py-3.5 text-lg font-extrabold text-text-primary shadow-[var(--shadow-soft)] transition hover:brightness-[0.97]"
+          >
+            <LogOut size={20} aria-hidden />
+            יציאה
+          </button>
         ) : null}
       </div>
     </main>

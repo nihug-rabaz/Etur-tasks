@@ -30,9 +30,8 @@ export async function POST(
   const subjects = await new DovrutInquirySubjectService().list();
   const message = buildDucMessage(
     [
-      `*תחקורים לדו״צ* — ${concept.name}`,
       ...(concept.project_name ? [`פרויקט: ${concept.project_name}`] : []),
-      ...(concept.media_outlet ? [`מערכת: ${concept.media_outlet}`] : []),
+      `אייטם: ${concept.name}`,
     ],
     names.map((name) => ({
       name,

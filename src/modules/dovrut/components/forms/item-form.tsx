@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AudienceChipPicker } from "@/modules/dovrut/components/audience-chip-picker";
+import { ApproverPicker } from "@/modules/dovrut/components/approver-picker";
 import { DovrutCheckboxGroup } from "@/modules/dovrut/components/checkbox-group";
-import { IntervieweePicker } from "@/modules/dovrut/components/interviewee-picker";
 import {
-  APPROVAL_STATUS_LABELS,
-  DEFAULT_APPROVAL_FLAGS,
-  getInitialApprovalStatus,
-} from "@/modules/dovrut/lib/approval-flows";
+  ChoiceButtons,
+  ITEM_TYPE_OPTIONS,
+  SOCIAL_KIND_OPTIONS,
+} from "@/modules/dovrut/components/choice-buttons";
+import { IntervieweePicker } from "@/modules/dovrut/components/interviewee-picker";
+import { DEFAULT_APPROVAL_FLAGS } from "@/modules/dovrut/lib/approval-flows";
 import { emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
 import { useMessageGroups } from "@/modules/dovrut/lib/use-message-groups";
 import type {
@@ -38,11 +39,9 @@ export function ItemCreateForm({
   const [interviewer, setInterviewer] = useState("");
   const [interviewees, setInterviewees] = useState<string[]>([]);
   const [subjects, setSubjects] = useState<DovrutInquirySubject[]>([]);
-  const [requiresChief, setRequiresChief] = useState(DEFAULT_APPROVAL_FLAGS.requires_chief_rabbi);
-  const [requiresDeputy, setRequiresDeputy] = useState(
-    DEFAULT_APPROVAL_FLAGS.requires_deputy_commander,
-  );
-  const [requiresBranch, setRequiresBranch] = useState(DEFAULT_APPROVAL_FLAGS.requires_branch_head);
+  const [approvers, setApprovers] = useState(DEFAULT_APPROVAL_FLAGS);
+  const [socialKind, setSocialKind] = useState<"text" | "video" | null>(null);
+  const [postText, setPostText] = useState("");
   const [isDraft, setIsDraft] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -70,7 +69,7 @@ export function ItemCreateForm({
   }, [defaultProjectId]);
 
   const submit = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || (type === "social_media" && !socialKind)) return;
     setSaving(true);
     setError("");
     try {
@@ -89,16 +88,15 @@ export function ItemCreateForm({
               interviewees,
               details: details.trim() || null,
               needs_briefing: true,
-              requires_chief_rabbi: requiresChief,
-              requires_deputy_commander: requiresDeputy,
-              requires_branch_head: requiresBranch,
+              ...approvers,
               is_draft: isDraft,
             }
           : {
               name: name.trim(),
               project_id: projectId || null,
               type,
-              content_type: "text",
+              content_type: socialKind,
+              draft_text: socialKind === "text" ? postText.trim() || null : null,
               details: details.trim() || null,
               target_audiences: audiences,
               target_audience: audiences[0] ?? null,
@@ -121,21 +119,15 @@ export function ItemCreateForm({
       setMediaOutlet("");
       setInterviewer("");
       setInterviewees([]);
-      setRequiresChief(DEFAULT_APPROVAL_FLAGS.requires_chief_rabbi);
-      setRequiresDeputy(DEFAULT_APPROVAL_FLAGS.requires_deputy_commander);
-      setRequiresBranch(DEFAULT_APPROVAL_FLAGS.requires_branch_head);
+      setApprovers(DEFAULT_APPROVAL_FLAGS);
+      setSocialKind(null);
+      setPostText("");
       setIsDraft(false);
       emitDovrutMutated();
       onCreated?.();
     } finally {
       setSaving(false);
     }
-  };
-
-  const previewFlags = {
-    requires_chief_rabbi: requiresChief,
-    requires_deputy_commander: requiresDeputy,
-    requires_branch_head: requiresBranch,
   };
 
   return (
@@ -164,24 +156,51 @@ export function ItemCreateForm({
           ))}
         </select>
       )}
-      <select
+      <ChoiceButtons
+        label="סוג האייטם"
+        options={ITEM_TYPE_OPTIONS}
         value={type}
-        onChange={(event) => setType(event.target.value as DovrutConceptType)}
-        className="w-full rounded-xl bg-surface-2 px-3 py-2.5 text-sm font-semibold text-text-primary outline-none focus:ring-2 focus:ring-accent-primary/30"
-      >
-        <option value="article_interview">כתבה / ראיון</option>
-        <option value="social_media">רשתות חברתיות</option>
-      </select>
+        onChange={setType}
+      />
+      {type === "social_media" ? (
+        <>
+          <ChoiceButtons
+            label="מה מעלים? (חובה)"
+            options={SOCIAL_KIND_OPTIONS}
+            value={socialKind}
+            onChange={setSocialKind}
+          />
+          {socialKind === "text" ? (
+            <textarea
+              value={postText}
+              onChange={(event) => setPostText(event.target.value)}
+              aria-label="תוכן הפוסט"
+              placeholder="תוכן הפוסט (אפשר להשלים אחר כך)"
+              className="min-h-28 w-full rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-text-primary outline-none focus:ring-2 focus:ring-accent-primary/30 sm:col-span-2"
+            />
+          ) : null}
+          {socialKind === "video" ? (
+            <p className="text-sm text-text-secondary sm:col-span-2">
+              את הסרטון מעלים בדף האייטם, אחרי היצירה.
+            </p>
+          ) : null}
+        </>
+      ) : null}
       <textarea
         value={details}
         onChange={(event) => setDetails(event.target.value)}
         aria-label="תיאור האייטם"
-        placeholder="תיאור קצר (מופיע למאשרים ובתדרוך)"
+        placeholder="תיאור קצר (מופיע למאשרים)"
         className={`min-h-20 w-full rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-text-primary outline-none focus:ring-2 focus:ring-accent-primary/30 ${
           layout === "grid" ? "sm:col-span-2" : ""
         }`}
       />
-      <AudienceChipPicker values={audiences} onChange={setAudiences} options={audienceOptions} />
+      <DovrutCheckboxGroup
+        label="קהלי יעד"
+        options={audienceOptions.map((value) => ({ value, label: value }))}
+        values={audiences}
+        onChange={setAudiences}
+      />
       <DovrutCheckboxGroup
         label="תחומים"
         options={domainOptions}
@@ -207,40 +226,7 @@ export function ItemCreateForm({
             placeholder="שם המראיין"
             className="w-full rounded-xl bg-surface-2 px-3 py-2.5 text-sm font-semibold text-text-primary outline-none focus:ring-2 focus:ring-accent-primary/30"
           />
-          <div
-            className={`space-y-2 rounded-xl bg-surface-2/50 p-3 ${
- layout === "grid" ? "sm:col-span-2" : ""
- }`}
-          >
-            <p className="text-xs font-bold text-text-secondary">אישורים נדרשים</p>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={requiresChief}
-                onChange={(event) => setRequiresChief(event.target.checked)}
-              />
-              רבצ״ר
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={requiresDeputy}
-                onChange={(event) => setRequiresDeputy(event.target.checked)}
-              />
-              רמ״ט
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={requiresBranch}
-                onChange={(event) => setRequiresBranch(event.target.checked)}
-              />
-              רמ״ח
-            </label>
-            <p className="text-[11px] text-text-muted">
-              התחלת אישור: {APPROVAL_STATUS_LABELS[getInitialApprovalStatus(previewFlags)]}
-            </p>
-          </div>
+          <ApproverPicker value={approvers} onChange={setApprovers} />
         </>
       ) : null}
       <label className="flex items-center gap-2 text-sm font-semibold">
@@ -253,7 +239,7 @@ export function ItemCreateForm({
       </label>
       <button
         type="button"
-        disabled={saving || !name.trim()}
+        disabled={saving || !name.trim() || (type === "social_media" && !socialKind)}
         onClick={() => void submit()}
         className={`rounded-xl bg-accent-primary px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-40 ${
  layout === "grid" ? "sm:col-span-2 w-fit" : ""

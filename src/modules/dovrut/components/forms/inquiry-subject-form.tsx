@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { RolesField } from "@/modules/dovrut/components/roles-field";
 import { dovrutFetch, emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
 import {
   ageFromBirthDate,
@@ -81,11 +82,22 @@ function toPayload(draft: InquiryDraft) {
     role_started_at: roleStartedAt,
     years_in_role: yearsFromRoleStart(roleStartedAt),
     role_title: draft.role_title.trim() || null,
-    previous_roles: draft.previous_roles.trim() || null,
+    previous_roles:
+      draft.previous_roles
+        .split("\n")
+        .map((role) => role.trim())
+        .filter(Boolean)
+        .join("\n") || null,
     bio: draft.bio.trim(),
     notes: draft.notes.trim() || null,
   };
 }
+
+const FIRST_ENLISTMENT_YEAR = 1970;
+const ENLISTMENT_YEARS = Array.from(
+  { length: new Date().getFullYear() - FIRST_ENLISTMENT_YEAR + 1 },
+  (_, index) => String(new Date().getFullYear() - index),
+);
 
 const FIELD_CLASS =
   "w-full rounded-xl bg-surface-2 px-3 py-2.5 text-sm font-semibold text-text-primary outline-none focus:ring-2 focus:ring-accent-primary/30";
@@ -222,18 +234,33 @@ export function InquirySubjectForm({
         placeholder="מצב משפחתי (נשוי + ילדים וכו׳)"
         className={FIELD_CLASS}
       />
-      <input
-        value={draft.enlistment_year}
-        onChange={(event) => setField("enlistment_year", event.target.value)}
-        placeholder="שנת גיוס"
-        inputMode="numeric"
-        className={`${FIELD_CLASS} sm:col-span-2`}
-      />
-      <textarea
+      <div className="sm:col-span-2">
+        <label className="mb-1 block text-xs font-bold text-text-muted" htmlFor="enlistment-year">
+          שנת גיוס
+        </label>
+        <select
+          id="enlistment-year"
+          value={draft.enlistment_year}
+          onChange={(event) => setField("enlistment_year", event.target.value)}
+          className={FIELD_CLASS}
+        >
+          <option value="">בחרו שנה</option>
+          {/* A year saved before the list existed stays selectable. */}
+          {draft.enlistment_year && !ENLISTMENT_YEARS.includes(draft.enlistment_year) ? (
+            <option value={draft.enlistment_year}>{draft.enlistment_year}</option>
+          ) : null}
+          {ENLISTMENT_YEARS.map((year) => (
+            <option key={year} value={year}>
+              {year}
+            </option>
+          ))}
+        </select>
+      </div>
+      <RolesField
+        label="תפקידים קודמים"
         value={draft.previous_roles}
-        onChange={(event) => setField("previous_roles", event.target.value)}
-        placeholder="תפקידים קודמים"
-        className={`min-h-20 ${FIELD_CLASS} sm:col-span-2`}
+        onChange={(value) => setField("previous_roles", value)}
+        className={FIELD_CLASS}
       />
       <textarea
         value={draft.bio}

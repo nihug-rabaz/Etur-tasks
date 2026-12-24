@@ -69,7 +69,7 @@ export function DovrutAdminUsersPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-xl font-bold text-text-primary">משתמשי מודול דוברות</h1>
+      <h1 className="text-2xl font-black text-text-primary">משתמשי מודול דוברות</h1>
       <p className="text-sm text-text-muted">
         מנהל · חפ״ש · מאשר — רק מנהל מנהל משתמשים. שמות באנגלית מומלץ לעדכן בעברית בפרופיל.
       </p>

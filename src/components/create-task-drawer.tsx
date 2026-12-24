@@ -16,6 +16,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { AssigneeMultiSelect, type AssigneeOption } from "@/components/ui/assignee-select";
 import { SubtopicMultiSelect } from "@/components/ui/subtopic-multi-select";
 import { useCloseRequests } from "@/components/tasks/close-requests-context";
+import { toHebrewSubtopicLabel } from "@/lib/ui/labels";
 import { intersectsSubtopicIds } from "@/lib/subtopics/ids";
 
 interface OptionItem {
@@ -24,10 +25,13 @@ interface OptionItem {
 }
 
 type DovrutProjectOption = OptionItem & { campaign_id: string | null };
-type DovrutConceptOption = OptionItem & { project_id: string | null };
+type DovrutConceptOption = OptionItem & { project_id: string | null; type: string };
 
-/** Dovrut tasks land here in the tasks app unless another subtopic is chosen (domain: דוברות). */
-const DOVRUT_DEFAULT_SUBTOPIC = "PR";
+/** A dovrut task opened from an item goes to the subtopic of the item's type. */
+const DOVRUT_ITEM_SUBTOPIC: Record<string, string> = {
+  article_interview: "PR",
+  social_media: "Social Media",
+};
 
 interface CreateTaskDrawerProps {
   triggerLabel?: string;
@@ -184,10 +188,8 @@ export function CreateTaskDrawer({
           if (defaultSubtopicId && nextSubtopics.some((item: OptionItem) => item.id === defaultSubtopicId)) {
             return [defaultSubtopicId];
           }
-          const dovrutDefault = isDovrut
-            ? nextSubtopics.find((item: OptionItem) => item.name.trim() === DOVRUT_DEFAULT_SUBTOPIC)
-            : undefined;
-          if (dovrutDefault) return [dovrutDefault.id];
+          // Dovrut: set by the item, or chosen by hand.
+          if (isDovrut) return [];
           return nextSubtopics[0] ? [nextSubtopics[0].id] : [];
         });
 
@@ -217,10 +219,11 @@ export function CreateTaskDrawer({
           );
           setDovrutConcepts(
             (conceptsData.concepts ?? conceptsData.items ?? []).map(
-              (item: { id: string; name: string; project_id?: string | null }) => ({
+              (item: { id: string; name: string; project_id?: string | null; type: string }) => ({
                 id: item.id,
                 name: item.name,
                 project_id: item.project_id ?? null,
+                type: item.type,
               }),
             ),
           );
@@ -302,13 +305,22 @@ export function CreateTaskDrawer({
     : undefined;
   const fullTitle = dovrutLinkName ? `${dovrutLinkName}: ${title.trim()}` : title;
 
+  const dovrutItem = isDovrut
+    ? dovrutConcepts.find((item) => item.id === dovrutConceptId)
+    : undefined;
+  // Undefined when there is no item, or when the user has no access to that subtopic.
+  const itemSubtopic = dovrutItem
+    ? subtopics.find((item) => item.name.trim() === DOVRUT_ITEM_SUBTOPIC[dovrutItem.type])
+    : undefined;
+  const submittedSubtopicIds = itemSubtopic ? [itemSubtopic.id] : subtopicIds;
+
   const handleSubmit = async () => {
     setError("");
     if (!title.trim()) {
       setError("שם משימה הוא שדה חובה");
       return;
     }
-    if (subtopicIds.length === 0) {
+    if (submittedSubtopicIds.length === 0) {
       setError("יש לבחור לפחות תת-נושא אחד");
       return;
     }
@@ -318,13 +330,13 @@ export function CreateTaskDrawer({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title: fullTitle,
-        subtopicIds,
+        subtopicIds: submittedSubtopicIds,
         projectId: isDovrut ? null : projectId || null,
         assignedToIds,
         dueDate: dueDate || null,
         description: description || null,
         priority,
-        status,
+        status: isDovrut ? "in_progress" : status,
         origin: isDovrut ? "dovrut" : "tasks",
         dovrutCampaignId: isDovrut ? dovrutCampaignId || null : null,
         dovrutProjectId: isDovrut ? dovrutProjectId || null : null,
@@ -343,6 +355,7 @@ export function CreateTaskDrawer({
     setDovrutCampaignId("");
     setDovrutProjectId("");
     setDovrutConceptId("");
+    if (isDovrut) setSubtopicIds([]);
     router.refresh();
   };
 
@@ -508,14 +521,20 @@ export function CreateTaskDrawer({
                     </select>
                   </FieldBlock>
                 </div>
-                <FieldBlock icon={<FolderKanban size={14} className="text-accent-cyan" />} label="תתי-נושא">
-                  <SubtopicMultiSelect
-                    options={subtopics}
-                    value={subtopicIds}
-                    onChange={handleSubtopicIdsChange}
-                    disabled={optionsLoading || subtopics.length === 0}
-                  />
-                </FieldBlock>
+                {itemSubtopic ? (
+                  <p className="text-sm text-text-secondary">
+                    המשימה תיכנס ל{toHebrewSubtopicLabel(itemSubtopic.name)}
+                  </p>
+                ) : (
+                  <FieldBlock icon={<FolderKanban size={14} className="text-accent-cyan" />} label="תתי-נושא">
+                    <SubtopicMultiSelect
+                      options={subtopics}
+                      value={subtopicIds}
+                      onChange={handleSubtopicIdsChange}
+                      disabled={optionsLoading || subtopics.length === 0}
+                    />
+                  </FieldBlock>
+                )}
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -581,6 +600,7 @@ export function CreateTaskDrawer({
                 })}
               </div>
             </div>
+            {isDovrut ? null : (
             <div>
               <p className={labelClass}>
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -608,6 +628,7 @@ export function CreateTaskDrawer({
                 })}
               </div>
             </div>
+            )}
           </div>
 
           <div className={cardClass}>

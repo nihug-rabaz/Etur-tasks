@@ -16,7 +16,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
   const scope = parseDovrutListScope(new URL(request.url).searchParams);
-  const campaigns = await new DovrutCampaignService().list(scope === "deleted" ? "deleted" : "working");
+  const campaigns = await new DovrutCampaignService().list(
+    scope === "drafts" ? "working" : scope,
+  );
   return NextResponse.json({ campaigns }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }
 
