@@ -33,7 +33,7 @@ export function CampaignBand({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
     <section aria-label={`קמפיין ${name}`} className="flex min-w-0 gap-2 sm:gap-3">

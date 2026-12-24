@@ -218,11 +218,10 @@ function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: 
               <Link
                 key={step}
                 href="/dovrut/approvals"
-                className={`rounded-2xl px-1 py-3 text-center transition hover:ring-2 hover:ring-amber-500/40 ${
+                className={`flex flex-col rounded-2xl px-1 py-3 text-center transition hover:ring-2 hover:ring-amber-500/40 ${
                   rows.length > 0 ? "bg-amber-500/12" : "bg-surface-2/60"
                 }`}
               >
-                <ApprovalPile count={rows.length} />
                 <span className="block text-2xl font-black tabular-nums text-text-primary">
                   {rows.length}
                 </span>
@@ -239,6 +238,10 @@ function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: 
                     {rejected} נדחו
                   </span>
                 ) : null}
+                {/* At the bottom of every square, also when the text above has fewer lines. */}
+                <span className="mt-auto block pt-2">
+                  <ApprovalPile count={rows.length} />
+                </span>
               </Link>
             );
           })}
