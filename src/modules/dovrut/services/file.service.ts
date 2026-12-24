@@ -27,8 +27,12 @@ const PDF_TYPE = "application/pdf";
  * configured. Briefing PDFs are small, and always in the database.
  */
 export class DovrutFileService extends BaseService {
+  /**
+   * A store of its own. The usual BLOB_READ_WRITE_TOKEN would also move the officers' documents,
+   * the notification images and the dev-feedback attachments out of the database.
+   */
   public static blobToken(): string | undefined {
-    return Env.get("BLOB_READ_WRITE_TOKEN") || undefined;
+    return Env.get("DOVRUT_READ_WRITE_TOKEN") || undefined;
   }
 
   public static maxBytes(): number {
@@ -36,8 +40,13 @@ export class DovrutFileService extends BaseService {
     return DovrutFileService.blobToken() ? 300 * MB : 4 * MB;
   }
 
+  /**
+   * One store serves every environment, each under its own folder ("preview/", "production/"), so
+   * the test files can be deleted together. VERCEL_ENV and not NODE_ENV: that one says
+   * "production" on previews too.
+   */
   public static blobPrefix(conceptId: string): string {
-    return `dovrut/${conceptId}/`;
+    return `${Env.get("VERCEL_ENV") || "local"}/dovrut/${conceptId}/`;
   }
 
   public async getById(id: string): Promise<DovrutFile | null> {

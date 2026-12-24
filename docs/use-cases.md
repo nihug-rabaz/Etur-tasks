@@ -135,6 +135,7 @@ Roles: **חפ״ש** (`user`), **מאשר** (`approver`, only the approvals scree
 | DV-2 | P1 | approver | Open `/dovrut/approvals` | Only items waiting for this approver | read (render only) |
 | DV-3 | P1 | חפ״ש → approvers | *KS-6.* Send an item for approval → רמ״ח → רמ״ט → רבצ״ר | Order enforced; can't mark "פורסם" before רבצ״ר approved | — (write; sends WhatsApp links — needs notification switch-off on dev) |
 | DV-4 | P1 | visitor | One-time approval link `/dovrut-approve/<bad token>` | Refused cleanly, no crash | public |
+| DV-6 | P1 | חפ״ש | Upload a 12MB video to a סושיאל item | Stored outside the database, plays (byte ranges), closed to signed-out visitors | write · `e2e/dovrut-write.spec.ts` |
 | DV-5 | P2 | חפ״ש | Inquiry subjects, audiences, news | Render | read |
 
 ---
