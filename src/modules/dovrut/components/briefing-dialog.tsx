@@ -10,7 +10,7 @@ import { buildBriefingPdf, downloadFile } from "@/modules/dovrut/lib/briefing-pd
 import { buildBriefingText } from "@/modules/dovrut/lib/briefing-text";
 import type { BriefingSection } from "@/modules/dovrut/lib/item-messages";
 import { openWhatsApp } from "@/modules/dovrut/lib/open-whatsapp";
-import { secondaryButtonClass } from "@/modules/dovrut/lib/ui";
+import { secondaryButtonClass, sendButtonClass } from "@/modules/dovrut/lib/ui";
 import { buildWaMeUrl } from "@/modules/dovrut/lib/wa-me";
 import type { DovrutConcept } from "@/modules/dovrut/types";
 
@@ -145,7 +145,7 @@ export function BriefingDialog({
               type="button"
               disabled={empty || !link}
               onClick={send}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-base font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+              className={sendButtonClass}
             >
               <WhatsAppIcon size={20} />
               {!empty && link === null ? "מכין את הקישור…" : "שלח תדרוך בוואטסאפ"}

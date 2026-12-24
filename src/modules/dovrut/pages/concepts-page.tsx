@@ -82,7 +82,7 @@ export function DovrutConceptsPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-text-primary">אייטמים</h1>
+          <h1 className="text-2xl font-extrabold text-text-primary">אייטמים</h1>
           <p className="mt-1 text-sm text-text-secondary">כתבות, ראיונות וסושיאל</p>
         </div>
         {canEdit ? (

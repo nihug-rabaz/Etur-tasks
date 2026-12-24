@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { primaryButtonClass } from "@/modules/dovrut/lib/ui";
 
 type NavigationEntries = {
   currentEntry: { index: number } | null;
@@ -40,9 +41,9 @@ export function BackButton({ home }: { home: string }) {
       <button
         type="button"
         onClick={() => (hasPreviousScreen(movedInside.current) ? router.back() : router.push(home))}
-        className="inline-flex items-center gap-2 rounded-2xl bg-accent-primary px-5 py-2.5 text-base font-extrabold text-white shadow-[var(--shadow-soft)] transition hover:brightness-110 active:scale-95"
+        className={primaryButtonClass}
       >
-        <ArrowRight size={20} aria-hidden />
+        <ArrowRight size={17} aria-hidden />
         חזור
       </button>
     </div>

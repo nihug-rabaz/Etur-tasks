@@ -59,7 +59,7 @@ export function DovrutProjectsPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-text-primary">פרויקטים</h1>
+          <h1 className="text-2xl font-extrabold text-text-primary">פרויקטים</h1>
           <p className="mt-1 text-sm text-text-secondary">לחצו על פרויקט כדי לראות את האייטמים שלו</p>
         </div>
         <button

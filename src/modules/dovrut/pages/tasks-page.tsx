@@ -97,7 +97,7 @@ export function DovrutTasksShell({ tasks: initialTasks }: DovrutTasksShellProps)
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-4 sm:px-8 sm:py-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-black text-text-primary">משימות כלליות</h1>
+          <h1 className="text-2xl font-extrabold text-text-primary">משימות כלליות</h1>
           <p className="mt-1 text-sm text-text-muted">
             המשימות הפעילות של הדוברות. הן מופיעות גם במערכת המשימות.
           </p>

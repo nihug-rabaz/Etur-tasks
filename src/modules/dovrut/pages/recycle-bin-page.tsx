@@ -137,7 +137,7 @@ export function DovrutRecycleBinPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-3 py-4 sm:px-6 sm:py-6">
       <div>
-        <h1 className="text-2xl font-black text-text-primary">סל מחזור</h1>
+        <h1 className="text-2xl font-extrabold text-text-primary">סל מחזור</h1>
         <p className="mt-1 text-sm text-text-muted">
           שחזור או מחיקה לצמיתות · קמפיינים ניתנים לשחזור עד 30 יום
         </p>

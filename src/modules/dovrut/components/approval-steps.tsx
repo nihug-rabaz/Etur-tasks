@@ -7,12 +7,13 @@ import {
   type ApprovalTrafficLightStatus,
 } from "@/modules/dovrut/lib/approval-traffic-light";
 import type { DovrutConcept } from "@/modules/dovrut/types";
+import { TONES } from "@/modules/dovrut/lib/ui";
 
 const TONE: Record<ApprovalTrafficLightStatus, string> = {
-  unsent: "border-slate-400/40 bg-slate-500/10 text-text-secondary",
-  waiting: "border-amber-500/60 bg-amber-400/25 text-amber-950 dark:text-amber-100",
-  approved: "border-emerald-600/50 bg-emerald-500/18 text-emerald-900 dark:text-emerald-200",
-  rejected: "border-rose-600/50 bg-rose-500/18 text-rose-900 dark:text-rose-200",
+  unsent: "border-black/8 bg-surface-2/70 text-text-secondary dark:border-white/10",
+  waiting: `border-[#d9b36a]/60 ${TONES.amber}`,
+  approved: `border-[#2f7d66]/35 ${TONES.emerald}`,
+  rejected: "border-rose-600/30 bg-rose-500/10 text-rose-900 dark:text-rose-200",
 };
 
 /** The approvers as squares from right to left, in the order they are asked. */
@@ -31,9 +32,9 @@ export function ApprovalSteps({ item }: { item: DovrutConcept }) {
             </li>
           ) : null}
           <li
-            className={`flex aspect-square w-full max-w-28 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-1 text-center ${TONE[status]}`}
+            className={`flex aspect-square w-full max-w-24 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border p-1 text-center ${TONE[status]}`}
           >
-            <span className="text-lg font-black leading-tight sm:text-xl">
+            <span className="text-base font-bold leading-tight sm:text-lg">
               {APPROVAL_ROLE_SHORT_LABELS[step]}
             </span>
             <span className="text-[11px] font-bold leading-tight sm:text-xs">

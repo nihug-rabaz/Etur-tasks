@@ -9,6 +9,7 @@ import {
   notifyChildClosed,
   type ParentKind,
 } from "@/modules/dovrut/lib/parent-done";
+import { dangerButtonClass, primaryButtonClass } from "@/modules/dovrut/lib/ui";
 
 type Parent = { kind: ParentKind; id: string; name: string; campaignId: string | null };
 
@@ -74,7 +75,7 @@ export function ParentDonePrompt() {
     >
       <div className="w-full max-w-md space-y-4 rounded-3xl bg-surface-1 p-6 shadow-2xl">
         <div>
-          <h2 id="parent-done-title" className="text-xl font-black text-text-primary">
+          <h2 id="parent-done-title" className="text-xl font-extrabold text-text-primary">
             {text.title}
           </h2>
           <p className="mt-1 break-words text-base text-text-secondary">
@@ -88,7 +89,7 @@ export function ParentDonePrompt() {
             autoFocus
             disabled={busy}
             onClick={() => void close("complete")}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3 text-base font-extrabold text-white disabled:opacity-50"
+            className={primaryButtonClass}
           >
             <CheckCircle2 size={20} aria-hidden />
             הושלם, להעביר לארכיון
@@ -97,7 +98,7 @@ export function ParentDonePrompt() {
             type="button"
             disabled={busy}
             onClick={() => void close("delete")}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-rose-500/12 px-4 py-3 text-base font-extrabold text-rose-800 disabled:opacity-50 dark:text-rose-200"
+            className={dangerButtonClass}
           >
             <Trash2 size={20} aria-hidden />
             מחיקה לסל המחזור

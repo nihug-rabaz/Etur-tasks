@@ -36,7 +36,7 @@ export function DovrutAudiencesPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-16 px-3 py-4 sm:px-6 sm:py-6">
       <div>
-        <h1 className="text-2xl font-black text-text-primary">מסרים</h1>
+        <h1 className="text-2xl font-extrabold text-text-primary">מסרים</h1>
         <p className="mt-1 text-sm text-text-secondary">
           המסרים נכנסים לבד לתדרוך של כל אייטם, לפי הקהלים והתחומים שסומנו בו
         </p>
@@ -45,7 +45,7 @@ export function DovrutAudiencesPage() {
       {SECTIONS.map((section) => (
         <section key={section.kind} aria-label={section.title} className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-black text-text-primary">{section.title}</h2>
+            <h2 className="text-xl font-extrabold text-text-primary">{section.title}</h2>
             {canEdit ? (
               <button
                 type="button"

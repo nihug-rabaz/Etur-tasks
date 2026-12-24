@@ -8,7 +8,7 @@ import {
   getMissingApprovals,
   TRAFFIC_LIGHT_LABELS,
 } from "@/modules/dovrut/lib/approval-traffic-light";
-import { fieldClass, secondaryButtonClass } from "@/modules/dovrut/lib/ui";
+import { fieldClass, primaryButtonClass, secondaryButtonClass } from "@/modules/dovrut/lib/ui";
 import type { DovrutConcept } from "@/modules/dovrut/types";
 
 /** An article was published before every approver answered: say so, and ask for the reason. */
@@ -59,7 +59,7 @@ export function PublishAnywayDialog({
           <span className="rounded-2xl bg-amber-500/20 p-2.5 text-amber-800 dark:text-amber-200">
             <TriangleAlert size={24} aria-hidden />
           </span>
-          <h2 id="publish-anyway-title" className="text-xl font-black text-text-primary">
+          <h2 id="publish-anyway-title" className="text-xl font-extrabold text-text-primary">
             לא כל האישורים התקבלו
           </h2>
         </div>
@@ -97,7 +97,7 @@ export function PublishAnywayDialog({
           <button
             type="submit"
             disabled={busy || !note.trim()}
-            className="rounded-xl bg-amber-700 px-4 py-2.5 text-sm font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+            className={primaryButtonClass}
           >
             פרסם בכל זאת
           </button>

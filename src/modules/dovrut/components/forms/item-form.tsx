@@ -241,7 +241,7 @@ export function ItemCreateForm({
         type="button"
         disabled={saving || !name.trim() || (type === "social_media" && !socialKind)}
         onClick={() => void submit()}
-        className={`rounded-xl bg-accent-primary px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-40 ${
+        className={`rounded-xl bg-[#6b5bb5] px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-40 ${
  layout === "grid" ? "sm:col-span-2 w-fit" : ""
  }`}
       >

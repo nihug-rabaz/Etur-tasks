@@ -30,14 +30,14 @@ export function WorkStatusTimeline({
   const progress = Math.min(100, (currentIndex / (statuses.length - 1)) * 100);
 
   const circleSize =
-    size === "compact" ? "h-7 w-7 sm:h-8 sm:w-8" : "h-10 w-10 sm:h-11 sm:w-11";
-  const iconSize = size === "compact" ? 14 : 18;
+    size === "compact" ? "h-7 w-7 sm:h-8 sm:w-8" : "h-8 w-8 sm:h-9 sm:w-9";
+  const iconSize = size === "compact" ? 14 : 16;
   const labelClass =
     size === "compact"
       ? "max-w-[4.5rem] text-[10px] leading-tight sm:max-w-[5.5rem] sm:text-[11px]"
       : "max-w-[5.5rem] text-[11px] leading-snug sm:max-w-[6.5rem] sm:text-xs";
-  const trackTop = size === "compact" ? "top-[0.875rem] sm:top-4" : "top-5 sm:top-[1.375rem]";
-  const trackHeight = size === "compact" ? "h-0.5" : "h-1";
+  const trackTop = size === "compact" ? "top-[0.875rem] sm:top-4" : "top-4 sm:top-[1.125rem]";
+  const trackHeight = size === "compact" ? "h-0.5" : "h-0.5";
   const interactive = Boolean(onStatusChange) && !readOnly && !disabled;
 
   return (
@@ -48,7 +48,7 @@ export function WorkStatusTimeline({
           aria-hidden
         />
         <div
-          className={`pointer-events-none absolute ${trackTop} ${trackHeight} rounded-full bg-gradient-to-l from-accent-primary to-accent-cyan transition-all duration-300`}
+          className={`pointer-events-none absolute ${trackTop} ${trackHeight} rounded-full bg-gradient-to-l from-[#4f9d84] to-[#6b5bb5] transition-all duration-300`}
           style={{
             right: "1.25rem",
             width: `calc((100% - 2.5rem) * ${progress / 100})`,
@@ -64,9 +64,9 @@ export function WorkStatusTimeline({
 
             const circleClass = `inline-flex ${circleSize} items-center justify-center rounded-full border-2 shadow-sm transition ${
               isCompleted
-                ? "border-emerald-500/80 bg-emerald-500 text-white"
+                ? "border-[#4f9d84] bg-[#4f9d84] text-white"
                 : isCurrent
-                  ? "border-accent-primary bg-accent-primary text-white ring-4 ring-accent-primary/20"
+                  ? "border-[#6b5bb5] bg-[#6b5bb5] text-white ring-4 ring-[#6b5bb5]/15"
                   : "border-black/10 bg-surface-1 text-text-muted dark:border-white/15"
             }`;
 

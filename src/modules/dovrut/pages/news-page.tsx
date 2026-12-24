@@ -114,7 +114,7 @@ export function DovrutNewsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6">
-      <h1 className="text-2xl font-black text-text-primary">חיפוש חדשות</h1>
+      <h1 className="text-2xl font-extrabold text-text-primary">חיפוש חדשות</h1>
 
       {/* From a phone notification the results come first; otherwise under the keywords. */}
       {fromPush ? <NewsHits /> : null}
@@ -159,7 +159,7 @@ export function DovrutNewsPage() {
               type="button"
               disabled={keywordsBusy || !newKeyword.trim()}
               onClick={() => void addKeyword()}
-              className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+              className="rounded-xl bg-[#6b5bb5] px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
             >
               הוסף
             </button>
@@ -199,7 +199,7 @@ export function DovrutNewsPage() {
           type="button"
           disabled={loading}
           onClick={() => void search(1)}
-          className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white"
+          className="rounded-xl bg-[#6b5bb5] px-4 py-2 text-sm font-bold text-white"
         >
           {loading ? "…" : "חפש"}
         </button>

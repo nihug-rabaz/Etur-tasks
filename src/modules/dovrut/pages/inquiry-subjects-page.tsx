@@ -10,7 +10,7 @@ import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
 import { useDovrutMutatedReload } from "@/modules/dovrut/lib/use-dovrut-reload";
 import { searchKey } from "@/modules/dovrut/lib/text";
-import { fieldClass, primaryButtonClass } from "@/modules/dovrut/lib/ui";
+import { fieldClass, primaryButtonClass, sendButtonClass } from "@/modules/dovrut/lib/ui";
 import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import type { DovrutInquirySubject } from "@/modules/dovrut/types";
 
@@ -97,7 +97,7 @@ export function DovrutInquirySubjectsPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-text-primary">תחקורי גורמים</h1>
+          <h1 className="text-2xl font-extrabold text-text-primary">תחקורי גורמים</h1>
           <p className="mt-1 text-sm text-text-secondary">
             {canEdit
               ? "סמנו גורמים כדי לשלוח את התחקורים שלהם לדו״צ"
@@ -131,7 +131,7 @@ export function DovrutInquirySubjectsPage() {
             type="button"
             disabled={busy}
             onClick={() => void sendToDuc()}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+            className={sendButtonClass}
           >
             <WhatsAppIcon size={18} />
             שלח תחקורים לדו״צ

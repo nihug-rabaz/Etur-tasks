@@ -10,17 +10,18 @@ import { CreateItemDrawer } from "@/modules/dovrut/components/create-item-drawer
 import { CreateProjectDrawer } from "@/modules/dovrut/components/create-project-drawer";
 import { InquirySubjectForm } from "@/modules/dovrut/components/forms/inquiry-subject-form";
 import { ItemFormLinksDrawer } from "@/modules/dovrut/components/item-form-links-drawer";
+import { TONES } from "@/modules/dovrut/lib/ui";
 
 type StackAction = "campaign" | "project" | "item" | "task" | "subject" | "form";
 
 const SUBJECTS_PATH = "/dovrut/inquiry-subjects";
 
 const ACTIONS = [
-  { id: "task", label: "משימה", hint: "נכנסת גם לאפליקציית המשימות", icon: ClipboardList, tone: "bg-orange-700" },
-  { id: "item", label: "אייטם", hint: "כתבה, ראיון או פוסט", icon: Newspaper, tone: "bg-emerald-700" },
-  { id: "form", label: "טופס לאייטם מבחוץ", hint: "קישור לדו״צ, שממלאת אייטם בעצמה", icon: Link2, tone: "bg-sky-700" },
-  { id: "project", label: "פרויקט", hint: "אוסף של אייטמים", icon: FolderKanban, tone: "bg-cyan-700" },
-  { id: "campaign", label: "קמפיין", hint: "אוסף של פרויקטים", icon: Megaphone, tone: "bg-violet-600" },
+  { id: "task", label: "משימה", hint: "נכנסת גם לאפליקציית המשימות", icon: ClipboardList, tone: TONES.amber },
+  { id: "item", label: "אייטם", hint: "כתבה, ראיון או פוסט", icon: Newspaper, tone: TONES.emerald },
+  { id: "form", label: "טופס לאייטם מבחוץ", hint: "קישור לדו״צ, שממלאת אייטם בעצמה", icon: Link2, tone: TONES.sky },
+  { id: "project", label: "פרויקט", hint: "אוסף של אייטמים", icon: FolderKanban, tone: TONES.teal },
+  { id: "campaign", label: "קמפיין", hint: "אוסף של פרויקטים", icon: Megaphone, tone: TONES.violet },
 ] as const satisfies ReadonlyArray<{ id: StackAction; [key: string]: unknown }>;
 
 const ID = "[0-9a-f]{8}-[0-9a-f-]{27}";
@@ -100,9 +101,9 @@ export function DovrutCreateFabStack({
                 className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start transition hover:bg-surface-2 focus-visible:bg-surface-2"
               >
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}
                 >
-                  <Icon size={19} aria-hidden />
+                  <Icon size={17} aria-hidden />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-extrabold text-text-primary">{label}</span>
@@ -118,7 +119,7 @@ export function DovrutCreateFabStack({
           aria-expanded={direct ? undefined : open}
           aria-controls={open ? menuId : undefined}
           onClick={() => (direct ? setDrawer(direct.action) : setOpen((value) => !value))}
-          className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-700 text-white shadow-[0_12px_30px_-8px_rgba(109,40,217,0.65)] transition hover:brightness-110 active:scale-95"
+          className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#6b5bb5] text-white shadow-[0_8px_20px_-8px_rgba(70,58,134,0.6)] transition hover:bg-[#5d4ea3] active:scale-95"
         >
           <Plus
             size={28}

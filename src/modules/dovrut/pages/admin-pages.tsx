@@ -69,7 +69,7 @@ export function DovrutAdminUsersPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-black text-text-primary">משתמשי מודול דוברות</h1>
+      <h1 className="text-2xl font-extrabold text-text-primary">משתמשי מודול דוברות</h1>
       <p className="text-sm text-text-muted">
         מנהל · חפ״ש · מאשר — רק מנהל מנהל משתמשים. שמות באנגלית מומלץ לעדכן בעברית בפרופיל.
       </p>
@@ -102,7 +102,7 @@ export function DovrutAdminUsersPage() {
         <button
           type="button"
           onClick={() => void save()}
-          className="mt-3 rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white"
+          className="mt-3 rounded-xl bg-[#6b5bb5] px-4 py-2 text-sm font-bold text-white"
         >
           שמור תפקיד
         </button>
@@ -191,7 +191,7 @@ export function DovrutApproversAdminPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 py-4 sm:px-6 sm:py-6">
-      <h1 className="text-2xl font-black text-text-primary">ניהול מאשרים</h1>
+      <h1 className="text-2xl font-extrabold text-text-primary">ניהול מאשרים</h1>
       <p className="text-sm text-text-secondary">
         הטלפונים שאליהם נפתחת הודעת הוואטסאפ בשליחה לאישור ובשליחת תחקורים.
       </p>
@@ -222,7 +222,7 @@ export function DovrutApproversAdminPage() {
           type="button"
           disabled={phonesBusy}
           onClick={() => void savePhones()}
-          className="mt-3 rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+          className="mt-3 rounded-xl bg-[#6b5bb5] px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
         >
           {phonesBusy ? "שומר…" : "שמור טלפונים"}
         </button>

@@ -43,7 +43,12 @@ import {
 } from "@/modules/dovrut/lib/item-display";
 import { notifyChildClosed } from "@/modules/dovrut/lib/parent-done";
 import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
-import { fieldClass, secondaryButtonClass } from "@/modules/dovrut/lib/ui";
+import {
+  fieldClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  sendButtonClass,
+} from "@/modules/dovrut/lib/ui";
 import { domainLabel, messagesForItem } from "@/modules/dovrut/lib/item-messages";
 import { useMessageGroups } from "@/modules/dovrut/lib/use-message-groups";
 import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
@@ -54,9 +59,6 @@ import {
   isRejected,
   PUBLISHED_WITHOUT_APPROVAL,
 } from "@/modules/dovrut/lib/approval-traffic-light";
-
-const ACTION_BUTTON =
-  "flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-start text-base font-extrabold leading-snug text-white transition hover:brightness-110 disabled:opacity-40";
 
 function formatWhen(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -357,7 +359,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       <div className="print:hidden">
         <div className="mt-2 flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="break-words text-2xl font-black leading-tight text-text-primary sm:text-3xl">
+            <h1 className="break-words text-2xl font-extrabold leading-tight text-text-primary sm:text-3xl">
               {concept.name}
               <SocialKindBadge item={concept} />
             </h1>
@@ -370,7 +372,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
             <span
-              className={`rounded-full px-3 py-1.5 text-sm font-extrabold ${itemStatusClass(concept)}`}
+              className={`rounded-full px-3 py-1 text-xs font-bold ${itemStatusClass(concept)}`}
             >
               {itemStatusLabel(concept)}
             </span>
@@ -528,7 +530,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             type="button"
             disabled={saving}
             onClick={() => void saveFields().then(() => setEditing(false))}
-            className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+            className="rounded-xl bg-[#6b5bb5] px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
           >
             שמור
           </button>
@@ -597,7 +599,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       )}
 
       <TitledPanel title={isArticle ? "ציר אישורים" : "אישור דו״צ"} tone="amber">
-        <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="min-w-0">
             <ApprovalSteps item={concept} />
             {concept.last_approval_note ? (
@@ -611,14 +613,14 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
               </p>
             ) : null}
           </div>
-          <div className={canEdit ? "grid gap-3" : "hidden"}>
+          <div className={canEdit ? "grid gap-2" : "hidden"}>
             <button
               type="button"
               disabled={saving || !awaiting}
               onClick={() => void openApprovalWhatsApp()}
-              className={`${ACTION_BUTTON} bg-emerald-700`}
+              className={`${sendButtonClass} text-start`}
             >
-              <WhatsAppIcon size={26} />
+              <WhatsAppIcon size={18} />
               <span className="flex-1">
                 {!awaiting
                   ? requiredSteps.length === 0
@@ -631,6 +633,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                     : `שלח אישור ל${approverName(concept.approval_status)}`}
               </span>
               <ApproverEmblem
+                small
                 step={isArticle ? "waiting_chief_rabbi" : "waiting_spokesperson_officer"}
               />
             </button>
@@ -639,11 +642,11 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                 type="button"
                 disabled={saving}
                 onClick={() => void sendDucInquiry()}
-                className={`${ACTION_BUTTON} bg-sky-800`}
+                className={`${secondaryButtonClass} text-start`}
               >
-                <WhatsAppIcon size={26} />
+                <WhatsAppIcon size={18} />
                 <span className="flex-1">שלח תחקורים לדו״צ</span>
-                <ApproverEmblem step="waiting_spokesperson_officer" />
+                <ApproverEmblem small step="waiting_spokesperson_officer" />
               </button>
             ) : null}
           </div>
@@ -652,13 +655,13 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
 
       {isArticle ? (
         <TitledPanel title="ביצוע" tone="sky">
-          <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-base font-bold text-text-primary" id="briefed-label">
               המרואיינים תודרכו
             </span>
-            <div role="group" aria-labelledby="briefed-label" className="flex rounded-2xl bg-surface-2 p-1">
+            <div role="group" aria-labelledby="briefed-label" className="flex rounded-xl bg-surface-2 p-1">
               {[
                 { value: false, label: "לא" },
                 { value: true, label: "כן" },
@@ -671,10 +674,10 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                   onClick={() => {
                     if (briefed !== option.value) void setBriefed(option.value);
                   }}
-                  className={`min-w-14 rounded-xl px-4 py-2 text-sm font-extrabold transition disabled:cursor-not-allowed ${
+                  className={`min-w-12 rounded-lg px-3 py-1.5 text-sm font-bold transition disabled:cursor-not-allowed ${
                     briefed === option.value
                       ? option.value
-                        ? "bg-emerald-700 text-white"
+                        ? "bg-[#2f7d66] text-white"
                         : "bg-surface-1 text-text-primary shadow-sm"
                       : "text-text-secondary"
                   }`}
@@ -696,21 +699,21 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
             </p>
           ) : null}
           </div>
-          <div className="grid gap-3">
+          <div className="grid gap-2">
             <button
               type="button"
               onClick={() => setBriefingMode("view")}
-              className={`${ACTION_BUTTON} bg-sky-800`}
+              className={secondaryButtonClass}
             >
-              <Eye size={26} aria-hidden />
+              <Eye size={17} aria-hidden />
               ייצא תדרוך
             </button>
             <button
               type="button"
               onClick={() => setBriefingMode("send")}
-              className={`${ACTION_BUTTON} bg-emerald-700`}
+              className={sendButtonClass}
             >
-              <Send size={26} aria-hidden />
+              <Send size={17} aria-hidden />
               שלח תדרוך
             </button>
           </div>
@@ -746,9 +749,9 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
           onClick={() =>
             missingApprovals.length > 0 ? setPublishAnyway(true) : void publishAndArchive()
           }
-          className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-base font-extrabold text-white transition hover:brightness-110 disabled:opacity-40"
+          className={primaryButtonClass}
         >
-          <CheckCircle2 size={20} aria-hidden />
+          <CheckCircle2 size={17} aria-hidden />
           פורסם
         </button>
         ) : null}

@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import type { ApprovalRequirementFlags } from "@/modules/dovrut/lib/approval-flows";
+import { TONES } from "@/modules/dovrut/lib/ui";
 
 const APPROVERS = [
   { key: "requires_branch_head", label: "רמ״ח", hint: "רשות" },
@@ -26,16 +27,16 @@ export function ApproverPicker({
             type="button"
             aria-pressed={value[key]}
             onClick={() => onChange({ ...value, [key]: !value[key] })}
-            className={`relative rounded-2xl border-2 px-2 py-4 text-center transition ${
+            className={`relative rounded-xl border px-2 py-2.5 text-center transition ${
               value[key]
-                ? "border-emerald-600/60 bg-emerald-500/12 text-emerald-900 dark:text-emerald-200"
+                ? `border-[#2f7d66]/50 ${TONES.emerald}`
                 : "border-transparent bg-surface-2 text-text-secondary"
             }`}
           >
             {value[key] ? (
               <Check size={15} aria-hidden className="absolute start-2 top-2" strokeWidth={3} />
             ) : null}
-            <span className="block text-base font-black">{label}</span>
+            <span className="block text-base font-bold">{label}</span>
             <span className="block text-[11px] font-semibold opacity-80">{hint}</span>
           </button>
         ))}

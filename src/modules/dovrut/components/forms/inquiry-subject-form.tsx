@@ -279,7 +279,7 @@ export function InquirySubjectForm({
         type="button"
         disabled={saving || !draft.name.trim()}
         onClick={() => void submit()}
-        className="w-fit rounded-xl bg-accent-primary px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-40"
+        className="w-fit rounded-xl bg-[#6b5bb5] px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-40"
       >
         {saving ? "שומר…" : submitLabel}
       </button>

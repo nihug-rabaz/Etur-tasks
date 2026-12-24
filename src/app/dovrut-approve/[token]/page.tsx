@@ -181,7 +181,7 @@ export default function DovrutPublicApprovePage({
             type="button"
             disabled={busy}
             onClick={() => void submit(pending, "approve")}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-4 text-lg font-black text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 min-h-12 rounded-xl bg-[#2f7d66] px-4 py-3 text-base font-bold text-white transition hover:bg-[#276b57] disabled:opacity-50"
           >
             <Check size={22} aria-hidden />
             אשר הכל ({pending.length})
@@ -257,7 +257,7 @@ export default function DovrutPublicApprovePage({
                     type="button"
                     disabled={busy}
                     onClick={() => void submit([item], "approve")}
-                    className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3.5 text-lg font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+                    className="flex items-center justify-center gap-2 min-h-12 rounded-xl bg-[#2f7d66] px-4 py-2.5 text-base font-bold text-white transition hover:bg-[#276b57] disabled:opacity-50"
                   >
                     <Check size={20} aria-hidden />
                     אישור
@@ -266,7 +266,7 @@ export default function DovrutPublicApprovePage({
                     type="button"
                     disabled={busy}
                     onClick={() => void submit([item], "reject")}
-                    className="flex items-center justify-center gap-2 rounded-2xl bg-rose-500/12 px-4 py-3.5 text-lg font-extrabold text-rose-800 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-200"
+                    className="flex items-center justify-center gap-2 min-h-12 rounded-xl bg-rose-500/10 px-4 py-2.5 text-base font-bold text-rose-800 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-200"
                   >
                     <X size={20} aria-hidden />
                     דחייה

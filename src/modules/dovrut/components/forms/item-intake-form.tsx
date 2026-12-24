@@ -11,7 +11,7 @@ import {
 } from "@/modules/dovrut/components/choice-buttons";
 import { DEFAULT_APPROVAL_FLAGS } from "@/modules/dovrut/lib/approval-flows";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
-import { fieldClass, panelClass } from "@/modules/dovrut/lib/ui";
+import { fieldClass, panelClass, sendButtonClass } from "@/modules/dovrut/lib/ui";
 import type { DovrutItemFormOptions } from "@/modules/dovrut/types";
 
 const inputClass = `${fieldClass} !text-base`;
@@ -112,7 +112,7 @@ export function ItemIntakeForm({
               <Emblem src="/emblem-omtz.png" alt="מדור אומ״ץ" className="h-32 w-32" />
               <Emblem src="/emblem-spokesperson.png" alt="דובר צה״ל" className="h-20 w-20" />
             </div>
-            <h1 className="mt-5 text-4xl font-black tracking-tight sm:text-5xl">
+            <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-5xl">
               {sentName ? "האייטם נשלח" : "אייטם חדש"}
             </h1>
             <p className="mt-1 text-2xl font-extrabold text-amber-200">הרבנות הצבאית</p>
@@ -126,12 +126,12 @@ export function ItemIntakeForm({
         {sentName ? (
           <section role="status" className={`${panelClass} space-y-4 p-6 text-center`}>
             <CheckCircle2 size={52} aria-hidden className="mx-auto text-emerald-600" />
-            <p className="break-words text-xl font-black text-text-primary">תודה, קיבלנו את ״{sentName}״</p>
+            <p className="break-words text-xl font-extrabold text-text-primary">תודה, קיבלנו את ״{sentName}״</p>
             <p className="text-base text-text-secondary">הדוברות תעבור על הפרטים ותמשיך משם.</p>
             <button
               type="button"
               onClick={() => setSentName("")}
-              className="w-full rounded-2xl bg-emerald-700 px-4 py-3.5 text-lg font-extrabold text-white transition hover:brightness-110"
+              className={`${sendButtonClass} w-full`}
             >
               שליחת אייטם נוסף
             </button>
@@ -247,7 +247,7 @@ export function ItemIntakeForm({
             </section>
 
             <section className={`${panelClass} grid gap-4 p-5`}>
-              <h2 className="text-lg font-black text-text-primary">מי שולח?</h2>
+              <h2 className="text-lg font-extrabold text-text-primary">מי שולח?</h2>
               <Field label="שם" required>
                 <input
                   required
@@ -282,7 +282,7 @@ export function ItemIntakeForm({
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-4 text-lg font-black text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
+              className={`${sendButtonClass} min-h-12 w-full text-base`}
             >
               <Send size={20} aria-hidden />
               {busy ? "שולח…" : "שליחה לדוברות"}

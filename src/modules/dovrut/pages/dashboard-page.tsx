@@ -22,6 +22,7 @@ import {
 } from "@/modules/dovrut/lib/item-display";
 import { useDovrutMutatedReload } from "@/modules/dovrut/lib/use-dovrut-reload";
 import type { DovrutCampaign, DovrutConcept, DovrutProject } from "@/modules/dovrut/types";
+import { TONES } from "@/modules/dovrut/lib/ui";
 
 export function DovrutDashboardPage() {
   const [campaigns, setCampaigns] = useState<DovrutCampaign[]>([]);
@@ -94,21 +95,21 @@ export function DovrutDashboardPage() {
       value: campaigns.length,
       href: "/dovrut/campaigns",
       icon: Megaphone,
-      tone: "bg-violet-100 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100",
+      tone: TONES.violet,
     },
     {
       label: "פרויקטים",
       value: projects.filter((project) => project.status === "active").length,
       href: "/dovrut/projects",
       icon: FolderKanban,
-      tone: "bg-sky-100 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100",
+      tone: TONES.sky,
     },
     {
       label: "אייטמים",
       value: concepts.length,
       href: "/dovrut/items",
       icon: Newspaper,
-      tone: "bg-teal-100 text-teal-950 dark:bg-teal-950/60 dark:text-teal-100",
+      tone: TONES.teal,
     },
   ];
 
@@ -117,17 +118,17 @@ export function DovrutDashboardPage() {
       {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          <h1 className="text-3xl font-black tracking-tight text-text-primary sm:text-4xl">דוברות</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">דוברות</h1>
           <DovrutDashboardSearch />
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {tiles.map(({ label, value, href, icon: Icon, tone }) => (
               <Link
                 key={label}
                 href={href}
-                className={`group flex flex-col gap-2 rounded-3xl p-3 shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 hover:brightness-[0.97] sm:p-5 ${tone}`}
+                className={`group flex flex-col gap-1.5 rounded-2xl p-3 shadow-sm transition hover:-translate-y-0.5 hover:brightness-[0.98] sm:p-4 ${tone}`}
               >
-                <Icon size={22} aria-hidden />
-                <span className="text-3xl font-black leading-none tabular-nums sm:text-4xl">
+                <Icon size={18} aria-hidden />
+                <span className="text-2xl font-extrabold leading-none tabular-nums sm:text-3xl">
                   {value}
                 </span>
                 <span className="text-sm font-bold">{label} פעילים</span>
@@ -193,7 +194,7 @@ function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: 
             href:
               arrived.length === 1 ? `/dovrut/items/${arrived[0].id}` : "/dovrut/items?filter=outside",
             icon: Inbox,
-            tone: "bg-emerald-100 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100",
+            tone: TONES.emerald,
           },
         ]
       : []),
@@ -202,19 +203,19 @@ function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: 
       value: concepts.filter(isWaitingForBriefing).length,
       href: "/dovrut/items?filter=briefing",
       icon: MessageSquareText,
-      tone: "bg-sky-100 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100",
+      tone: TONES.sky,
     },
     {
       label: "ממתינים לפרסום",
       value: concepts.filter((item) => itemWorkStatus(item) === "waiting_publish").length,
       href: "/dovrut/items?filter=publish",
       icon: Send,
-      tone: "bg-violet-100 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100",
+      tone: TONES.violet,
     },
   ];
   return (
     <aside aria-label="מה ממתין עכשיו" className="flex min-w-0 flex-col gap-3">
-      <section className="dashboard-glass rounded-3xl p-4">
+      <section className="dashboard-glass rounded-2xl p-4">
         <h2 className="flex items-center gap-2 text-base font-extrabold text-text-primary">
           <BellRing size={18} className="text-amber-600" aria-hidden />
           ממתינים לאישור
@@ -236,7 +237,7 @@ function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: 
                   rows.length > 0 ? "bg-amber-500/12" : "bg-surface-2/60"
                 }`}
               >
-                <span className="block text-2xl font-black tabular-nums text-text-primary">
+                <span className="block text-xl font-extrabold tabular-nums text-text-primary">
                   {rows.length}
                 </span>
                 <span className="block text-xs font-bold text-text-secondary">
@@ -265,11 +266,11 @@ function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: 
         <Link
           key={label}
           href={href}
-          className={`flex items-center gap-3 rounded-3xl px-5 py-4 shadow-[var(--shadow-soft)] transition hover:brightness-[0.97] ${tone}`}
+          className={`flex items-center gap-3 rounded-2xl px-4 py-3 shadow-sm transition hover:brightness-[0.98] ${tone}`}
         >
-          <Icon size={20} aria-hidden className="shrink-0" />
-          <span className="flex-1 text-base font-extrabold">{label}</span>
-          <span className="text-3xl font-black leading-none tabular-nums">{value}</span>
+          <Icon size={18} aria-hidden className="shrink-0" />
+          <span className="flex-1 text-sm font-bold">{label}</span>
+          <span className="text-xl font-extrabold leading-none tabular-nums">{value}</span>
         </Link>
       ))}
     </aside>

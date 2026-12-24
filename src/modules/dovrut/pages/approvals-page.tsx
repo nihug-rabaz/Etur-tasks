@@ -24,15 +24,15 @@ import {
 import { notifyChildClosed } from "@/modules/dovrut/lib/parent-done";
 import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
 import { shortBlurb } from "@/modules/dovrut/lib/text";
-import { fieldClass } from "@/modules/dovrut/lib/ui";
+import { TONES, dangerButtonClass, fieldClass, sendButtonClass } from "@/modules/dovrut/lib/ui";
 import { useDovrutPermissions } from "@/modules/dovrut/lib/use-dovrut-permissions";
 import type { DovrutConcept } from "@/modules/dovrut/types";
 
 const COLUMN_TONE: Record<ApprovalTrafficStep, string> = {
-  waiting_branch_head: "bg-cyan-700",
-  waiting_deputy_commander: "bg-violet-600",
-  waiting_chief_rabbi: "bg-emerald-700",
-  waiting_spokesperson_officer: "bg-sky-800",
+  waiting_branch_head: TONES.teal,
+  waiting_deputy_commander: TONES.violet,
+  waiting_chief_rabbi: TONES.emerald,
+  waiting_spokesperson_officer: TONES.sky,
 };
 
 export function DovrutApprovalsPage() {
@@ -154,7 +154,7 @@ export function DovrutApprovalsPage() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6">
       <div>
-        <h1 className="text-2xl font-black text-text-primary">אישורי אייטמים</h1>
+        <h1 className="text-2xl font-extrabold text-text-primary">אישורי אייטמים</h1>
         <p className="mt-1 text-sm text-text-secondary">
           {canEdit
             ? "סמנו אייטמים, או שלחו עמודה שלמה. המאשר מקבל בוואטסאפ קישור אחד לכולם."
@@ -197,7 +197,7 @@ export function DovrutApprovalsPage() {
             <section
               key={step}
               aria-label={`ממתינים ל${APPROVAL_ROLE_SHORT_LABELS[step]}`}
-              className="dashboard-glass overflow-hidden rounded-3xl"
+              className="dashboard-glass overflow-hidden rounded-2xl"
             >
               <h2>
                 <button
@@ -205,15 +205,15 @@ export function DovrutApprovalsPage() {
                   aria-expanded={expanded}
                   aria-controls={listId}
                   onClick={() => setToggledLists((current) => ({ ...current, [step]: !expanded }))}
-                  className={`flex w-full items-center gap-3 px-4 py-3 text-start text-white transition hover:brightness-110 ${COLUMN_TONE[step]}`}
+                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-start transition hover:brightness-[0.98] ${COLUMN_TONE[step]}`}
                 >
                   <ApproverEmblem step={step} />
-                  <span className="flex-1 text-xl font-black">{APPROVAL_ROLE_SHORT_LABELS[step]}</span>
-                  <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-extrabold tabular-nums">
+                  <span className="flex-1 text-lg font-bold">{APPROVAL_ROLE_SHORT_LABELS[step]}</span>
+                  <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-sm font-bold dark:bg-white/10 tabular-nums">
                     {rows.length}
                   </span>
                   <ChevronDown
-                    size={22}
+                    size={18}
                     aria-hidden
                     className={`shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`}
                   />
@@ -225,7 +225,7 @@ export function DovrutApprovalsPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => void send(target.map((item) => item.id))}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3 text-base font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+                    className={`${sendButtonClass} w-full`}
                   >
                     <WhatsAppIcon />
                     {label}
@@ -390,7 +390,7 @@ function ApprovalRow({
           type="button"
           disabled={busy}
           onClick={onSend}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-200"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-500/18 disabled:opacity-50 dark:text-emerald-200"
         >
           <WhatsAppIcon size={15} />
           {sent || rejected ? "שלח שוב" : "שלח רק את זה"}
@@ -401,7 +401,7 @@ function ApprovalRow({
             type="button"
             disabled={busy}
             onClick={onDelete}
-            className="rounded-xl bg-rose-500/12 px-3 py-2 text-xs font-extrabold text-rose-800 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-200"
+            className="rounded-xl bg-rose-500/8 px-3 py-2 text-xs font-bold text-rose-800 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-200"
           >
             מחק אייטם
           </button>
@@ -433,7 +433,7 @@ function ApprovalRow({
                 type="button"
                 disabled={busy}
                 onClick={() => onDecide("approve", notes.trim())}
-                className="rounded-xl bg-emerald-700 px-4 py-2 font-bold text-white disabled:opacity-50"
+                className={sendButtonClass}
               >
                 אשר
               </button>
@@ -441,7 +441,7 @@ function ApprovalRow({
                 type="button"
                 disabled={busy}
                 onClick={() => onDecide("reject", notes.trim())}
-                className="rounded-xl bg-rose-700 px-4 py-2 font-bold text-white disabled:opacity-50"
+                className={dangerButtonClass}
               >
                 דחה
               </button>

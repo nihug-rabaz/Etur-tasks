@@ -6,7 +6,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { WhatsAppIcon } from "@/modules/dovrut/components/whatsapp-icon";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import { copyText, openWhatsApp } from "@/modules/dovrut/lib/open-whatsapp";
-import { fieldClass, primaryButtonClass } from "@/modules/dovrut/lib/ui";
+import { fieldClass, primaryButtonClass, sendButtonClass } from "@/modules/dovrut/lib/ui";
 import { buildWaMeUrl } from "@/modules/dovrut/lib/wa-me";
 
 type FormLink = { id: string; name: string; url: string; item_count: number };
@@ -105,7 +105,7 @@ export function ItemFormLinksDrawer({ open, onClose }: { open: boolean; onClose:
           {(forms ?? []).map((form) => (
             <li key={form.id} className="space-y-3 rounded-2xl bg-surface-2/60 p-4">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 break-words text-lg font-black text-text-primary">{form.name}</span>
+                <span className="min-w-0 break-words text-base font-bold text-text-primary">{form.name}</span>
                 <span className="shrink-0 text-xs font-bold text-text-secondary">
                   {form.item_count === 1 ? "הגיע אייטם אחד" : `הגיעו ${form.item_count} אייטמים`}
                 </span>
@@ -114,7 +114,7 @@ export function ItemFormLinksDrawer({ open, onClose }: { open: boolean; onClose:
                 type="button"
                 // No phone: WhatsApp opens with the text ready and asks for the contact.
                 onClick={() => openWhatsApp(buildWaMeUrl("", linkMessage(form.url)))}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3 text-base font-extrabold text-white transition hover:brightness-110"
+                className={`${sendButtonClass} w-full`}
               >
                 <WhatsAppIcon />
                 שלח קישור בוואטסאפ

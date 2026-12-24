@@ -1,4 +1,5 @@
 "use client";
+import { TONES } from "@/modules/dovrut/lib/ui";
 
 /** A required choice between a few options, shown side by side. */
 export function ChoiceButtons<T extends string>({
@@ -22,9 +23,9 @@ export function ChoiceButtons<T extends string>({
             type="button"
             aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
-            className={`rounded-2xl border-2 px-3 py-3 text-base font-extrabold transition ${
+            className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-bold transition ${
               value === option.value
-                ? "border-accent-primary bg-accent-primary/12 text-accent-primary"
+                ? `border-[#6b5bb5]/60 ${TONES.violet}`
                 : "border-transparent bg-surface-2 text-text-primary hover:bg-accent-primary/8"
             }`}
           >

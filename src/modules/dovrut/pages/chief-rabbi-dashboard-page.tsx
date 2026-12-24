@@ -31,7 +31,7 @@ export function DovrutChiefRabbiDashboardPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-black text-text-primary">דשבורד רבצ״ר · הרב קובי</h1>
+        <h1 className="text-2xl font-extrabold text-text-primary">דשבורד רבצ״ר · הרב קובי</h1>
         <p className="mt-1 text-sm text-text-muted">תור ממתינים + אייטמים שאושרו ברבצ״ר</p>
       </div>
       <section className="dashboard-glass rounded-3xl p-4">

@@ -42,11 +42,11 @@ export function CampaignBand({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className={`${STRIP_WIDTH} flex shrink-0 flex-col items-center rounded-3xl bg-indigo-600 px-1 py-3 text-white shadow-[var(--shadow-soft)] transition hover:brightness-110 dark:bg-indigo-700`}
+        className={`${STRIP_WIDTH} flex shrink-0 flex-col items-center rounded-2xl bg-[#d9d2f0] px-1 py-3 text-[#3d3277] shadow-[var(--shadow-soft)] transition hover:bg-[#cfc7ea] dark:bg-[#3b335f] dark:text-[#e4def9]`}
       >
         {/* Sticky: the name stays in sight while a long open project is scrolled. */}
         <span className="sticky top-20 flex w-full flex-col items-center gap-1">
-          <span className="flex w-full flex-col text-center text-sm font-black leading-tight sm:text-xl">
+          <span className="flex w-full flex-col text-center text-sm font-extrabold leading-tight sm:text-lg">
             {name
               .split(/\s+/)
               .filter(Boolean)
@@ -57,7 +57,7 @@ export function CampaignBand({
               ))}
           </span>
           <ChevronDown
-            size={20}
+            size={18}
             aria-hidden
             className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
           />
@@ -73,9 +73,9 @@ export function CampaignBand({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className={`${rowClass} h-full rounded-3xl shadow-[var(--shadow-soft)]`}
+            className={`${rowClass} h-full rounded-2xl shadow-[var(--shadow-soft)]`}
           >
-            <span className="flex-1 text-lg font-black">
+            <span className="flex-1 text-base font-bold sm:text-lg">
               {projectCount === 1 ? "פרויקט אחד" : `${projectCount} פרויקטים`}
             </span>
             <span className={rowCountClass}>

@@ -77,7 +77,7 @@ export function EntityActions({
           type="button"
           disabled={busy}
           onClick={() => void run("reopen")}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/12 px-3 py-2 text-sm font-bold text-sky-800 transition hover:bg-sky-500/20 disabled:opacity-50 dark:text-sky-200"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/12 px-3 py-1.5 text-xs font-bold text-sky-800 transition hover:bg-sky-500/20 disabled:opacity-50 dark:text-sky-200"
         >
           <RotateCcw size={16} aria-hidden />
           החזר לפעיל
@@ -88,7 +88,7 @@ export function EntityActions({
           type="button"
           disabled={busy}
           onClick={() => void run("complete")}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/12 px-3 py-2 text-sm font-bold text-emerald-800 transition hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-200"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/12 px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-200"
         >
           <CheckCircle2 size={16} aria-hidden />
           הושלם
@@ -98,7 +98,7 @@ export function EntityActions({
         type="button"
         disabled={busy}
         onClick={() => void run("delete")}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-bold text-rose-800 transition hover:bg-rose-500/18 disabled:opacity-50 dark:text-rose-200"
+        className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-800 transition hover:bg-rose-500/18 disabled:opacity-50 dark:text-rose-200"
       >
         <Trash2 size={16} aria-hidden />
         מחיקה

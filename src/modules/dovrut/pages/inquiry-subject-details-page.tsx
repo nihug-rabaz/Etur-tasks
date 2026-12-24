@@ -144,7 +144,7 @@ export function DovrutInquirySubjectDetailsPage({ subjectId }: { subjectId: stri
             <button
               type="button"
               onClick={() => void remove()}
-              className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white"
+              className="rounded-xl bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-800 dark:text-rose-200"
             >
               מחק כרטיס
             </button>

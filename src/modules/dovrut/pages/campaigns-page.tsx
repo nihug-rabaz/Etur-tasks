@@ -40,7 +40,7 @@ export function DovrutCampaignsPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
       <div>
-        <h1 className="text-2xl font-black text-text-primary">קמפיינים</h1>
+        <h1 className="text-2xl font-extrabold text-text-primary">קמפיינים</h1>
         <p className="mt-1 text-sm text-text-muted">
           קמפיין ← פרויקט ← אייטם
         </p>

@@ -1,13 +1,7 @@
 import type { ReactNode } from "react";
+import { TONES } from "@/modules/dovrut/lib/ui";
 
-const TONES = {
-  violet: "bg-violet-600",
-  amber: "bg-amber-600",
-  sky: "bg-sky-700",
-  emerald: "bg-emerald-700",
-} as const;
-
-/** A panel with its title as a vertical band on the right edge. */
+/** A panel with its title as a quiet vertical band on the right edge. */
 export function TitledPanel({
   title,
   tone,
@@ -20,10 +14,10 @@ export function TitledPanel({
   return (
     <section
       aria-label={title}
-      className="dashboard-glass flex min-w-0 overflow-hidden rounded-3xl print:hidden"
+      className="dashboard-glass flex min-w-0 overflow-hidden rounded-2xl print:hidden"
     >
       <h2
-        className={`flex w-11 shrink-0 items-center justify-center py-4 text-lg font-black tracking-wide text-white sm:w-14 sm:text-xl ${TONES[tone]}`}
+        className={`flex w-9 shrink-0 items-center justify-center py-4 text-base font-bold tracking-wide sm:w-11 ${TONES[tone]}`}
       >
         <span className="rotate-180 whitespace-nowrap [writing-mode:vertical-rl]">{title}</span>
       </h2>
