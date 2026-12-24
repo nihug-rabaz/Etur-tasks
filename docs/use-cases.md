@@ -36,6 +36,7 @@ Kinds of test:
 | PL-8 | P2 | admin | Approve a pending user in `/admin/users` | User gets in on next request (≤1 min) | — (needs a second test user) |
 | PL-9 | P2 | admin | "View as user" (impersonation) of a non-admin | Screens show that user's data; admin can't impersonate another admin | — |
 | PL-10 | P3 | any | "משימה לפיתוח" — report a bug with a screenshot | Appears as pending for Rabbi Kobi | — (writes to Jira flow) |
+| PL-11 | P1 | visitor | Open a notification link (`…?push=1`), also through `/login` | No intro; the page itself opens. A normal entry still shows the intro | public · `e2e/public.spec.ts` |
 
 ## 1. Officers (קצינים / agam) — start here
 

@@ -1,14 +1,18 @@
 "use client";
 
 import { ClipboardList, FolderKanban, Megaphone, Newspaper, Plus } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { CreateTaskDrawer } from "@/components/create-task-drawer";
+import { Drawer } from "@/components/ui/drawer";
 import { CreateCampaignDrawer } from "@/modules/dovrut/components/create-campaign-drawer";
 import { CreateItemDrawer } from "@/modules/dovrut/components/create-item-drawer";
 import { CreateProjectDrawer } from "@/modules/dovrut/components/create-project-drawer";
+import { InquirySubjectForm } from "@/modules/dovrut/components/forms/inquiry-subject-form";
 
-type StackAction = "campaign" | "project" | "item" | "task";
+type StackAction = "campaign" | "project" | "item" | "task" | "subject";
+
+const SUBJECTS_PATH = "/dovrut/inquiry-subjects";
 
 const ACTIONS = [
   { id: "task", label: "משימה", hint: "נכנסת גם לאפליקציית המשימות", icon: ClipboardList, tone: "bg-orange-700" },
@@ -36,6 +40,13 @@ export function DovrutCreateFabStack({
   showEntityCreates?: boolean;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  // On a screen with one kind of thing to add, the plus adds it directly, without the menu.
+  const direct: { action: StackAction; label: string } | null = pathname.startsWith(SUBJECTS_PATH)
+    ? { action: "subject", label: "גורם חדש" }
+    : showEntityCreates
+      ? null
+      : { action: "task", label: "משימה חדשה" };
   const [open, setOpen] = useState(false);
   const [drawer, setDrawer] = useState<StackAction | null>(null);
   const clusterRef = useRef<HTMLDivElement | null>(null);
@@ -101,10 +112,10 @@ export function DovrutCreateFabStack({
         ) : null}
         <button
           type="button"
-          aria-label={showEntityCreates ? "יצירה חדשה" : "משימה חדשה"}
-          aria-expanded={showEntityCreates ? open : undefined}
+          aria-label={direct ? direct.label : "יצירה חדשה"}
+          aria-expanded={direct ? undefined : open}
           aria-controls={open ? menuId : undefined}
-          onClick={() => (showEntityCreates ? setOpen((value) => !value) : setDrawer("task"))}
+          onClick={() => (direct ? setDrawer(direct.action) : setOpen((value) => !value))}
           className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-700 text-white shadow-[0_12px_30px_-8px_rgba(109,40,217,0.65)] transition hover:brightness-110 active:scale-95"
         >
           <Plus
@@ -123,6 +134,15 @@ export function DovrutCreateFabStack({
         variant="dovrut"
         dovrutContext={contextFromPath(pathname)}
       />
+      <Drawer open={drawer === "subject"} onClose={() => setDrawer(null)} title="גורם חדש">
+        <InquirySubjectForm
+          submitLabel="צור כרטיס"
+          onSaved={() => {
+            setDrawer(null);
+            if (pathname !== SUBJECTS_PATH) router.push(SUBJECTS_PATH);
+          }}
+        />
+      </Drawer>
     </>
   );
 }

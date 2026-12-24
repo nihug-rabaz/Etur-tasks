@@ -181,7 +181,7 @@ export class OneSignalService {
       headings: { he: payload.heading, en: payload.heading },
       contents: { he: payload.content, en: payload.content },
     };
-    if (payload.url) body.url = payload.url;
+    if (payload.url) body.url = this.markAsPush(payload.url);
     if (payload.imageUrl) {
       // Expandable rich preview (pull down / expand on Android & Chrome).
       body.chrome_web_image = payload.imageUrl;
@@ -195,6 +195,16 @@ export class OneSignalService {
       body.web_push_topic = `etur-rich-${Date.now()}`;
     }
     return body;
+  }
+
+  /** Our own pages, opened from a notification, skip the intro (see intro-splash.tsx). */
+  private markAsPush(raw: string): string {
+    const origin = AppUrls.getOrigin();
+    if (!origin || !URL.canParse(raw)) return raw;
+    const url = new URL(raw);
+    if (url.origin !== new URL(origin).origin || url.pathname === "/") return raw;
+    url.searchParams.set("push", "1");
+    return url.toString();
   }
 
   private extractUrl(message: string): string | undefined {

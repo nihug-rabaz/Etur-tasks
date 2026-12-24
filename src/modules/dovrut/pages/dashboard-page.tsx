@@ -3,10 +3,11 @@
 import { BellRing, FolderKanban, Megaphone, MessageSquareText, Newspaper, Send } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CampaignBand } from "@/modules/dovrut/components/campaign-band";
+import { ApprovalPile } from "@/modules/dovrut/components/approval-pile";
+import { CampaignBand, ListRow } from "@/modules/dovrut/components/campaign-band";
 import { DovrutDashboardSearch } from "@/modules/dovrut/components/dovrut-dashboard-search";
 import { EntityActions } from "@/modules/dovrut/components/entity-actions";
-import { ItemColumns, ProjectAccordion } from "@/modules/dovrut/components/project-accordion";
+import { ProjectAccordion } from "@/modules/dovrut/components/project-accordion";
 import {
   APPROVAL_ROLE_SHORT_LABELS,
   APPROVAL_TRAFFIC_STEPS,
@@ -65,10 +66,9 @@ export function DovrutDashboardPage() {
   const withoutCampaign = projects.filter(
     (project) => !project.campaign_id || !activeCampaignIds.has(project.campaign_id),
   );
-  const accordion = (project: DovrutProject, index: number) => (
+  const accordion = (project: DovrutProject) => (
     <ProjectAccordion
       key={project.id}
-      index={index}
       title={project.name}
       subtitle={[project.status === "on_hold" ? "מושהה" : null, project.description]
         .filter(Boolean)
@@ -156,19 +156,20 @@ export function DovrutDashboardPage() {
         );
       })}
       {withoutCampaign.length > 0 ? (
-        <section aria-label="פרויקטים ללא קמפיין" className="space-y-3">
-          {withoutCampaign.map(accordion)}
-        </section>
+        <ListRow label="פרויקטים ללא קמפיין">{withoutCampaign.map(accordion)}</ListRow>
       ) : null}
       {standalone.length > 0 ? (
-        <section className="space-y-3">
-          <h2 className="text-lg font-extrabold text-text-primary">
-            {standalone.some((item) => item.project_name)
-              ? "אייטמים ללא פרויקט פעיל"
-              : "אייטמים ללא פרויקט"}
-          </h2>
-          <ItemColumns items={standalone} showProject />
-        </section>
+        <ListRow>
+          <ProjectAccordion
+            title={
+              standalone.some((item) => item.project_name)
+                ? "אייטמים ללא פרויקט פעיל"
+                : "אייטמים ללא פרויקט"
+            }
+            items={standalone}
+            showProject
+          />
+        </ListRow>
       ) : null}
     </div>
   );
@@ -221,6 +222,7 @@ function GapsPanel({ concepts, waiting }: { concepts: DovrutConcept[]; waiting: 
                   rows.length > 0 ? "bg-amber-500/12" : "bg-surface-2/60"
                 }`}
               >
+                <ApprovalPile count={rows.length} />
                 <span className="block text-2xl font-black tabular-nums text-text-primary">
                   {rows.length}
                 </span>

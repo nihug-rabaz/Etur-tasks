@@ -93,3 +93,15 @@ test.describe("dovrut — signed out", () => {
     await expect(page).not.toHaveURL(/\/login/);
   });
 });
+
+test("PL-11 a notification skips the intro, also through the sign-in page", async ({ page }) => {
+  const intro = page.getByText("לחצו להתחלה עם סאונד");
+  const target = encodeURIComponent("/dovrut/items/1?push=1");
+  await page.goto(`/login?callbackUrl=${target}`);
+  await page.waitForFunction(() => sessionStorage.getItem("etur-intro-dismissed") === "1");
+  await expect(intro).toBeHidden();
+
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/login?callbackUrl=%2Fdovrut");
+  await expect(intro).toBeVisible();
+});

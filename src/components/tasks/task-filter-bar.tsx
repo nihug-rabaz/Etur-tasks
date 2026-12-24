@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Filter, Search, X } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { ChevronDown, Filter, Search, X } from "lucide-react";
 import {
   FilterOption,
   TaskFilterState,
@@ -20,6 +20,8 @@ interface TaskFilterBarProps {
   extraFilters?: ReactNode;
   hideProjectFilter?: boolean;
   onClearExtra?: () => void;
+  /** The filters stay closed until "סינון" is pressed, so the list itself is in sight. */
+  collapsible?: boolean;
 }
 
 const priorityOptions: Array<{ value: TaskPriority | "all"; label: string }> = [
@@ -50,11 +52,16 @@ export function TaskFilterBar({
   extraFilters,
   hideProjectFilter = false,
   onClearExtra,
+  collapsible = false,
 }: TaskFilterBarProps) {
+  const [open, setOpen] = useState(false);
+  const optionsId = useId();
+  const showOptions = !collapsible || open;
   const update = <K extends keyof TaskFilterState>(key: K, value: TaskFilterState[K]) =>
     onChange({ ...state, [key]: value });
 
   const active = isTaskFilterActive(state) || Boolean(onClearExtra);
+  const filtered = isTaskFilterActive({ ...state, query: "" }) || Boolean(onClearExtra);
 
   return (
     <div className="space-y-3">
@@ -70,12 +77,35 @@ export function TaskFilterBar({
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-muted">
-          <Filter size={14} />
-          סינון
-        </span>
+        {collapsible ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={optionsId}
+            onClick={() => setOpen((value) => !value)}
+            className={`inline-flex items-center gap-1.5 self-start rounded-full px-4 py-2.5 text-sm font-bold transition hover:brightness-[0.97] ${
+              filtered ? "bg-accent-primary/12 text-accent-primary" : "bg-surface-2 text-text-secondary"
+            }`}
+          >
+            <Filter size={16} aria-hidden />
+            {filtered ? "סינון פעיל" : "סינון"}
+            <ChevronDown
+              size={16}
+              aria-hidden
+              className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+            />
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-muted">
+            <Filter size={14} />
+            סינון
+          </span>
+        )}
 
-        <div className="grid grid-cols-2 gap-2 sm:contents">
+        <div
+          id={optionsId}
+          className={showOptions ? "grid grid-cols-2 gap-2 sm:contents" : "hidden"}
+        >
           {extraFilters}
 
           <select

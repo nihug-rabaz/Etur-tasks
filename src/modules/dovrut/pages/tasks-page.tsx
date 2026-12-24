@@ -111,6 +111,7 @@ export function DovrutTasksShell({ tasks: initialTasks }: DovrutTasksShellProps)
         projectOptions={[]}
         assigneeOptions={filterEngine.assigneeOptions}
         hideProjectFilter
+        collapsible
         onClearExtra={
           hasExtraFilters
             ? () => {

@@ -72,7 +72,11 @@ test("DV-6: a video larger than the server accepts is uploaded and plays", async
   expect(part.headers()["content-range"]).toBe(`bytes 0-99/${VIDEO_BYTES}`);
   expect((await part.body()).equals(video.subarray(0, 100))).toBe(true);
 
-  const visitor = await playwright.request.newContext({ baseURL: e2eEnv.baseURL });
+  // Without this a new context inherits the signed-in cookies of the project.
+  const visitor = await playwright.request.newContext({
+    baseURL: e2eEnv.baseURL,
+    storageState: { cookies: [], origins: [] },
+  });
   expect((await visitor.get(path)).status(), "closed to signed-out visitors").toBe(401);
   await visitor.dispose();
 });

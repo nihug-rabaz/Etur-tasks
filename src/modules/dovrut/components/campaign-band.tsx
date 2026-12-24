@@ -2,8 +2,24 @@
 
 import { ChevronDown } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import { rowClass, rowCountClass } from "@/modules/dovrut/components/project-accordion";
 
-/** The campaign name as a band on the right edge; it opens and closes the projects beside it. */
+/**
+ * Every row of the main list starts after this strip, so all of them have one width; only the
+ * campaign names stand in it.
+ */
+const STRIP_WIDTH = "w-16 sm:w-28";
+
+export function ListRow({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="flex min-w-0 gap-2 sm:gap-3">
+      <div className={`${STRIP_WIDTH} shrink-0`} aria-hidden />
+      <div className="min-w-0 flex-1 space-y-3">{children}</div>
+    </section>
+  );
+}
+
+/** The campaign name stands out on the right; it opens and closes the projects beside it. */
 export function CampaignBand({
   name,
   projectCount,
@@ -20,37 +36,50 @@ export function CampaignBand({
   const [open, setOpen] = useState(true);
   const panelId = useId();
   return (
-    <section
-      aria-label={`קמפיין ${name}`}
-      className="flex min-w-0 overflow-hidden rounded-3xl bg-surface-1/60 shadow-[var(--shadow-soft)]"
-    >
+    <section aria-label={`קמפיין ${name}`} className="flex min-w-0 gap-2 sm:gap-3">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-40 w-12 shrink-0 flex-col items-center gap-2 bg-indigo-100 px-1 py-4 text-indigo-950 transition hover:brightness-[0.97] dark:bg-indigo-950/70 dark:text-indigo-100 sm:w-16"
+        className={`${STRIP_WIDTH} flex shrink-0 flex-col items-center rounded-3xl bg-indigo-600 px-1 py-3 text-white shadow-[var(--shadow-soft)] transition hover:brightness-110 dark:bg-indigo-700`}
       >
-        <ChevronDown
-          size={20}
-          aria-hidden
-          className={`shrink-0 transition-transform duration-200 ${open ? "" : "rotate-90"}`}
-        />
-        <span className="line-clamp-2 max-h-72 min-h-0 flex-1 rotate-180 text-center text-base font-black leading-tight [writing-mode:vertical-rl] sm:text-lg">
-          {name}
+        {/* Sticky: the name stays in sight while a long open project is scrolled. */}
+        <span className="sticky top-20 flex w-full flex-col items-center gap-1">
+          <span className="flex w-full flex-col text-center text-sm font-black leading-tight sm:text-xl">
+            {name
+              .split(/\s+/)
+              .filter(Boolean)
+              .map((word, index) => (
+                <span key={index} className="[overflow-wrap:anywhere]">
+                  {word}{" "}
+                </span>
+              ))}
+          </span>
+          <ChevronDown
+            size={20}
+            aria-hidden
+            className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          />
         </span>
       </button>
-      <div id={panelId} className="min-w-0 flex-1 space-y-3 p-3 sm:p-4">
+      <div id={panelId} className="min-w-0 flex-1 space-y-3">
         {open ? (
           <>
             {children}
             {actions}
           </>
         ) : (
-          <button type="button" onClick={() => setOpen(true)} className="w-full text-start">
-            <span className="block break-words text-lg font-black text-text-primary">{name}</span>
-            <span className="text-sm text-text-secondary">
-              {projectCount} פרויקטים · {itemCount} אייטמים
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className={`${rowClass} h-full rounded-3xl shadow-[var(--shadow-soft)]`}
+          >
+            <span className="flex-1 text-lg font-black">
+              {projectCount === 1 ? "פרויקט אחד" : `${projectCount} פרויקטים`}
+            </span>
+            <span className={rowCountClass}>
+              {itemCount === 1 ? "אייטם אחד" : `${itemCount} אייטמים`}
             </span>
           </button>
         )}

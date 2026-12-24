@@ -85,10 +85,9 @@ export function DovrutProjectsPage() {
       />
       {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
       <div className="space-y-3">
-        {filtered.map((project, index) => (
+        {filtered.map((project) => (
           <ProjectAccordion
             key={project.id}
-            index={index}
             title={project.name}
             subtitle={project.campaign_name ? `קמפיין: ${project.campaign_name}` : project.description}
             href={`/dovrut/projects/${project.id}`}
