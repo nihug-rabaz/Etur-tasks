@@ -18,7 +18,7 @@ Kinds of test:
 - **public** — no sign-in. Safe anywhere (also covered by `scripts/smoke.mjs`).
 - **read** — signed in as the test user, only reads.
 - **write** — signed in, creates its own records named `E2E …` and deletes them at the end.
-  Runs only when `E2E_ALLOW_WRITES=1`.
+  Runs only when `E2E_ALLOW_WRITES=1` (set in the dev workflow).
 
 ---
 
@@ -58,6 +58,12 @@ active cycle), **viewer**, **מועמד** (`candidate`, only "המצב שלי").
 | AG-10 | P2 | Set the prep-day (יום מכין) date in a cycle | *KS-3.* The candidate sees the new date in "המצב שלי" | — (needs a linked test candidate account) |
 | AG-11 | P2 | Export candidates to Excel | File downloads | — |
 | AG-12 | P3 | Edit candidate notifications / process tasks (`/agam/admin`) | Saves | — |
+| AG-13 | P1 | Fill the interview form and save, then change it and save again | One interview, with the last values | write · `e2e/agam-write.spec.ts` |
+| AG-14 | P1 | Fill the selection-day evaluation form and save | Scores, final score, note and decision are stored | write |
+| AG-15 | P1 | Save a prep-day evaluation twice (API) | One evaluation, with the last values | write |
+| AG-16 | P1 | Save a סמ״ח evaluation (API) | Stored, with the right weighted score | write |
+| AG-17 | P1 | Save exam results (API) | Stored per test; an invalid value is refused (400) | write |
+| AG-18 | P1 | Save personal details and questionnaire answers (API) | Stored, shown in the file, and a later save doesn't wipe them | write |
 
 ### 1b. מעריך (evaluator)
 

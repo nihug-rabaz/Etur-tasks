@@ -107,7 +107,8 @@ jobs:
           E2E_USER_ID: ${{ secrets.E2E_USER_ID || 'd6d05a17-2ff9-4d45-9fe4-8952e20c1e13' }}
           # Fallback for the secret / DB URL (user id lookup): the dev preview env pulled above.
           E2E_VERCEL_ENV_FILE: .vercel/.env.preview.local
-          E2E_ALLOW_WRITES: ${{ vars.E2E_ALLOW_WRITES }}
+          # Dev has its own database, so saving is tested too; a failed save blocks the merge to main.
+          E2E_ALLOW_WRITES: "1"
         run: |
           if [ -z "$E2E_NEXTAUTH_SECRET" ]; then
             echo "::warning title=Signed-in flow tests skipped::Add the repo secret E2E_NEXTAUTH_SECRET (the dev NEXTAUTH_SECRET) to run them. See e2e/README.md. Public flow tests still run."

@@ -36,8 +36,8 @@ automated with Playwright in `e2e/` — see [`e2e/README.md`](../e2e/README.md).
 2. **Signed-in, read-only** flows run when the test-user secrets exist: CI signs in without Google by
    minting a NextAuth session cookie for the test user with the dev deployment's `NEXTAUTH_SECRET`.
    Missing secrets → skipped with a warning, not a failure.
-3. **Write** flows (records named `E2E …`, deleted at the end) run only with the repo variable
-   `E2E_ALLOW_WRITES=1`.
+3. **Write** flows (records named `E2E …`, deleted at the end) run only with
+   `E2E_ALLOW_WRITES=1`, which the workflow sets.
 
 The tests refuse to run against production or a local server.
 

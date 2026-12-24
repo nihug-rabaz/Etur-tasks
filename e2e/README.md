@@ -14,7 +14,7 @@ target whose `/api/health` does not report `dbProvider: "neon"`.
 |---|---|
 | `public.spec.ts` | Signed-out flows (redirects, sign-in pages, public officers links, APIs refuse with 401) |
 | `platform.spec.ts`, `agam.spec.ts`, `tasks.spec.ts`, `modules.spec.ts` | Signed-in, read-only. Each test skips itself if the test user lacks the module role |
-| `agam-write.spec.ts` | Creates an `E2E …` candidate, checks it, deletes it. Only with `E2E_ALLOW_WRITES=1` |
+| `agam-write.spec.ts` | Officers saves: each test creates an `E2E …` candidate, saves (interview, evaluations, exam results, details), reads it back, deletes it. Only with `E2E_ALLOW_WRITES=1` (on in CI) |
 | `global-setup.ts` | Health/DB guard, then mints the NextAuth session cookie for the test user |
 | `helpers.ts` | `test` with an `access` fixture (roles), `expectScreen()` (page really rendered) |
 
@@ -33,7 +33,7 @@ Settings (environment variables; nothing is printed):
 | `E2E_USER_EMAIL` | for signed-in tests | E-mail of the test user's profile in the dev DB |
 | `E2E_USER_ID` | optional | Its `profiles.id`. Without it the id is looked up by e-mail in the dev DB (`E2E_DATABASE_URL`, or `DATABASE_URL` from the pulled env file in CI; a Supabase URL is refused) |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | if dev is behind Vercel protection | sent as `x-vercel-protection-bypass` |
-| `E2E_ALLOW_WRITES` | optional | `1` turns on the write tests |
+| `E2E_ALLOW_WRITES` | optional | `1` turns on the write tests. CI sets it; off by default when you run by hand |
 | `E2E_BASE_URL` | optional | default `https://dev.etur.rabaz.co.il`; only the dev alias or a `*.vercel.app` preview is accepted |
 
 Without the sign-in settings the signed-in tests are **skipped** (CI shows a warning); public tests
