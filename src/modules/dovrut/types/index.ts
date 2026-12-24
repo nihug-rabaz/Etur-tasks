@@ -109,6 +109,13 @@ export interface DovrutConcept {
   submitter_phone?: string | null;
 }
 
+/** The choices of the form behind a link. Whoever has the link sees them. */
+export interface DovrutItemFormOptions {
+  projects: Array<{ value: string; label: string }>;
+  audiences: Array<{ value: string; label: string }>;
+  domains: Array<{ value: string; label: string }>;
+}
+
 export interface DovrutItemForm {
   id: string;
   token: string;

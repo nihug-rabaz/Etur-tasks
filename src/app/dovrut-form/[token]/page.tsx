@@ -16,7 +16,8 @@ export default async function DovrutItemFormPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const form = await new DovrutItemFormService().getByToken(token);
+  const service = new DovrutItemFormService();
+  const form = await service.getByToken(token);
   if (!form) notFound();
-  return <ItemIntakeForm token={token} source={form.name} />;
+  return <ItemIntakeForm token={token} source={form.name} options={await service.options()} />;
 }

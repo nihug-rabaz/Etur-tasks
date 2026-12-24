@@ -2,13 +2,17 @@
 
 import { CheckCircle2, Send } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { ApproverPicker } from "@/modules/dovrut/components/approver-picker";
+import { DovrutCheckboxGroup } from "@/modules/dovrut/components/checkbox-group";
 import {
   ChoiceButtons,
   ITEM_TYPE_OPTIONS,
   SOCIAL_KIND_OPTIONS,
 } from "@/modules/dovrut/components/choice-buttons";
+import { DEFAULT_APPROVAL_FLAGS } from "@/modules/dovrut/lib/approval-flows";
 import { dovrutFetch } from "@/modules/dovrut/lib/dovrut-fetch";
 import { fieldClass, panelClass } from "@/modules/dovrut/lib/ui";
+import type { DovrutItemFormOptions } from "@/modules/dovrut/types";
 
 const inputClass = `${fieldClass} !text-base`;
 
@@ -20,13 +24,25 @@ const EMPTY = {
   interviewer: "",
   interviewees: "",
   wantedDate: "",
+  projectId: "",
 };
 
 /** The form behind a link: someone outside the system sends in an item, without signing in. */
-export function ItemIntakeForm({ token, source }: { token: string; source: string }) {
+export function ItemIntakeForm({
+  token,
+  source,
+  options,
+}: {
+  token: string;
+  source: string;
+  options: DovrutItemFormOptions;
+}) {
   const [type, setType] = useState<"article_interview" | "social_media">("article_interview");
   const [socialKind, setSocialKind] = useState<"text" | "video">("text");
   const [item, setItem] = useState(EMPTY);
+  const [audiences, setAudiences] = useState<string[]>([]);
+  const [domains, setDomains] = useState<string[]>([]);
+  const [approvers, setApprovers] = useState(DEFAULT_APPROVAL_FLAGS);
   // Kept when another item is sent.
   const [sender, setSender] = useState({ name: "", phone: "" });
   const [busy, setBusy] = useState(false);
@@ -49,10 +65,14 @@ export function ItemIntakeForm({ token, source }: { token: string; source: strin
           name: item.name,
           details: item.details,
           wanted_date: item.wantedDate || undefined,
+          project_id: item.projectId || undefined,
+          audiences,
+          domains,
           submitter_name: sender.name,
           submitter_phone: sender.phone,
           ...(isArticle
             ? {
+                ...approvers,
                 media_outlet: item.mediaOutlet,
                 interviewer: item.interviewer,
                 interviewees: item.interviewees
@@ -68,6 +88,9 @@ export function ItemIntakeForm({ token, source }: { token: string; source: strin
       });
       setSentName(item.name.trim());
       setItem(EMPTY);
+      setAudiences([]);
+      setDomains([]);
+      setApprovers(DEFAULT_APPROVAL_FLAGS);
       window.scrollTo({ top: 0 });
     } catch (err) {
       setError(err instanceof TypeError ? "אין חיבור לרשת. נסו שוב." : (err as Error).message);
@@ -84,18 +107,15 @@ export function ItemIntakeForm({ token, source }: { token: string; source: strin
       <div className="mx-auto w-full max-w-lg space-y-4">
         <header className="overflow-hidden rounded-3xl bg-gradient-to-bl from-teal-700 via-cyan-800 to-slate-900 text-center text-white shadow-xl">
           <div className="px-5 pb-6 pt-7">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/emblem-rabbinate.png"
-              alt="סמל חיל הרבנות הצבאית"
-              width={112}
-              height={112}
-              className="mx-auto h-28 w-28 rounded-full bg-white object-contain p-1.5 shadow-lg ring-4 ring-amber-300/80"
-            />
-            <p className="mt-4 text-sm font-bold text-cyan-100">דוברות הרבנות הצבאית</p>
-            <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">
+            <div className="flex items-center justify-center gap-3 sm:gap-5">
+              <Emblem src="/emblem-rabbinate.png" alt="חיל הרבנות הצבאית" className="h-20 w-20" />
+              <Emblem src="/emblem-omtz.png" alt="מדור אומ״ץ" className="h-32 w-32" />
+              <Emblem src="/emblem-spokesperson.png" alt="דובר צה״ל" className="h-20 w-20" />
+            </div>
+            <h1 className="mt-5 text-4xl font-black tracking-tight sm:text-5xl">
               {sentName ? "האייטם נשלח" : "אייטם חדש"}
             </h1>
+            <p className="mt-1 text-2xl font-extrabold text-amber-200">הרבנות הצבאית</p>
             <p className="mt-3 inline-block rounded-full bg-white/15 px-4 py-1.5 text-sm font-extrabold">
               טופס עבור {source}
             </p>
@@ -187,6 +207,35 @@ export function ItemIntakeForm({ token, source }: { token: string; source: strin
                   />
                 </Field>
               ) : null}
+              <DovrutCheckboxGroup
+                label="קהלי יעד"
+                options={options.audiences}
+                values={audiences}
+                onChange={setAudiences}
+              />
+              <DovrutCheckboxGroup
+                label="תחומים"
+                options={options.domains}
+                values={domains}
+                onChange={setDomains}
+              />
+              {options.projects.length > 0 ? (
+                <Field label="פרויקט">
+                  <select
+                    value={item.projectId}
+                    onChange={(event) => set("projectId")(event.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="">ללא פרויקט (אייטם עצמאי)</option>
+                    {options.projects.map((project) => (
+                      <option key={project.value} value={project.value}>
+                        {project.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
+              {isArticle ? <ApproverPicker value={approvers} onChange={setApprovers} /> : null}
               <Field label="מועד רצוי">
                 <input
                   type="date"
@@ -242,6 +291,17 @@ export function ItemIntakeForm({ token, source }: { token: string; source: strin
         )}
       </div>
     </main>
+  );
+}
+
+function Emblem({ src, alt, className }: { src: string; alt: string; className: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      className={`shrink-0 rounded-full bg-white object-contain p-1.5 shadow-lg ring-4 ring-amber-300/80 ${className}`}
+    />
   );
 }
 

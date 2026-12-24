@@ -47,6 +47,11 @@ export function isSocialContentMissing(
   return isVideoItem(item) ? !item.draft_videos?.length : !item.draft_text?.trim();
 }
 
+/** Sent in through a form link, and nobody moved it on yet. */
+export function isNewFromOutside(item: DovrutConcept): boolean {
+  return Boolean(item.intake_source) && itemWorkStatus(item) === "planning";
+}
+
 /** Approved, but the interviewees were not briefed yet. */
 export function isWaitingForBriefing(item: DovrutConcept): boolean {
   return (

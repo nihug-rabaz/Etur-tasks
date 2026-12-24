@@ -138,7 +138,7 @@ Roles: **חפ״ש** (`user`), **מאשר** (`approver`, only the approvals scree
 | DV-4 | P1 | visitor | One-time approval link `/dovrut-approve/<bad token>` | Refused cleanly, no crash | public |
 | DV-6 | P1 | חפ״ש | Upload a 12MB video to a סושיאל item | Stored outside the database, plays (byte ranges), closed to signed-out visitors | write · `e2e/dovrut-write.spec.ts` |
 | DV-7 | P1 | visitor | Briefing link `/dovrut-briefing/<id>` | Opens without signing in; an unknown or expired one says so (404) | public · `e2e/public.spec.ts` |
-| DV-8 | P1 | visitor | Item form link `/dovrut-form/<token>` | Opens without signing in and sends an item into the drafts; an unknown or cancelled link refuses (404) | public · `e2e/public.spec.ts` (refusal only) |
+| DV-8 | P1 | visitor | Item form link `/dovrut-form/<token>` | Opens without signing in and sends in a regular item in planning; an unknown or cancelled link refuses (404) | public · `e2e/public.spec.ts` (refusal only) |
 | DV-5 | P2 | חפ״ש | Inquiry subjects, audiences, news | Render | read |
 
 ---

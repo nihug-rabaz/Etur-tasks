@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { BaseService } from "@/services/base.service";
-import type { DovrutItemForm } from "@/modules/dovrut/types";
+import { DovrutAudienceMessageService } from "@/modules/dovrut/services/audience-message.service";
+import { DovrutProjectService } from "@/modules/dovrut/services/project.service";
+import type { DovrutItemForm, DovrutItemFormOptions } from "@/modules/dovrut/types";
 
 /** The link is open to whoever has it, so it cannot fill the system with items. */
 const MAX_ITEMS_PER_HOUR = 20;
@@ -45,6 +47,23 @@ export class DovrutItemFormService extends BaseService {
       limit 1
     `;
     return rows[0] ?? null;
+  }
+
+  /** Names only: the page is open to whoever has the link. */
+  public async options(): Promise<DovrutItemFormOptions> {
+    const [projects, groups] = await Promise.all([
+      new DovrutProjectService().listActive(),
+      new DovrutAudienceMessageService().listGroups(),
+    ]);
+    return {
+      projects: projects.map((project) => ({ value: project.id, label: project.name })),
+      audiences: groups
+        .filter((group) => group.kind === "audience")
+        .map((group) => ({ value: group.key, label: group.key })),
+      domains: groups
+        .filter((group) => group.kind === "domain")
+        .map((group) => ({ value: group.key, label: group.label })),
+    };
   }
 
   public async isOverLimit(id: string): Promise<boolean> {

@@ -91,7 +91,7 @@ export function ItemFormLinksDrawer({ open, onClose }: { open: boolean; onClose:
     <Drawer open={open} onClose={onClose} title="טופס לאייטם מבחוץ">
       <div dir="rtl" className="space-y-4">
         <p className="text-sm text-text-secondary">
-          מי שמקבל את הקישור ממלא אייטם בטלפון, בלי התחברות. האייטם נכנס לטיוטות ומגיעה התראה.
+          מי שמקבל את הקישור ממלא אייטם בטלפון, בלי התחברות. האייטם נכנס לרשימה כמו כל אייטם חדש, ומגיעה התראה.
         </p>
         <div aria-live="polite">
           {error || message ? (

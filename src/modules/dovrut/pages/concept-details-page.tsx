@@ -381,7 +381,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
                 onClick={() => void update({ is_draft: false }, "האייטם יצא מטיוטה ומופיע עכשיו בכל המסכים")}
                 className={secondaryButtonClass}
               >
-                {concept.intake_source ? "קבל אייטם" : "הוצא מטיוטה"}
+                הוצא מטיוטה
               </button>
             ) : null}
             {canEdit ? (
@@ -420,9 +420,6 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
               </a>
             </>
           ) : null}
-          {concept.is_draft && canEdit
-            ? ". משלימים ב״עריכה״ קהל יעד, תחום ומאשרים, ואז לוחצים ״קבל אייטם״."
-            : null}
         </p>
       ) : null}
 

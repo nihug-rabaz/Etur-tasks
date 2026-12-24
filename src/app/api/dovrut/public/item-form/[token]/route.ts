@@ -24,11 +24,20 @@ const submitSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  project_id: z.string().uuid().optional(),
+  audiences: z.array(z.string().max(200)).max(50).optional(),
+  domains: z.array(z.string().max(200)).max(50).optional(),
+  requires_branch_head: z.boolean().optional(),
+  requires_deputy_commander: z.boolean().optional(),
+  requires_chief_rabbi: z.boolean().optional(),
   submitter_name: z.string().trim().min(1).max(100),
   submitter_phone: optionalText(30),
 });
 
-/** An item from someone without a user. It enters as a draft: nothing is sent for approval yet. */
+/**
+ * An item from someone without a user. It enters like any new item, in planning: it is sent for
+ * approval only from inside the system.
+ */
 export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
   const forms = new DovrutItemFormService();
   const form = await forms.getByToken((await context.params).token);
@@ -44,12 +53,16 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     );
   }
   const data = parsed.data;
+  // Only what the form offers: a project may have been closed since the page was opened.
+  const options = await forms.options();
+  const offered = (list: Array<{ value: string }>, values: string[] = []) =>
+    values.filter((value) => list.some((option) => option.value === value));
   const social = data.type === "social_media";
   const service = new DovrutConceptService();
   const concept = await service.create(
     {
       name: data.name,
-      project_id: null,
+      project_id: offered(options.projects, data.project_id ? [data.project_id] : [])[0] ?? null,
       type: data.type,
       details: data.details,
       notes: data.wanted_date
@@ -60,7 +73,11 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       media_outlet: data.media_outlet,
       interviewer: data.interviewer,
       interviewees: data.interviewees,
-      is_draft: true,
+      target_audiences: offered(options.audiences, data.audiences),
+      domains: offered(options.domains, data.domains),
+      requires_branch_head: data.requires_branch_head,
+      requires_deputy_commander: data.requires_deputy_commander,
+      requires_chief_rabbi: data.requires_chief_rabbi,
       created_by: form.created_by,
       intake: {
         form_id: form.id,
