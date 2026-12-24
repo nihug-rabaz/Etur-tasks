@@ -357,9 +357,6 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
       <div className="print:hidden">
-        <Link href="/dovrut/items" className="text-sm font-bold text-accent-primary">
-          → חזרה לאייטמים
-        </Link>
         <div className="mt-2 flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="break-words text-2xl font-black leading-tight text-text-primary sm:text-3xl">
@@ -405,7 +402,7 @@ export function DovrutConceptDetailsPage({ conceptId }: { conceptId: string }) {
       {message ? (
         <p
           role="status"
-          className="rounded-2xl bg-accent-primary/10 px-4 py-3 text-sm font-bold text-accent-primary print:hidden"
+          className="sticky top-20 z-20 rounded-2xl bg-surface-1 px-4 py-3 text-sm font-bold text-accent-primary shadow-lg ring-1 ring-black/5 dark:ring-white/10 print:hidden"
         >
           {message}
         </p>

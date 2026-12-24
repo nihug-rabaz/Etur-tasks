@@ -13,7 +13,11 @@ import {
   type ApprovalTrafficStep,
 } from "@/modules/dovrut/lib/approval-traffic-light";
 import { dovrutFetch, emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
-import { isVideoItem, isWaitingForApprover } from "@/modules/dovrut/lib/item-display";
+import {
+  isSocialContentMissing,
+  isVideoItem,
+  isWaitingForApprover,
+} from "@/modules/dovrut/lib/item-display";
 import { notifyChildClosed } from "@/modules/dovrut/lib/parent-done";
 import { copyText, needsPaste, openWhatsApp, PASTE_HINT } from "@/modules/dovrut/lib/open-whatsapp";
 import { shortBlurb } from "@/modules/dovrut/lib/text";
@@ -151,16 +155,26 @@ export function DovrutApprovalsPage() {
             : "האייטמים שממתינים לכל מאשר"}
         </p>
       </div>
-      <div aria-live="polite">
-        {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
-        {message ? <p className="text-sm font-semibold text-accent-primary">{message}</p> : null}
+      {/* Sticky: the answer is in sight also after pressing a button far down the list. */}
+      <div aria-live="polite" className="sticky top-20 z-20">
+        {error || message ? (
+          <p
+            className={`rounded-2xl bg-surface-1 px-4 py-3 text-sm font-bold shadow-lg ring-1 ring-black/5 dark:ring-white/10 ${
+              error ? "text-rose-600 dark:text-rose-300" : "text-accent-primary"
+            }`}
+          >
+            {error || message}
+          </p>
+        ) : null}
       </div>
 
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
         {columns.map(({ step, rows }) => {
           const picked = rows.filter((item) => selected.has(item.id));
           // Rejected items are sent again one by one, after they were fixed.
-          const open = rows.filter((item) => !isRejected(item));
+          // A post without text or a video without a file has nothing to approve yet.
+          const incomplete = rows.filter(isSocialContentMissing).length;
+          const open = rows.filter((item) => !isRejected(item) && !isSocialContentMissing(item));
           const unsent = open.filter((item) => !item.approval_dispatch_sent_at);
           const target = picked.length > 0 ? picked : unsent.length > 0 ? unsent : open;
           const label =
@@ -194,6 +208,13 @@ export function DovrutApprovalsPage() {
                     <WhatsAppIcon />
                     {label}
                   </button>
+                ) : null}
+                {canEdit && incomplete > 0 ? (
+                  <p className="rounded-2xl bg-amber-500/12 px-4 py-3 text-sm font-bold text-amber-900 dark:text-amber-100">
+                    {incomplete === 1
+                      ? "באייטם אחד חסר טקסט או סרטון. אפשר לשלוח אותו אחרי שמוסיפים."
+                      : `ב-${incomplete} אייטמים חסר טקסט או סרטון. אפשר לשלוח אותם אחרי שמוסיפים.`}
+                  </p>
                 ) : null}
                 <ul className="space-y-3">
                   {rows.map((item) => (
@@ -252,6 +273,7 @@ function ApprovalRow({
   const [notes, setNotes] = useState("");
   const sent = Boolean(item.approval_dispatch_sent_at);
   const rejected = isRejected(item);
+  const missing = isSocialContentMissing(item);
   const social = item.type === "social_media";
   const video = social && isVideoItem(item) ? item.draft_videos?.[0] : null;
   const blurb = item.type === "social_media" ? item.draft_text || item.details : item.details;
@@ -262,7 +284,7 @@ function ApprovalRow({
       }`}
     >
       <div className="flex items-start gap-3">
-        {canEdit ? (
+        {canEdit && !missing ? (
           <input
             type="checkbox"
             checked={checked}
@@ -334,7 +356,14 @@ function ApprovalRow({
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
-        {canEdit ? (
+        {canEdit && missing ? (
+          <Link
+            href={`/dovrut/items/${item.id}`}
+            className="inline-flex items-center rounded-xl bg-amber-500/20 px-3 py-2 text-xs font-extrabold text-amber-900 transition hover:bg-amber-500/30 dark:text-amber-100"
+          >
+            {isVideoItem(item) ? "חסר סרטון, להוספה ←" : "חסר טקסט לפוסט, להוספה ←"}
+          </Link>
+        ) : canEdit ? (
         <button
           type="button"
           disabled={busy}

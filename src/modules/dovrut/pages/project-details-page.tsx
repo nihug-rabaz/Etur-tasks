@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { EntityActions } from "@/modules/dovrut/components/entity-actions";
@@ -50,9 +49,6 @@ export function DovrutProjectDetailsPage({ projectId }: { projectId: string }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
       <div>
-        <Link href="/dovrut/projects" className="text-xs font-bold text-accent-primary">
-          → חזרה לפרויקטים
-        </Link>
         <h1 className="mt-2 break-words text-2xl font-black leading-tight text-text-primary sm:text-3xl">{project.name}</h1>
         {project.campaign_name ? (
           <p className="mt-1 text-sm font-bold text-accent-primary">קמפיין · {project.campaign_name}</p>

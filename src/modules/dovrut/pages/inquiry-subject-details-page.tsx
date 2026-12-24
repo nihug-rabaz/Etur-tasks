@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { InquirySubjectForm } from "@/modules/dovrut/components/forms/inquiry-subject-form";
 import { dovrutFetch, emitDovrutMutated } from "@/modules/dovrut/lib/dovrut-fetch";
@@ -100,9 +99,6 @@ export function DovrutInquirySubjectDetailsPage({ subjectId }: { subjectId: stri
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
       <div>
-        <Link href="/dovrut/inquiry-subjects" className="text-xs font-bold text-accent-primary">
-          → חזרה לתחקורי גורמים
-        </Link>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             {subject.role_title ? (
